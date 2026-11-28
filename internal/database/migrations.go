@@ -23,7 +23,9 @@ import (
 // SCHED-GAP-16936 lands v92 (ticks.recovery_state / recovery_detail — the
 // dry-tick worktree probe — plus the capped repair re-dispatch ledger,
 // ticks.repair_attempt / repair_cause).
-const latestMigration = 92 // SCHED-GAP-16936: recovery probe + repair re-dispatch ledger
+// PERF-010 lands v93 (idx_events_severity_created_jd) for the
+// metricsEscalations block of /api/v1/metrics.
+const latestMigration = 93 // PERF-010: events(severity, julianday(created_at)) escalation index
 
 // migration describes a single forward-only schema change.
 type migration struct {
@@ -2107,6 +2109,48 @@ ALTER TABLE ticks ADD COLUMN recovery_state TEXT NOT NULL DEFAULT '' CHECK(recov
 ALTER TABLE ticks ADD COLUMN recovery_detail TEXT NOT NULL DEFAULT '';
 ALTER TABLE ticks ADD COLUMN repair_attempt INTEGER NOT NULL DEFAULT 0 CHECK(repair_attempt >= 0);
 ALTER TABLE ticks ADD COLUMN repair_cause TEXT NOT NULL DEFAULT '';
+`,
+	},
+	{
+		// PERF-010: metricsEscalations (internal/api/server_metrics.go, the
+		// escalations block of GET /api/v1/metrics) predicates on
+		// severity IN ('CRITICAL','HIGH') AND julianday(created_at) >=
+		// julianday(?) and groups by date(created_at), severity, component.
+		// The julianday() on created_at defeats the created_at tail of every
+		// existing events index: idx_events_severity (v5) seeks the severity
+		// equality but its tail is a plain DESC column, so the planner runs
+		// `SEARCH events USING INDEX idx_events_severity (severity=?)` and
+		// then evaluates julianday() on EVERY CRITICAL/HIGH row (~516k of
+		// 1.53M on the fixture) before the window filter; and
+		// idx_events_component_created (v84) leads on a column this
+		// statement never predicates on.
+		//
+		// The index is on the EXACT expression the predicates use — same
+		// pattern as v83: created_at stores MIXED RFC3339 formats (UTC
+		// "...Z" and local-offset "...-05:00"), so a plain (severity,
+		// created_at) index cannot serve the julianday() bound and the
+		// expression is load-bearing; the severity equality restricts the
+		// index range so no ANALYZE statistics are required.
+		//
+		// Measured 2026-11-28, paired A/B (3 cycles, n=3 medians) on a
+		// production-scale fixture (1,531,772 events, production DDL, the
+		// staging fixture from the filing lane): control median 0.39 s ->
+		// candidate median 0.19 s (~2.1x; the filing lane's first run
+		// measured 0.73 s -> 0.27 s under higher load). The plan flips from
+		// `SEARCH events USING INDEX idx_events_severity (severity=?)` to
+		// `SEARCH events USING INDEX idx_events_severity_created_jd
+		// (severity=? AND <expr>>?)` — the window rows only. Grouped
+		// output is byte-identical before/after (pinned by
+		// TestPerf010_...AtProductionScale). Deliberately NOT measured
+		// against the live daemon: applying v93 to the live scheduler's
+		// ~18 GB production DB happens at the next daemon restart, and
+		// this worker does not restart or probe the live scheduler.
+		// IF NOT EXISTS matches every sibling index entry (a re-run is a
+		// no-op, never a duplicate).
+		version: 93,
+		desc:    "PERF-010: index idx_events_severity_created_jd on events(severity, julianday(created_at)) so the metricsEscalations block of /api/v1/metrics seeks the CRITICAL/HIGH window rows instead of scanning event history (mixed-offset timestamps make the julianday() predicate load-bearing, so the expression is indexed, not the column)",
+		stmt: `
+CREATE INDEX IF NOT EXISTS idx_events_severity_created_jd ON events(severity, julianday(created_at));
 `,
 	},
 }
