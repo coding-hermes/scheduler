@@ -4,12 +4,12 @@ The complete in-repo route set: the HTML pages registered in `cmd/schedulerd/mai
 
 ## Endpoints
 
-The table is the complete index: **78 rows — 20 HTML pages, 57 `/api/v1/*`
-paths and the `/mcp` endpoint — exactly one row per registration.** The 57
-`/api/v1/*` rows here are the same 57 paths indexed in the route table of
-[docs/api.md](../api.md) and the same 57 paths served by `GET
-/api/v1/openapi.json`; the 43 `mux.HandleFunc` registrations in
-`internal/api/server.go` account for them (35 exact paths + 8 trailing-slash
+The table is the complete index: **81 rows — 20 HTML pages, 60 `/api/v1/*`
+paths and the `/mcp` endpoint — exactly one row per registration.** The 60
+`/api/v1/*` rows here are the same 60 paths indexed in the route table of
+[docs/api.md](../api.md) and the same 60 paths served by `GET
+/api/v1/openapi.json`; the 45 `mux.HandleFunc` registrations in
+`internal/api/server.go` account for them (36 exact paths + 9 trailing-slash
 subtree patterns whose deeper paths are spelled out as their own rows).
 
 | Route | Purpose |
