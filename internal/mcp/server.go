@@ -152,7 +152,7 @@ type ToolDefinition struct {
 var tools = []ToolDefinition{
 	{
 		Name:        "fleet_status",
-		Description: "Return fleet-wide status: total projects, active ticks, budget, running foremen",
+		Description: "Return fleet-wide status: total projects, active ticks, budget",
 		InputSchema: map[string]interface{}{"type": "object", "properties": map[string]interface{}{}},
 	},
 	{
