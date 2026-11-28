@@ -22,6 +22,18 @@ package api
 // It also pins the endpoint surface the row asked for: the payload carries
 // `lock_attribution` (with the read path's lock discipline stated as a fact)
 // and `block_profile` (the armed profiler).
+//
+// SCHED-GAP-17086 makes the load tolerance explicit instead of implicit. The
+// two prior closes of this oracle (INT-CI-4195: the bound is derived from this
+// run's own idle arm; INT-CI-4196: distributional median/tail rules that
+// survived the observed CI starvation shapes) still left unmodeled contention
+// shapes able to fail the run — an in-window median starved past 3x idle p50,
+// or an idle arm tripping the absolute ceiling, measure the host, not the
+// endpoint. This close states a load threshold: above it the run samples the
+// host load and switches the assertions to a documented loaded-regime rule
+// set (widened median bound; tail rule and absolute ceiling stood down), while
+// the deliberate pass-tracking regression reintroduced for the gate arm still
+// fails via bounds host load cannot explain away.
 
 import (
 	"database/sql"
@@ -31,8 +43,11 @@ import (
 	"log"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -83,6 +98,70 @@ const (
 	// deadline, deliberately independent of both load and window duration.
 	perf001r2IdleCeiling = 5 * time.Second
 )
+
+// Stated load threshold (SCHED-GAP-17086). Above it the run is LOADED and the
+// assertions switch to the documented loaded-regime rule set; below it they
+// keep the strict prior-close form.
+const (
+	// perf001r2LoadPerCPUThreshold: the host counts as loaded once the
+	// instantaneous runnable-thread count reaches 2 per logical CPU (2x
+	// oversubscription). It is measured against the INSTANTANEOUS runnable
+	// count (field 4 of /proc/loadavg, "running/total"), not the 1-minute
+	// average: the A/B lasts seconds, and a seconds-scale burst of 2x/CPU
+	// contention moves the 1m average by only a few percent (1-e^(-t/60))
+	// while the requests being sampled feel all of it. The production load
+	// gate uses 1m loadavg because it gates minute-scale spawning; this test
+	// gates a seconds-scale measurement and needs the seconds-scale signal.
+	// Grounding: the release suite ran green at loadavg 11.7 on 16 cores
+	// (0.73/CPU) and PERF-001-R2's live probe broke at ~81 on 16 cores
+	// (5.1/CPU) — 2.0/CPU sits between the observed-benign and the
+	// observed-breaking readings.
+	perf001r2LoadPerCPUThreshold = 2.0
+	// perf001r2MedianFactorLoaded is the WIDENED in-window median bound used
+	// above the load threshold, replacing perf001r2MedianFactor (3). Under 2x+
+	// oversubscription the in-window arm shares the CPU with the pass and can
+	// legitimately inflate severalfold over the same-run idle p50. The
+	// deliberate regression reintroduced for the gate arm shifts the in-window
+	// median to roughly half the pass window — measured ~9x idle p50 at this
+	// fixture size — so 8x keeps that regression failing while load-only
+	// inflation stands down.
+	perf001r2MedianFactorLoaded = 8
+)
+
+// perf001r2SampleLoad returns the host's instantaneous runnable-thread count
+// per logical CPU (field 4 of /proc/loadavg, "running/total"), or 0 when the
+// host does not expose one (non-Linux, unreadable): an unknown reading keeps
+// the assertions in their strict idle-regime form rather than silently
+// standing them down — the documented skip must never be the default.
+func perf001r2SampleLoad() float64 {
+	b, err := os.ReadFile("/proc/loadavg")
+	if err != nil {
+		return 0
+	}
+	fields := strings.Fields(string(b))
+	if len(fields) < 4 {
+		return 0
+	}
+	running, _, ok := strings.Cut(fields[3], "/")
+	if !ok {
+		return 0
+	}
+	n, err := strconv.Atoi(running)
+	if err != nil || n < 0 {
+		return 0
+	}
+	return float64(n) / float64(runtime.NumCPU())
+}
+
+// perf001r2LoadRegime names the assertion regime the run's load evidence
+// selects: "idle" keeps the strict prior-close bounds, "loaded" applies the
+// widened/skipped rule set documented on perf001r2LatencyViolation.
+func perf001r2LoadRegime(loadPerCPU float64) string {
+	if loadPerCPU >= perf001r2LoadPerCPUThreshold {
+		return "loaded"
+	}
+	return "idle"
+}
 
 // perf001r2Seed inserts n enabled, cooldown-fresh projects so the pass scores
 // every one of them and selects none: weight 10 against budget 1 keeps the
@@ -177,6 +256,11 @@ func TestPERF001R2StatusPassAB(t *testing.T) {
 	// own test (SCHED-GAP-1575-B).
 	srv.SetReadTimeout(60 * time.Second)
 
+	// SCHED-GAP-17086: sample the stated load threshold at the start, after
+	// each arm, and keep the worst reading — a contention burst during either
+	// arm is exactly what the loaded regime exists to absorb.
+	loadPerCPU := perf001r2SampleLoad()
+
 	// ── arm A: idle ────────────────────────────────────────────────────────
 	var armA []time.Duration
 	var surfaceBody map[string]any
@@ -190,6 +274,9 @@ func TestPERF001R2StatusPassAB(t *testing.T) {
 		}
 		armA = append(armA, d)
 		surfaceBody = body
+	}
+	if l := perf001r2SampleLoad(); l > loadPerCPU {
+		loadPerCPU = l
 	}
 
 	// ── arm B: sampled while a real pass window is open ────────────────────
@@ -225,14 +312,18 @@ func TestPERF001R2StatusPassAB(t *testing.T) {
 		time.Sleep(50 * time.Microsecond)
 	}
 	after := loop.LockAttribution()
+	if l := perf001r2SampleLoad(); l > loadPerCPU {
+		loadPerCPU = l
+	}
 
 	window := time.Duration(after.EvalPass.MaxNs)
 	p50A, p99A, maxA := perf001r2Stats(armA)
 	p50B, p99B, maxB := perf001r2Stats(armB)
 
 	// Report before asserting: a failed invariant must never hide the numbers.
-	t.Logf("PERF-001-R2 /api/v1/status pass A/B: window=%s | idle n=%d p50=%s p99=%s max=%s | in-window n=%d p50=%s p99=%s max=%s | stages=%s",
-		window, len(armA), p50A, p99A, maxA, len(armB), p50B, p99B, maxB,
+	regime := perf001r2LoadRegime(loadPerCPU)
+	t.Logf("PERF-001-R2 /api/v1/status pass A/B: window=%s load=%.2f/CPU (threshold %.1f → %s regime) | idle n=%d p50=%s p99=%s max=%s | in-window n=%d p50=%s p99=%s max=%s | stages=%s",
+		window, loadPerCPU, perf001r2LoadPerCPUThreshold, regime, len(armA), p50A, p99A, maxA, len(armB), p50B, p99B, maxB,
 		perf001r2StageSummary(after.Stages))
 
 	// The endpoint surface the row asked for.
@@ -285,17 +376,30 @@ func TestPERF001R2StatusPassAB(t *testing.T) {
 	if len(armB) == 0 {
 		t.Fatal("arm B collected no sample inside the pass window")
 	}
-	if msg := perf001r2LatencyViolation(p50A, p50B, p99B, maxA, maxB, window); msg != "" {
+	if msg := perf001r2LatencyViolation(p50A, p50B, p99B, maxA, maxB, window, loadPerCPU); msg != "" {
 		t.Fatal(msg)
 	}
-	if maxA > perf001r2IdleCeiling {
+	// The arm-A sanity ceiling is the one assertion with an absolute
+	// wall-clock bound, so it is the one the loaded regime stands down
+	// (documented skip): on a host above the stated load threshold an idle
+	// read can exceed any fixed ceiling without the endpoint having changed —
+	// SCHED-GAP-1575-B's deadline machinery already bounds the request
+	// itself. The relative bounds (widened in this regime) keep regression
+	// detection; the red-proof is TestPERF001R2LatencyContract's loaded
+	// rows plus the deliberate-regression gate run.
+	if regime == "loaded" {
+		t.Logf("SCHED-GAP-17086: loaded host (runnable %.2f/CPU >= %.1f threshold) — the absolute %s idle ceiling is stood down (documented skip); relative bounds use the widened loaded-regime rules", loadPerCPU, perf001r2LoadPerCPUThreshold, perf001r2IdleCeiling)
+	} else if maxA > perf001r2IdleCeiling {
 		t.Fatalf("idle /api/v1/status max = %s, want <= %s independent of load and pass-window duration", maxA, perf001r2IdleCeiling)
 	}
 }
 
 // perf001r2LatencyViolation reports why the two arms describe a read that
-// tracks the pass, or "" when they describe a healthy endpoint.
+// tracks the pass, or "" when they describe a healthy endpoint. The bounds
+// are same-run (INT-CI-4195) and, since SCHED-GAP-17086, load-regime-aware:
+// loadPerCPU selects the regime against the stated threshold.
 //
+// Idle regime (loadPerCPU < threshold) keeps the prior-close rules unchanged.
 // The primary oracle is distributional: in-window p50 must stay within three
 // times same-run idle p50. CI run 44933115101 measured idle p50=43.7 ms,
 // p99=70.1 ms, max=77.9 ms; in-window p50=35.6 ms, p99=418.9 ms,
@@ -308,59 +412,133 @@ func TestPERF001R2StatusPassAB(t *testing.T) {
 // The tail bar compares p99 to the same-run in-window median, and only applies
 // when that median is already >2x idle p50. This avoids treating tail-only
 // preemption as endpoint waiting, while catching a sustained median shift with
-// an unusually long tail. Finally, when idle max is below half the window,
-// an in-window max spanning the whole window is a scale-free tracking signal;
-// it stands down when idle evidence itself indicates load.
-func perf001r2LatencyViolation(p50A, p50B, p99B, maxA, maxB, window time.Duration) string {
+// an unusually long tail.
+//
+// Loaded regime (loadPerCPU >= threshold) swaps in the documented
+// contention-tolerant rule set, so a bad host cannot fail the run:
+//
+//   - The median bound is WIDENED from 3x to 8x same-run idle p50: under 2x+
+//     oversubscription the in-window arm shares the CPU with the pass and can
+//     legitimately inflate severalfold. The deliberate regression
+//     reintroduced for the gate arm shifts the in-window median to roughly
+//     half the window (~9x+ idle p50 at this fixture size), so it still fails.
+//   - The tail rule is SKIPPED: tail-only spikes are exactly the preemption
+//     noise class this regime exists to absorb.
+//   - In both regimes, when the idle arm itself demonstrated the host can
+//     answer in under half the window (maxA < window/2), an in-window MEDIAN
+//     at half the window is a load-independent tracking signature — the pass
+//     adds at most one runnable thread of its own, and the idle arm just
+//     measured the same host answering far faster. This is the rule that
+//     keeps a genuine regression failing above the load threshold even when
+//     the widened 8x median bound alone would tolerate it.
+func perf001r2LatencyViolation(p50A, p50B, p99B, maxA, maxB, window time.Duration, loadPerCPU float64) string {
 	if p50A <= 0 || p50B <= 0 {
 		return "idle and in-window /api/v1/status p50 values must be positive"
 	}
-	if p50B > perf001r2MedianFactor*p50A {
-		return fmt.Sprintf("in-window /api/v1/status p50 = %s, want <= %dx same-run idle p50 (%s): the endpoint tracks the pass again",
-			p50B, perf001r2MedianFactor, perf001r2MedianFactor*p50A)
+	loaded := loadPerCPU >= perf001r2LoadPerCPUThreshold
+	medianFactor := int64(perf001r2MedianFactor)
+	tailGate, tailBar := int64(2), int64(perf001r2TailMedianFactor)
+	if loaded {
+		medianFactor = int64(perf001r2MedianFactorLoaded)
+		// Documented skip: the tail rule stands down in the loaded regime.
+		tailGate, tailBar = 0, 0
 	}
-	if p50B > 2*p50A && p99B > perf001r2TailMedianFactor*p50B {
+	bound := time.Duration(medianFactor) * p50A
+	if p50B > bound {
+		return fmt.Sprintf("in-window /api/v1/status p50 = %s, want <= %dx same-run idle p50 (%s): the endpoint tracks the pass again",
+			p50B, medianFactor, bound)
+	}
+	if tailBar > 0 && p50B > time.Duration(tailGate)*p50A && p99B > time.Duration(tailBar)*p50B {
 		return fmt.Sprintf("in-window /api/v1/status p99 = %s exceeds %dx its elevated p50 (%s): the endpoint tail tracks the pass again",
-			p99B, perf001r2TailMedianFactor, p50B)
+			p99B, tailBar, p50B)
 	}
 	if maxA < window/2 && maxB >= window {
 		return fmt.Sprintf("in-window /api/v1/status max = %s spans the whole pass window (%s) while idle reads stayed at %s: the endpoint tracks the pass again",
 			maxB, window, maxA)
+	}
+	if maxA < window/2 && p50B >= window/2 {
+		return fmt.Sprintf("in-window /api/v1/status p50 = %s reaches half the pass window (%s) while idle reads stayed at %s: the endpoint tracks the pass again",
+			p50B, window, maxA)
 	}
 	return ""
 }
 
 // TestPERF001R2LatencyContract pins both directions of the load-tolerant
 // contract without needing a loaded host: measured healthy CI distributions
-// pass, while a pass-tracking median must fail.
+// pass, while a pass-tracking median must fail. SCHED-GAP-17086 adds the load
+// dimension (runnable threads per logical CPU): rows at or above the stated
+// threshold exercise the loaded regime (widened median bound, tail rule
+// skipped) and prove a genuine regression STILL fails in it.
 func TestPERF001R2LatencyContract(t *testing.T) {
 	cases := []struct {
 		name                              string
 		p50A, p50B, p99B, maxA, maxB, wnd time.Duration
+		loadPerCPU                        float64
 		wantViolation                     bool
 	}{
-		{"healthy, quiet host", 18 * time.Millisecond, 20 * time.Millisecond, 35 * time.Millisecond, 36 * time.Millisecond, 49 * time.Millisecond, 661 * time.Millisecond, false},
-		{"healthy, 4x cpu load", 26 * time.Millisecond, 31 * time.Millisecond, 55 * time.Millisecond, 52 * time.Millisecond, 63 * time.Millisecond, 711 * time.Millisecond, false},
-		{"healthy, 32x cpu saturation", 108 * time.Millisecond, 130 * time.Millisecond, 250 * time.Millisecond, 217 * time.Millisecond, 261 * time.Millisecond, 2071 * time.Millisecond, false},
-		{"CI b98baaf9: 827ms of a 1582ms window", 326 * time.Millisecond, 326 * time.Millisecond, 827 * time.Millisecond, 350 * time.Millisecond, 827 * time.Millisecond, 1582 * time.Millisecond, false},
-		{"CI 44868109188: 632ms of a 1264ms window", 326 * time.Millisecond, 326 * time.Millisecond, 632 * time.Millisecond, 350 * time.Millisecond, 632 * time.Millisecond, 1264 * time.Millisecond, false},
-		{"CI run 44933115101: tail preemption with idle-speed median", 43_700 * time.Microsecond, 35_600 * time.Microsecond, 418_900 * time.Microsecond, 77_900 * time.Microsecond, 935_700 * time.Microsecond, 4_220 * time.Millisecond, false},
-		{"floor absorbs idle-arm jitter", 1 * time.Millisecond, 2 * time.Millisecond, 50 * time.Millisecond, 2 * time.Millisecond, 90 * time.Millisecond, 739 * time.Millisecond, false},
-		{"tracks the pass: median near half-window", 40 * time.Millisecond, 370 * time.Millisecond, 400 * time.Millisecond, 45 * time.Millisecond, 400 * time.Millisecond, 739 * time.Millisecond, true},
-		{"tracks the pass: spans the window", 40 * time.Millisecond, 739 * time.Millisecond, 739 * time.Millisecond, 45 * time.Millisecond, 739 * time.Millisecond, 739 * time.Millisecond, true},
-		{"tracks the pass while the idle arm caught a stall", 40 * time.Millisecond, 350 * time.Millisecond, 705 * time.Millisecond, 300 * time.Millisecond, 705 * time.Millisecond, 700 * time.Millisecond, true},
+		{"healthy, quiet host", 18 * time.Millisecond, 20 * time.Millisecond, 35 * time.Millisecond, 36 * time.Millisecond, 49 * time.Millisecond, 661 * time.Millisecond, 0.1, false},
+		{"healthy, 4x cpu load", 26 * time.Millisecond, 31 * time.Millisecond, 55 * time.Millisecond, 52 * time.Millisecond, 63 * time.Millisecond, 711 * time.Millisecond, 0.6, false},
+		{"healthy, 32x cpu saturation", 108 * time.Millisecond, 130 * time.Millisecond, 250 * time.Millisecond, 217 * time.Millisecond, 261 * time.Millisecond, 2071 * time.Millisecond, 0.9, false},
+		{"CI b98baaf9: 827ms of a 1582ms window", 326 * time.Millisecond, 326 * time.Millisecond, 827 * time.Millisecond, 350 * time.Millisecond, 827 * time.Millisecond, 1582 * time.Millisecond, 0.5, false},
+		{"CI 44868109188: 632ms of a 1264ms window", 326 * time.Millisecond, 326 * time.Millisecond, 632 * time.Millisecond, 350 * time.Millisecond, 632 * time.Millisecond, 1264 * time.Millisecond, 0.5, false},
+		{"CI run 44933115101: tail preemption with idle-speed median", 43_700 * time.Microsecond, 35_600 * time.Microsecond, 418_900 * time.Microsecond, 77_900 * time.Microsecond, 935_700 * time.Microsecond, 4_220 * time.Millisecond, 1.2, false},
+		{"floor absorbs idle-arm jitter", 1 * time.Millisecond, 2 * time.Millisecond, 50 * time.Millisecond, 2 * time.Millisecond, 90 * time.Millisecond, 739 * time.Millisecond, 0.3, false},
+		{"tracks the pass: median near half-window", 40 * time.Millisecond, 370 * time.Millisecond, 400 * time.Millisecond, 45 * time.Millisecond, 400 * time.Millisecond, 739 * time.Millisecond, 0.2, true},
+		{"tracks the pass: spans the window", 40 * time.Millisecond, 739 * time.Millisecond, 739 * time.Millisecond, 45 * time.Millisecond, 739 * time.Millisecond, 739 * time.Millisecond, 0.2, true},
+		{"tracks the pass while the idle arm caught a stall", 40 * time.Millisecond, 350 * time.Millisecond, 705 * time.Millisecond, 300 * time.Millisecond, 705 * time.Millisecond, 700 * time.Millisecond, 0.2, true},
 		// The idle median is already slow, indicating host load; no tail
 		// conclusion is drawn from a transient in-window maximum in isolation.
-		{"loaded host, no load-independent evidence", 400 * time.Millisecond, 500 * time.Millisecond, 650 * time.Millisecond, 400 * time.Millisecond, 705 * time.Millisecond, 700 * time.Millisecond, false},
+		{"loaded regime: no load-independent evidence", 400 * time.Millisecond, 500 * time.Millisecond, 650 * time.Millisecond, 400 * time.Millisecond, 705 * time.Millisecond, 700 * time.Millisecond, 3.0, false},
+		// Loaded-regime rows (SCHED-GAP-17086): above the stated threshold the
+		// median bound widens 3x → 8x and the tail rule stands down, so
+		// load-only inflation — including a 5x median shift on a host whose
+		// own idle arm is slow — no longer fails the run.
+		{"loaded regime: 5x median shift tolerated by the widened bound", 100 * time.Millisecond, 500 * time.Millisecond, 650 * time.Millisecond, 600 * time.Millisecond, 700 * time.Millisecond, 1200 * time.Millisecond, 3.0, false},
+		// …while the deliberate pass-tracking regression (in-window median at
+		// half the window, ~9x idle p50) still fails through the widened bound.
+		{"loaded regime: regression still fails via the widened bound", 40 * time.Millisecond, 370 * time.Millisecond, 400 * time.Millisecond, 45 * time.Millisecond, 400 * time.Millisecond, 739 * time.Millisecond, 3.0, true},
+		// …and via the load-independent half-window rule when the widened bound
+		// alone would tolerate it: the idle arm demonstrated the host answers
+		// in well under half the window, so an in-window MEDIAN at half the
+		// window is not explainable by load.
+		{"loaded regime: regression fires via the half-window median rule", 100 * time.Millisecond, 600 * time.Millisecond, 650 * time.Millisecond, 400 * time.Millisecond, 700 * time.Millisecond, 900 * time.Millisecond, 3.0, true},
+		// Just below the stated threshold the STRICT bounds still apply: a 3.25x
+		// median shift fails, proving the widening is regime-gated, not global.
+		{"below threshold: strict 3x bound still enforced", 40 * time.Millisecond, 130 * time.Millisecond, 400 * time.Millisecond, 45 * time.Millisecond, 400 * time.Millisecond, 739 * time.Millisecond, 1.99, true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			msg := perf001r2LatencyViolation(tc.p50A, tc.p50B, tc.p99B, tc.maxA, tc.maxB, tc.wnd)
+			msg := perf001r2LatencyViolation(tc.p50A, tc.p50B, tc.p99B, tc.maxA, tc.maxB, tc.wnd, tc.loadPerCPU)
 			if got := msg != ""; got != tc.wantViolation {
-				t.Fatalf("violation = %v (%q), want %v (idle p50=%s, in-window p50=%s, p99=%s, idle max=%s, in-window max=%s, window=%s)",
-					got, msg, tc.wantViolation, tc.p50A, tc.p50B, tc.p99B, tc.maxA, tc.maxB, tc.wnd)
+				t.Fatalf("violation = %v (%q), want %v (load=%.2f/CPU regime=%s, idle p50=%s, in-window p50=%s, p99=%s, idle max=%s, in-window max=%s, window=%s)",
+					got, msg, tc.wantViolation, tc.loadPerCPU, perf001r2LoadRegime(tc.loadPerCPU), tc.p50A, tc.p50B, tc.p99B, tc.maxA, tc.maxB, tc.wnd)
 			}
 		})
+	}
+}
+
+// TestPERF001R2LoadRegimeBoundary pins the stated threshold itself: the
+// regime flips exactly at perf001r2LoadPerCPUThreshold, and an unavailable
+// reading (0) is idle, never loaded — the skip must not be the default.
+func TestPERF001R2LoadRegimeBoundary(t *testing.T) {
+	for _, tc := range []struct {
+		loadPerCPU float64
+		want       string
+	}{
+		{0, "idle"},
+		{0.73, "idle"}, // release-suite grounding: loadavg 11.7 on 16 cores
+		{1.99, "idle"},
+		{2.0, "loaded"},
+		{5.1, "loaded"}, // PERF-001-R2 grounding: loadavg ~81 on 16 cores
+	} {
+		if got := perf001r2LoadRegime(tc.loadPerCPU); got != tc.want {
+			t.Errorf("perf001r2LoadRegime(%.2f) = %q, want %q", tc.loadPerCPU, got, tc.want)
+		}
+	}
+	// The live sampler must return a usable non-negative reading on a host
+	// that exposes /proc/loadavg; 0 is also legal (non-Linux/unknown).
+	if l := perf001r2SampleLoad(); l < 0 || l > 1e6 {
+		t.Errorf("perf001r2SampleLoad() = %v, want a sane non-negative runnable/CPU reading", l)
 	}
 }
 
