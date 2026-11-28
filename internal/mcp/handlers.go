@@ -735,9 +735,12 @@ func (s *Server) toolGroupsList(ctx context.Context) (string, error) {
 	}
 	// SCHED-GAP-17084: the migration ledger holds the raw rollback capture;
 	// it is never rendered (the ledger is readable only through the apply /
-	// rollback verbs' sanitized responses).
+	// rollback verbs' sanitized responses). SCHED-GAP-17087: an approved
+	// policy's destinations are likewise never echoed raw — each value is
+	// reduced to its <sha256:8> reference before the group leaves the server.
 	for i := range groups {
 		groups[i].DestinationHistory = nil
+		blocks.SanitizeDestinationPolicyForDisplay(groups[i].DestinationPolicy)
 	}
 	return jsonString(map[string]interface{}{"groups": groups}), nil
 }
@@ -755,7 +758,8 @@ func (s *Server) toolGroupsGet(ctx context.Context, args map[string]interface{})
 	if err != nil {
 		return "", friendlyBlocksError(err)
 	}
-	g.DestinationHistory = nil // SCHED-GAP-17084: never render the rollback capture
+	g.DestinationHistory = nil                                      // SCHED-GAP-17084: never render the rollback capture
+	blocks.SanitizeDestinationPolicyForDisplay(g.DestinationPolicy) // SCHED-GAP-17087: refs only
 	return jsonString(g), nil
 }
 
@@ -773,7 +777,11 @@ func (s *Server) toolGroupsCreate(ctx context.Context, args map[string]interface
 	}
 	// SCHED-GAP-17084: the migration ledger is written only by the store's
 	// apply/rollback engine — a create call cannot inject a rollback capture.
+	// SCHED-GAP-17087: the destination policy is likewise written only by the
+	// approval path (the operator API's PUT, with its DEST-OVERWRITE alert) —
+	// a create body can never install or persist one.
 	g.DestinationHistory = nil
+	g.DestinationPolicy = nil
 	if err := blocks.ValidateGroup(g); err != nil {
 		return "", err
 	}
@@ -796,10 +804,16 @@ func (s *Server) toolGroupsUpdate(ctx context.Context, args map[string]interface
 	if err := getTypedArg(&patch, args, "patch"); err != nil {
 		return "", err
 	}
+	// SCHED-GAP-17087: the destination policy is written only by the approval
+	// path (the operator API's PUT, with its DEST-OVERWRITE alert) — an MCP
+	// update can never set or persist one, so the field is stripped from the
+	// patch exactly like the ledger is stripped from a create body.
+	patch.DestinationPolicy = nil
 	updated, err := st.UpdateGroup(name, patch)
 	if err != nil {
 		return "", friendlyBlocksError(err)
 	}
+	blocks.SanitizeDestinationPolicyForDisplay(updated.DestinationPolicy) // SCHED-GAP-17087: refs only
 	return jsonString(updated), nil
 }
 
