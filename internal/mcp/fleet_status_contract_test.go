@@ -53,8 +53,9 @@ func TestMCP_FleetStatus_DescriptionPayloadContract(t *testing.T) {
 	if !strings.HasPrefix(desc, descPrefix) {
 		t.Fatalf("fleet_status description lost its contract prefix: %q", desc)
 	}
-	var promised []string
-	for _, phrase := range strings.Split(strings.TrimPrefix(desc, descPrefix), ", ") {
+	phrases := strings.Split(strings.TrimPrefix(desc, descPrefix), ", ")
+	promised := make([]string, 0, len(phrases))
+	for _, phrase := range phrases {
 		promised = append(promised, strings.ToLower(strings.ReplaceAll(strings.TrimSpace(phrase), " ", "_")))
 	}
 	if len(promised) == 0 {
