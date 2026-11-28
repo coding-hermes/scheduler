@@ -139,6 +139,25 @@ func DestinationPolicyFingerprint(groups []Group) string {
 	return "sha256:" + hex.EncodeToString(sum[:])[:16]
 }
 
+// SanitizeDestinationPolicyForDisplay redacts every raw destination in a
+// policy — the group target and each exception — to its <sha256:8> reference,
+// IN PLACE, on a response copy. Store reads re-parse groups.jsonl, so the
+// mutation never persists; it exists so an operator-facing reader (MCP group
+// get/list/update) can carry the policy's shape without echoing a chat id.
+// SCHED-GAP-17087: the policy itself is written only by the approval path
+// (the operator API's PUT with its DEST-OVERWRITE alert); readers only ever
+// see refs.
+func SanitizeDestinationPolicyForDisplay(policy *DestinationPolicy) {
+	if policy == nil {
+		return
+	}
+	policy.Destination = DestinationRef(policy.Destination)
+	for name, exception := range policy.Exceptions {
+		exception.Destination = DestinationRef(exception.Destination)
+		policy.Exceptions[name] = exception
+	}
+}
+
 // destinationPlanDigest fingerprints an approved move set. It is derived from
 // the sanitized refs only, so publishing it discloses nothing the refs do not.
 func destinationPlanDigest(group string, moves []DestinationMove) string {
