@@ -6681,16 +6681,6 @@ tasks:
     the required tests fail.'
   status: in_progress
   created_at: '2026-11-28T22:20:54.638280+00:00'
-- id: SCHED-GAP-17088
-  title: Exclude lanehook pre-hook vetoes from failure rates
-  criteria:
-  - 'PROOF: HarnessFailure is the single authority and tests show hook_failed pre-hook
-    vetoes are excluded while genuine lane failures remain attributable; env -u SCHEDULER_OPERATOR_RESTART_APPROVED
-    go test ./internal/scheduler ./internal/api -count=1 passes. FAILIF: hook_failed
-    vetoes count toward auto-disable or status failure rates, genuine failures are
-    excluded, or the tests fail.'
-  status: in_progress
-  created_at: '2026-11-28T22:20:56.051787+00:00'
 - id: SCHED-GAP-17086
   title: Make PERF-001-R2 A/B oracle load tolerant
   criteria:
