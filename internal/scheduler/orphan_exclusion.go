@@ -73,7 +73,14 @@ func IsOperatorRestartReap(errText string) bool {
 //     (back-compat for every row stamped before operator_restart existed);
 //   - "failed" (spawn/session failure) with a harness-class error — the
 //     gateway refused the spawn and the tick never reached the project
-//     (SCHED-GAP-134-class noise, failureclass.go's single marker list).
+//     (SCHED-GAP-134-class noise, failureclass.go's single marker list);
+//   - "failed" with the pre-hook veto prefix (HookVetoMarker,
+//     "hook_failed:<id> — …", SCHED-GAP-17088) — the lane's PRE hook chain
+//     refused the spawn, so the project code never ran. The marker is the
+//     scheduler-owned PREFIX only: a POST-phase hook failure writes no tick
+//     error at all (the outcome is already recorded; the failure lives in
+//     hook_runs receipts), so this carve-out can never exclude a row whose
+//     outcome a project produced.
 //
 // Comparisons are by TUPLE, never per-column: the same SURFACE structure
 // applies to 'failed' and 'timeout' rows alike ('timeout' with an
