@@ -6651,3 +6651,23 @@ tasks:
   status: complete
   created_at: '2026-11-28T06:17:56.712007+00:00'
   completed_at: '2026-11-28T10:27:41.919002+00:00'
+- id: PERF-010
+  title: PERF-010 recovered index implementation verification
+  criteria:
+  - 'PROOF: env -u SCHEDULER_OPERATOR_RESTART_APPROVED go build ./... && env -u SCHEDULER_OPERATOR_RESTART_APPROVED
+    go vet ./... && env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test ./internal/database
+    ./internal/api ./internal/scheduler -count=1; FAILIF: any command exits nonzero.
+    PROOF: git diff --name-status origin/main..HEAD contains the PERF-010 migration
+    and focused regression test or the row is a no-op recovery. FAILIF: product changes
+    are absent.'
+  status: in_progress
+  created_at: '2026-11-28T19:07:26.334559+00:00'
+- id: INT-CI-4200
+  title: Fix cmd/queueprobe build-tag lint baseline
+  criteria:
+  - 'PROOF: go env GOOS GOARCH and the cmd/queueprobe files show a supported lintable
+    build configuration; gitreins guard --full reports go_lint PASS with no build
+    constraints exclude all Go files diagnostic. FAILIF: the diagnostic remains or
+    the change only suppresses lint without making the package valid.'
+  status: in_progress
+  created_at: '2026-11-28T19:10:40.229359+00:00'
