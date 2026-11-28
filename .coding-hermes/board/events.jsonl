@@ -2067,3 +2067,7 @@
 {"id":1795553617728757053,"timestamp":"2026-11-28 20:56:13","event_type":"task_completed","task_id":"DOC-32","actor":"foreman","detail":"{\"status\":\"complete\"}","tick_number":null}
 {"id":1795553617728757054,"timestamp":"2026-11-28 21:27:19","event_type":"task_completed","task_id":"DOC-30","actor":"foreman","detail":"{\"status\":\"complete\"}","tick_number":null}
 {"id":1795553617728757055,"timestamp":"2026-11-28 21:27:51","event_type":"task_completed","task_id":"DOGFOOD-032","actor":"foreman","detail":"{\"status\":\"complete\"}","tick_number":null}
+{"id":1795553617728757056,"timestamp":"2026-11-28 22:21:42","event_type":"task_updated","task_id":"SCHED-GAP-17087","actor":"foreman","detail":"{\"status\":\"in_progress\"}","tick_number":null}
+{"id":1795553617728757057,"timestamp":"2026-11-28 22:21:42","event_type":"task_updated","task_id":"SCHED-GAP-17088","actor":"foreman","detail":"{\"status\":\"in_progress\"}","tick_number":null}
+{"id":1795553617728757058,"timestamp":"2026-11-28 22:21:42","event_type":"task_updated","task_id":"SCHED-GAP-17086","actor":"foreman","detail":"{\"status\":\"in_progress\"}","tick_number":null}
+{"id":1795553617728757059,"timestamp":"2026-11-28 22:21:42","event_type":"task_updated","task_id":"DOGFOOD-038","actor":"foreman","detail":"{\"status\":\"in_progress\"}","tick_number":null}

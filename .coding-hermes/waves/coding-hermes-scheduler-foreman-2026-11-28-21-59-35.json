@@ -1,0 +1,16 @@
+{
+  "tick_id": "coding-hermes-scheduler-foreman-2026-11-28-21-59-35",
+  "block": "INT-CI-4200",
+  "base": "4e953dd4ed9ef8e7c78124f0978543f58a9672d9",
+  "wave_budget": 12,
+  "slots": 6,
+  "rows": [
+    {"id":"SCHED-GAP-17087","worktree":"/home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17087","branch":"wt/SCHED-GAP-17087","base":"4e953dd4ed9ef8e7c78124f0978543f58a9672d9"},
+    {"id":"SCHED-GAP-17088","worktree":"/home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17088","branch":"wt/SCHED-GAP-17088","base":"4e953dd4ed9ef8e7c78124f0978543f58a9672d9"},
+    {"id":"SCHED-GAP-17086","worktree":"/home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17086","branch":"wt/SCHED-GAP-17086","base":"4e953dd4ed9ef8e7c78124f0978543f58a9672d9"},
+    {"id":"DOGFOOD-038","worktree":"/home/kara/worktrees/coding-herms-scheduler-DOGFOOD-038","branch":"wt/DOGFOOD-038","base":"4e953dd4ed9ef8e7c78124f0978543f58a9672d9"}
+  ],
+  "selection": "block_drive top ready code rows; CFG-SITREP-1 and CFG-LIVESVC-1 deferred owner-gated; four rows have empty depends_on and distinct seams",
+  "cos_ruling": "CHANGES repaired DOGFOOD-038 and SCHED-GAP-17088 acceptance placeholders; acceptance_gate audit now 155 passing",
+  "worker": {"model":"glm-5.3-flash","provider":"opencode-go-2"}
+}
