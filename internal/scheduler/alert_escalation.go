@@ -628,6 +628,11 @@ const (
 	// claiming the gateway was at fault, and makes the P0 row's "zero ticks in
 	// the gateway class" window measurable at all.
 	FailureReasonOperatorRestart = "operator_restart"
+	// SCHED-GAP-17088: the lane's PRE hook chain vetoed the spawn
+	// (internal/lanehook/runner.go ErrHookFailed, wrapped by slot_pool.go as
+	// "hook_failed:<id> — <err>"). The veto fired BEFORE the gateway spawn,
+	// so the gateway refused nothing — the class must not claim its hop.
+	FailureReasonHookFailed = "hook_failed"
 )
 
 // failureReasonClass returns the canonical transport-class marker for a
@@ -640,7 +645,8 @@ const (
 // cause the classifier did not observe: gateway_drain (the 503 refusal),
 // gateway_5xx (the gateway answered 5xx — "not the drain"), gateway_transport
 // (no HTTP answer at all), operator_restart (our own drain reap),
-// session_silent / sleep_poll (scheduler-side kills), instant_turn (a one-shot
+// session_silent / sleep_poll (scheduler-side kills), hook_failed (the lane's
+// PRE hook chain vetoed the spawn, SCHED-GAP-17088), instant_turn (a one-shot
 // gateway turn).
 func failureReasonClass(errText string) string {
 	if !harnessFailure(errText) {
@@ -673,14 +679,25 @@ func failureReasonClass(errText string) string {
 	// SCHED-GAP-1698: the poll-loop guard's verdict is its OWN class for the
 	// same reason — the scheduler stopped a zero-advancement sleep-poll
 	// session; the gateway carried it fine the whole time (which is exactly
-	// why no idle deadline ever fired). Named sleep_poll so an operator
-	// reading ticks.failure_reason sees the guard; the row stays out of
+	// why no idle deadline ever fired). Named sleep_poll so an operator reading
+	// ticks.failure_reason sees the guard, and the row stays out of
 	// per-project health accounting via the marker list in failureclass.go.
 	// Checked BEFORE the transport fallback: the marker is more specific
 	// than any transport class and the guard rides the same classification
 	// site as the silence watchdog.
 	if strings.Contains(strings.ToLower(errText), sessionPollLoopMarker) {
 		return "sleep_poll"
+	}
+	// SCHED-GAP-17088: the lane's PRE hook chain vetoed the spawn. Named
+	// hook_failed so an operator reading ticks.failure_reason sees the hook
+	// hop — without this branch the row fell through to gateway_transport,
+	// claiming the gateway refused a spawn that never reached it. The class
+	// is a fixed token (the hook id is already in ticks.error via the
+	// "hook_failed:<id> — …" wrapper); the marker is HookVetoMarker
+	// (failureclass.go), the same single-authority constant the rate
+	// surfaces classify with.
+	if strings.HasPrefix(strings.ToLower(errText), HookVetoMarker) {
+		return FailureReasonHookFailed
 	}
 	if strings.Contains(strings.ToLower(errText), "draining") {
 		return FailureReasonGatewayDrain

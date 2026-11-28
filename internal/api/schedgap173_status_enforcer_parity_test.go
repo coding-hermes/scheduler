@@ -53,6 +53,19 @@ const (
 	// gap173ProjectErr is a project-attributable failure: the tick reached the
 	// project and the project's work failed. It must always count.
 	gap173ProjectErr = `exit status 2: judge rejected the criteria evidence`
+
+	// gap173HookVetoErr (SCHED-GAP-17088) is the exact stored error text of a
+	// PRE-hook veto row: slot_pool.go completes the vetoed tick with
+	// "hook_failed:<id> — " + ErrHookFailed.Error(), and ErrHookFailed's own
+	// format lives in internal/lanehook/runner.go ("hook <id> failed (exit
+	// <code>): <reason>"). The tick never reached the project — the lane's
+	// hook chain refused the spawn — so it must not count against the lane.
+	gap173HookVetoErr = `hook_failed:deploy-merge — hook deploy-merge failed (exit 65): refusing: disk floor below reserve`
+
+	// gap173SessionErr is a genuine lane failure with session error text and
+	// NO hook marker: the tick ran, the model session blew up mid-work. The
+	// hook-veto exclusion must not swallow this class.
+	gap173SessionErr = `session error: model stream ended with malformed tool call: unexpected end of JSON input`
 )
 
 // The auto-disable policy every assertion in this file uses. The same numbers
@@ -92,6 +105,18 @@ var gap173Projects = map[string]gap173Expect{
 	// remain visible, and "absent" would also be indistinguishable from a
 	// lane with no ticks at all.
 	"allharness": {failed: 0, total: 0, rate: 0, armed: false, naiveArmed: true},
+	// A window that is entirely PRE-hook vetoes (SCHED-GAP-17088): the lane's
+	// hook chain refused every spawn, so no project code ran — the entry
+	// stays (total 0, rate 0, not armed) instead of the pre-fix 100/100
+	// armed verdict, exactly like the allharness shape above.
+	"allhookveto": {failed: 0, total: 0, rate: 0, armed: false, naiveArmed: true},
+	// Mostly hook vetoes with a healthy tail: 0/40 attributable — the naive
+	// counter would read 60/100 = 0.6 ≥ 0.5 and arm the breaker.
+	"hookmixed": {failed: 0, total: 40, rate: 0, armed: false, naiveArmed: true},
+	// The exclusion must NOT swallow real lane failures: 50 hook vetoes PLUS
+	// 10 genuine session-error failures — the attributable window is exactly
+	// those 10, all failed, so the breaker still fires at 1.0 ≥ 0.5.
+	"vetoAndReal": {failed: 10, total: 10, rate: 1, armed: true, naiveArmed: true},
 	// A clean lane, unchanged by the fix.
 	"cleanlane": {failed: 0, total: 20, rate: 0, armed: false, naiveArmed: false},
 	// The enforcer's predicate is status == "failed" AND harness-class, so a
@@ -158,6 +183,14 @@ func gap173FixtureDB(t *testing.T) *sql.DB {
 		{"realbad", "completed", "", 5},
 
 		{"allharness", "failed", gap173HarnessErr, 100},
+
+		{"allhookveto", "failed", gap173HookVetoErr, 100},
+
+		{"hookmixed", "failed", gap173HookVetoErr, 60},
+		{"hookmixed", "completed", "", 40},
+
+		{"vetoAndReal", "failed", gap173HookVetoErr, 50},
+		{"vetoAndReal", "failed", gap173SessionErr, 10},
 
 		{"cleanlane", "completed", "", 20},
 
@@ -379,6 +412,10 @@ func TestSCHEDGAP173_ClassifierIsSingleAuthority(t *testing.T) {
 		"connection refused",
 		"exec fallback disabled",
 		"aborted by graceful shutdown",
+		// SCHED-GAP-17088: the PRE-hook veto prefix. The shared file may
+		// declare it via the named constant HookVetoMarker (same rule as
+		// OrphanAbortMarker above): "declared HERE, once" is the requirement.
+		"hook_failed:",
 	}
 	shared := filepath.Join("internal", "scheduler", "failureclass.go")
 
@@ -473,5 +510,13 @@ func TestSCHEDGAP173_ClassifierIsSingleAuthority(t *testing.T) {
 	}
 	if scheduler.HarnessFailure(gap173ProjectErr) {
 		t.Errorf("scheduler.HarnessFailure(%q) = true, want false (project-attributable failures must count)", gap173ProjectErr)
+	}
+	// SCHED-GAP-17088: the PRE-hook veto is harness-class; a genuine session
+	// error (no hook marker) is NOT — the veto exclusion must not swallow it.
+	if !scheduler.HarnessFailure(gap173HookVetoErr) {
+		t.Errorf("scheduler.HarnessFailure(%q) = false, want true (pre-hook veto rows must stay out of per-project health accounting)", gap173HookVetoErr)
+	}
+	if scheduler.HarnessFailure(gap173SessionErr) {
+		t.Errorf("scheduler.HarnessFailure(%q) = true, want false (a genuine session error with no hook marker is a lane failure)", gap173SessionErr)
 	}
 }

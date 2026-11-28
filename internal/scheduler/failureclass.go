@@ -10,6 +10,20 @@ import "strings"
 // its legacy text-only probe — never restate the abort text anywhere else.
 const OrphanAbortMarker = "aborted by graceful shutdown"
 
+// HookVetoMarker (SCHED-GAP-17088) is the prefix of the STORED error text a
+// lane's PRE hook veto leaves on the tick row. The full format is defined by
+// internal/lanehook/runner.go — ErrHookFailed.Error() is
+// "hook <id> failed (exit <code>): <reason>" — and slot_pool.go wraps it as
+// "hook_failed:<id> — <err>" when it completes the vetoed tick
+// (failure_reason=hook_failed:<id> per lane_hooks.go). The classifier matches
+// the stable scheduler-owned prefix, never the hook's own output: a veto is a
+// HARNESS verdict (the lane's hook chain refused the spawn — the project code
+// never ran), so the row stays out of per-project health accounting exactly
+// like every other harness-side kill. Declared HERE as one constant for the
+// whole package: the marker list below and failureReasonClass
+// (alert_escalation.go) must name the same text — never restate it.
+const HookVetoMarker = "hook_failed:"
+
 // HarnessFailure reports whether a failed tick's error came from the harness
 // (gateway / scheduler infrastructure) rather than from the project itself.
 // These ticks never reached the project, so they must not feed per-project
@@ -94,6 +108,17 @@ func HarnessFailure(errText string) bool {
 		// rides ticks.session_silence_s (same column as the silence
 		// watchdog's quiet duration).
 		sessionPollLoopMarker,
+		// SCHED-GAP-17088: the lane's own PRE hook chain refused the spawn
+		// (closed-step failure, internal/lanehook/runner.go ErrHookFailed).
+		// The veto happened BEFORE any gateway spawn, so the project code
+		// never ran — measured on the live fleet 2026-11: code-factory-qa's
+		// newest 100 ticks were all "hook_failed:deploy-merge — …" vetoes,
+		// and the breaker read them as a 100% project failure rate. The
+		// prefix is scheduler-owned (the wrapper in slot_pool.go); the hook's
+		// own output after it must never be matched, and a POST-phase hook
+		// failure writes no tick error at all (outcome already recorded,
+		// receipts only), so this marker cannot exclude a recorded outcome.
+		HookVetoMarker,
 		// SCHED-GAP-1641: an instant one-shot gateway turn is a HARNESS
 		// verdict, not a project failure — a completed response that did a
 		// near-zero-output single turn must not count in any healthy-tick
