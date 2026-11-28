@@ -698,15 +698,38 @@ func (s *Spawner) noteGatewayAvailabilityError(project, tickID string, gwErr err
 // zero-accounted silent loss that row fixed.
 func (s *Spawner) transientGatewayDeferral(project PackedProject, tickID string, gwErr error, reqStart time.Time,
 	model, provider string, rate routerRate) *SpawnedTick {
-	commits, files := countGitChanges(project.Workdir, reqStart, s.clock().Now())
-	reason := gwErr.Error()
+	// DOGFOOD-038: this function OWNS the DEFERRED announcement for a
+	// genuine transient gateway error (the "gateway transient blip" /
+	// "gateway rate limited" wording below). Callers that announce their
+	// own cause — the nil-client path's "no gateway client and exec
+	// fallback disabled" line — must book through
+	// bookGatewayTransportDeferral instead, so a deferred tick produces
+	// exactly ONE DEFERRED line naming ITS cause, never a second,
+	// misattributed "transient blip" line.
 	if ClassifyGatewayError(gwErr) == GatewayErrClassRateLimited429 {
-		reason = "gateway_rate_limited: " + reason
 		log.Printf("DEFERRED: %s tick=%s gateway rate limited — deferring (NOT a lane failure): %v",
 			project.Name, tickID, gwErr)
 	} else {
 		log.Printf("DEFERRED: %s tick=%s gateway transient blip — deferring (NOT a lane failure): %v",
 			project.Name, tickID, gwErr)
+	}
+	return s.bookGatewayTransportDeferral(project, tickID, gwErr, reqStart, model, provider, rate)
+}
+
+// bookGatewayTransportDeferral books a SCHED-GAP-203 transport deferral
+// WITHOUT a log announcement: the caller emits its own DEFERRED line naming
+// the actual cause. It carries transientGatewayDeferral's full booking
+// contract (pre-counted git work, noteTransientGatewayDeferral through the
+// gate's deferrals_total counter, gwDeferred/gwDeferReason on the returned
+// tick) and differs ONLY in that it stays silent — DOGFOOD-038: the
+// nil-client deferral's log line must name the nil-client cause, not borrow
+// the "transient blip" wording of a gateway the daemon never had.
+func (s *Spawner) bookGatewayTransportDeferral(project PackedProject, tickID string, gwErr error, reqStart time.Time,
+	model, provider string, rate routerRate) *SpawnedTick {
+	commits, files := countGitChanges(project.Workdir, reqStart, s.clock().Now())
+	reason := gwErr.Error()
+	if ClassifyGatewayError(gwErr) == GatewayErrClassRateLimited429 {
+		reason = "gateway_rate_limited: " + reason
 	}
 	s.noteTransientGatewayDeferral(project.Name, reason)
 	return &SpawnedTick{
@@ -1751,6 +1774,14 @@ func (s *Spawner) Spawn(project PackedProject, tickID string) (*SpawnedTick, err
 			//     outcome=deferred with the real reason text.
 			// The exec-fallback-enabled path below is untouched, and the
 			// ErrGatewayKeyRejected terminal path never sees a nil client.
+			//
+			// DOGFOOD-038: the DEFERRED line above is this deferral's ONLY
+			// announcement. The booking goes through
+			// bookGatewayTransportDeferral (not transientGatewayDeferral) so
+			// the tick does not ALSO log the "gateway transient blip" wording
+			// — a boot with no gateway key configured would otherwise emit two
+			// DEFERRED lines per deferred tick, one of them blaming a
+			// transient blip on a gateway the daemon never had a client for.
 			dropErr := fmt.Errorf("no gateway client and exec fallback disabled for %s", project.Name)
 			log.Printf("DEFERRED: %s tick=%s no gateway client and exec fallback disabled — deferring (NOT a lane failure)", project.Name, tickID)
 			if s.events != nil {
@@ -1764,7 +1795,7 @@ func (s *Spawner) Spawn(project PackedProject, tickID string) (*SpawnedTick, err
 						"error":            dropErr.Error(),
 					})
 			}
-			return s.transientGatewayDeferral(project, tickID, dropErr, s.clock().Now(), model, provider, routerRate{}), nil
+			return s.bookGatewayTransportDeferral(project, tickID, dropErr, s.clock().Now(), model, provider, routerRate{}), nil
 		}
 
 		// Try HTTP gateway spawn first (zero process overhead).
