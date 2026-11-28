@@ -34,7 +34,7 @@ Instead of 33 cron jobs like `*/120 * * * * hermes chat -q "foreman tick for pro
 > [releases page](https://github.com/coding-hermes/scheduler/releases). The
 > newest tag is v1.16.0 (2026-11-09); `main` has moved past it — see the
 > CHANGELOG's [Unreleased] section for what landed since. A fresh
-> checkout of `main` passes `make test` (30 packages by `go list ./...`;
+> checkout of `main` passes `make test` (31 packages by `go list ./...`;
 > 29 of them carry tests — the root package's `integration_test.go` is
 > `//go:build integration`-tagged, so it is absent from `make test` and
 > runs green only via `go test -tags integration -short -count=1 .`) and `make build`,
@@ -948,15 +948,17 @@ the `-1` unmeasured sentinel are reported and left alone.
 **`queueprobe`** (`cmd/queueprobe/main.go`) is a one-shot render probe for
 SCHED-GAP-1589: it renders the `/queue` dashboard page against a DB path given
 as `os.Args[1]` and prints the HTML to stdout, proving acceptance against real
-DB state without running the daemon. It is hidden behind a build tag, so it is
-invisible to plain `go build ./...`:
+DB state without running the daemon. It builds under the default configuration
+like every other `cmd/` tool (it used to sit behind a custom build tag; a
+tag-only package has no file the default build or lint can see, so that
+exclusion was removed):
 
 ```bash
-go build -tags schedgap1589probe -o /tmp/queueprobe ./cmd/queueprobe/
+go build -o /tmp/queueprobe ./cmd/queueprobe/
 /tmp/queueprobe /path/to/a/COPY/of/scheduler.db
 ```
 
-(Build command verbatim from `cmd/queueprobe/main.go:5`. Point it at a COPY of
+(Build command verbatim from `cmd/queueprobe/main.go:3`. Point it at a COPY of
 the live database — the probe is not written for concurrent access with the
 running daemon.)
 
