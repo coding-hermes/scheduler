@@ -22,6 +22,7 @@ cd "$REPO_ROOT"
 STAGES=(
     "check-fleet-invariants"
     "lint-guard.sh regression battery (SCHED-GAP-221)"
+    "guard-log-enforce.sh regression battery (SCHED-GAP-17021)"
     "fixture battery (pytest tests/)"
 )
 STAGE_COUNT=${#STAGES[@]}
@@ -34,6 +35,7 @@ stage_header() {
 
 rc_checker=0
 rc_lint=0
+rc_guardlog=0
 rc_pytest=0
 live_mode=0
 live_violations=""
@@ -83,6 +85,14 @@ fi
 
 echo
 stage_header "${STAGES[2]}"
+bash tests/test_guard_log_enforce.sh
+rc_guardlog=$?
+if [ "$rc_guardlog" -ne 0 ]; then
+    echo "FAIL: guard-log-enforce battery exited $rc_guardlog" >&2
+fi
+
+echo
+stage_header "${STAGES[3]}"
 python3 -m pytest tests/ -q
 rc_pytest=$?
 if [ "$rc_pytest" -ne 0 ]; then
@@ -91,16 +101,16 @@ fi
 
 echo
 if [ "$live_mode" -eq 1 ]; then
-    if [ "$rc_checker" -ne 0 ] || [ "$rc_lint" -ne 0 ] || [ "$rc_pytest" -ne 0 ]; then
-        echo "BATTERY: FAIL (live fleet checked; live violations=$live_violations; checker=$rc_checker lint=$rc_lint pytest=$rc_pytest)"
+    if [ "$rc_checker" -ne 0 ] || [ "$rc_lint" -ne 0 ] || [ "$rc_guardlog" -ne 0 ] || [ "$rc_pytest" -ne 0 ]; then
+        echo "BATTERY: FAIL (live fleet checked; live violations=$live_violations; checker=$rc_checker lint=$rc_lint guardlog=$rc_guardlog pytest=$rc_pytest)"
         exit 1
     fi
-    echo "BATTERY: PASS (live fleet checked; live violations=0; lint-guard green, fixture battery green)"
+    echo "BATTERY: PASS (live fleet checked; live violations=0; lint-guard green, guard-log battery green, fixture battery green)"
 else
-    if [ "$rc_checker" -ne 0 ] || [ "$rc_lint" -ne 0 ] || [ "$rc_pytest" -ne 0 ]; then
-        echo "BATTERY: FAIL (board-only; live fleet NOT checked; fleet checks not run: no local DB/TOML; checker=$rc_checker lint=$rc_lint pytest=$rc_pytest)"
+    if [ "$rc_checker" -ne 0 ] || [ "$rc_lint" -ne 0 ] || [ "$rc_guardlog" -ne 0 ] || [ "$rc_pytest" -ne 0 ]; then
+        echo "BATTERY: FAIL (board-only; live fleet NOT checked; live fleet checks not run: no local DB/TOML; checker=$rc_checker lint=$rc_lint guardlog=$rc_guardlog pytest=$rc_pytest)"
         exit 1
     fi
-    echo "BATTERY: PASS (board-only; live fleet NOT checked; fleet checks not run: no local DB/TOML; lint-guard green, fixture battery green)"
+    echo "BATTERY: PASS (board-only; live fleet NOT checked; live fleet checks not run: no local DB/TOML; lint-guard green, guard-log battery green, fixture battery green)"
 fi
 exit 0

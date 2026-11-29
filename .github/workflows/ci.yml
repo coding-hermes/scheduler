@@ -270,3 +270,20 @@ jobs:
 
       - name: Race detector — scheduler
         run: go test -short -race -count=1 -p 1 -timeout=1800s ./internal/scheduler/...
+
+  guard-log:
+    # SCHED-GAP-17021 ARM1 — push-time guard-log evidence enforcement. Same
+    # job as in ci.yaml (both workflows gate the push path); the full
+    # rationale, the marker contract, and the classification/exemption
+    # rules are documented in scripts/guard-log-enforce.sh, whose RED/GREEN
+    # battery runs in this workflow via the "Invariant fixture battery"
+    # step (scripts/check-invariants.sh stage 3).
+    name: Guard-log Evidence
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Reject non-board commits without guard-log evidence
+        run: scripts/guard-log-enforce.sh "${{ github.event.before }}" "${{ github.sha }}"

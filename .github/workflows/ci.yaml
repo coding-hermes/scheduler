@@ -54,6 +54,32 @@ jobs:
           install-mode: none
           args: --timeout=5m
 
+  # ── Guard-log evidence enforcement (SCHED-GAP-17021 ARM1) ──
+  guard-log:
+    name: Guard-log Evidence
+    runs-on: ubuntu-latest
+    # Push-time backstop for the pre-commit guard chain: every non-board
+    # commit on main must carry a Guard-Run:/Evidence-Run: trailer naming
+    # the gitreins guard run that checked it. Commit 837005ef landed via
+    # --no-verify with zero guard logs and nothing downstream could tell —
+    # this job is the thing that tells. Classification rules, board-only
+    # exemptions, and the conservative skip rules (merges, empty ranges)
+    # live in scripts/guard-log-enforce.sh; its RED/GREEN battery is
+    # tests/test_guard_log_enforce.sh, run in CI by
+    # scripts/check-invariants.sh (the ci.yml "Invariant fixture battery").
+    # Push paths only: the board AC gates origin/main pushes, not
+    # contributor PRs; a PR's commits hit this same job when they are
+    # pushed to main.
+    if: github.event_name == 'push'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The script walks the pushed range (github.event.before..sha)
+          # and diffs each commit — a depth-1 clone cannot do that.
+          fetch-depth: 0
+      - name: Reject non-board commits without guard-log evidence
+        run: scripts/guard-log-enforce.sh "${{ github.event.before }}" "${{ github.sha }}"
+
   # ── Matrix: multiple Go versions ──
   test:
     name: Test (Go ${{ matrix.go-version }})
@@ -177,12 +203,13 @@ jobs:
   all-clear:
     name: CI All Clear
     runs-on: ubuntu-latest
-    needs: [lint, test, race-api, simulation, integration, build-artifacts]
+    needs: [lint, guard-log, test, race-api, simulation, integration, build-artifacts]
     if: always()
     steps:
       - name: Check
         run: |
           if [[ "${{ needs.lint.result }}" != "success" ]]; then echo "lint failed"; exit 1; fi
+          if [[ "${{ needs.guard-log.result }}" != "success" ]]; then echo "guard-log evidence failed"; exit 1; fi
           if [[ "${{ needs.test.result }}" != "success" ]]; then echo "test failed"; exit 1; fi
           if [[ "${{ needs.race-api.result }}" != "success" ]]; then echo "API race test failed"; exit 1; fi
           if [[ "${{ needs.simulation.result }}" != "success" ]]; then echo "simulation failed"; exit 1; fi
