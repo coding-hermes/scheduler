@@ -438,6 +438,21 @@ func (lt *LifecycleTracker) complete(outcome TickOutcome, repairAware bool) (Rep
 	// COMPLETED past its wall genuinely overran, the lane's fault), so
 	// consecutive_failures moves by one, exactly like any other unclassified
 	// timeout.
+	// SCHED-GAP-17041 (BOARD HARVEST): the supervisor sweep point. A lane that
+	// appended board rows and then failed used to strand them uncommitted —
+	// the committed tree lagged the on-disk board until a later steward pass
+	// (2026-11-24: 962 vs 964 rows for 32 minutes). Finalization IS a sweep
+	// point inside the interval, so harvest the board dir here, BEFORE the
+	// terminal UPDATE can book the row (and before the recovery probe below
+	// probes a tree the harvest is about to change). Scoped to
+	// .coding-hermes/board/, pathspec-limited in both staging and commit, and
+	// best-effort: any failure is logged and never blocks the finalization
+	// write. Only lifecycle-terminal statuses sweep; deferred/aborted rows are
+	// deliberately untouched (see board_harvest.go).
+	switch outcome.Status {
+	case TickCompleted, TickFailed, TickTimeout:
+		harvestStrandedBoardRows(lt.db, outcome.Project, outcome.TickID)
+	}
 	if outcome.Status == TickCompleted && tickOverranDeadline(outcome) {
 		log.Printf("LIVENESS: %s tick=%s completed verdict overran its own wall (%s >= %s) — recorded timeout/deadline_exceeded (SCHED-GAP-16947)",
 			outcome.Project, outcome.TickID,
