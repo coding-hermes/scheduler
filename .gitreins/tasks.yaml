@@ -6712,18 +6712,6 @@ tasks:
   status: complete
   created_at: '2026-11-29T07:49:36.161186+00:00'
   completed_at: '2026-11-29T08:59:28.082844+00:00'
-- id: SCHED-GAP-17038
-  title: A tick delivered before a gateway retry must never be respawned when the
-    retry exhausts
-  criteria:
-  - 'ARM1 red-prove: the transient retry loop at spawn.go:2070 gives up after max
-    attempts without consulting delivered-state. ARM2: go test in internal/scheduler
-    where the first gateway POST returns 502 and the session then streams a first
-    byte (delivered); tick row records delivered-once and a subsequent spawn attempt
-    for the same tick id is refused or a recorded no-op. Full internal/scheduler package
-    test green.'
-  status: in_progress
-  created_at: '2026-11-29T16:19:17.646683+00:00'
 - id: DOGFOOD-036
   title: authErrorDetail must parse string-error gateway envelopes and cap raw-body
     fallback
@@ -6735,15 +6723,6 @@ tasks:
   status: complete
   created_at: '2026-11-29T16:19:23.515417+00:00'
   completed_at: '2026-11-29T18:38:25.223910+00:00'
-- id: INT-CI-4198
-  title: TestAPI_Queue_UrgencyEngineFormula must be load-independent
-  criteria:
-  - The comparison no longer depends on two independent time snapshots (single snapshot
-    injected into both sides) or the relative bound is widened so a loaded runner
-    cannot fail it; go test -count=10 -run ^TestAPI_Queue_UrgencyEngineFormula$ ./internal/api/
-    all green; full ./internal/api/ package green.
-  status: in_progress
-  created_at: '2026-11-29T16:19:33.109298+00:00'
 - id: SCHED-GAP-17021
   title: Push-time guard-log enforcement for non-board commits (ARM1)
   criteria:

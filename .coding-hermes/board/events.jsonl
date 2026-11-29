@@ -2123,3 +2123,5 @@
 {"id":1795553617728757109,"timestamp":"2026-11-29 16:20:09","event_type":"task_updated","task_id":"SCHED-GAP-17021","actor":"foreman","detail":"{\"status\":\"in_progress\"}","tick_number":null}
 {"id":1795553617728757110,"timestamp":"2026-11-29 17:52:55","event_type":"task_updated","task_id":"SCHED-GAP-17021","actor":"foreman","detail":"{\"status\":\"pending\"}","tick_number":null}
 {"id":1795553617728757111,"timestamp":"2026-11-29 18:37:43","event_type":"task_completed","task_id":"DOGFOOD-036","actor":"foreman","detail":"{\"status\":\"complete\"}","tick_number":null}
+{"id":1795553617728757112,"timestamp":"2026-11-29 19:14:31","event_type":"task_completed","task_id":"SCHED-GAP-17038","actor":"foreman","detail":"{\"status\":\"complete\"}","tick_number":null}
+{"id":1795553617728757113,"timestamp":"2026-11-29 19:14:31","event_type":"task_completed","task_id":"INT-CI-4198","actor":"foreman","detail":"{\"status\":\"complete\"}","tick_number":null}
