@@ -12,5 +12,17 @@
   ],
   "selection": "block_drive top ready code rows; CFG-SITREP-1 and CFG-LIVESVC-1 deferred owner-gated; four rows have empty depends_on and distinct seams",
   "cos_ruling": "CHANGES repaired DOGFOOD-038 and SCHED-GAP-17088 acceptance placeholders; acceptance_gate audit now 155 passing",
-  "worker": {"model":"glm-5.3-flash","provider":"opencode-go-2"}
+  "worker": {"model":"glm-5.3-flash","provider":"opencode-go-2"},
+  "finished_at": "2026-11-29T01:00:00Z",
+  "recovery": {
+    "state": "recovered_already_landed",
+    "rows": {
+      "SCHED-GAP-17087": "product commit c279d804 is an ancestor of current main; branch not merged because its diff mixes board paths and stale historical deletions",
+      "SCHED-GAP-17088": "product commit 872a2a99 is an ancestor of current main; branch not merged because its diff mixes board paths and stale historical deletions",
+      "SCHED-GAP-17086": "product commit 14d605e2 is an ancestor of current main; branch not merged because its diff mixes board paths and stale historical deletions",
+      "DOGFOOD-038": "product commit 803c1584 is an ancestor of current main; branch not merged because its diff mixes board paths and stale historical deletions"
+    },
+    "gates": "all four worker worktrees passed merged-tree build/vet/focused tests and Tier 1 guard; DOGFOOD-038 Tier 1 completed separately",
+    "board_rule": "no mixed board/code branch was merged"
+  }
 }
