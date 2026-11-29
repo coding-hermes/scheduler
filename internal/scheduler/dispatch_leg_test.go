@@ -69,6 +69,10 @@ type fakeRelay struct {
 	agentOK        *bool  // nil = no verdict member (a plain answer)
 	agentStatus    string // the reply's `status` member ("" = none) — CF-355 fixtures
 	holdReply      bool   // leave accepted work unanswered to exercise cancel/timeout exits
+	// SCHED-GAP-16983: the scratch relay's own server, so a driver that is
+	// not this Go process (the real cmd/scheduler-dispatch binary) can be
+	// pointed at the SAME bus the rig's leg rides.
+	server *httptest.Server
 	// preseed (SCHED-GAP-16984): foreign messages dropped into the
 	// scheduler's inbox once, before the answer materialises, so the first
 	// retrieve leases them together.
@@ -230,6 +234,10 @@ func (f *fakeRelay) verifySignature(r *http.Request) error {
 
 func (f *fakeRelay) pubKey() ed25519.PublicKey { return f.pub }
 
+// url is the scratch relay's base URL, for drivers that are not this Go
+// process — the real cmd/scheduler-dispatch binary (SCHED-GAP-16983 AC3).
+func (f *fakeRelay) url() string { return f.server.URL }
+
 func (f *fakeRelay) counts() (dispatches, retrieves int, acks []string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -252,6 +260,7 @@ func newDispatchTestRig(t *testing.T, relay *fakeRelay, withIdentity bool) (*fak
 	t.Helper()
 	server := httptest.NewServer(relay.handler())
 	t.Cleanup(server.Close)
+	relay.server = server
 
 	pub, priv, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
