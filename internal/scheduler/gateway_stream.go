@@ -585,11 +585,11 @@ func (g *GatewayClient) SendResponseStream(ctx context.Context, prompt, model, p
 	// GAP-035 parity: the response STATUS is authoritative; classifications
 	// are byte-identical to the legacy path.
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, gatewayErrorBodyMaxBytes))
 		return nil, trace, fmt.Errorf("%w (HTTP %d): %s", ErrGatewayKeyRejected, resp.StatusCode, authErrorDetail(body))
 	}
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
-		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, gatewayErrorBodyMaxBytes))
 		// SCHED-GAP-080 parity: carry the status code so the spawn path
 		// can classify 5xx as transient; Error() text is byte-identical.
 		return nil, trace, &GatewayStatusError{

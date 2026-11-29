@@ -408,10 +408,38 @@ type ResponseError struct {
 	Type    string `json:"type"`
 }
 
+// maxRawErrorDetail (DOGFOOD-036) caps the raw-body fallback in
+// authErrorDetail. Every failed tick row used to store ~4.16KB of the
+// gateway's raw 503 body (the 4096-byte read cap plus the "gateway POST: "
+// prefix) because the live shape's `error` field is a plain string the object
+// envelope could not decode — the diagnostic blob was duplicated per tick and
+// ~79% of GET /api/v1/ticks?limit=300 payload. Structured fields are
+// extracted first; only a non-JSON body is truncated here.
+const maxRawErrorDetail = 256
+
+// gatewayErrorBodyMaxBytes bounds the non-2xx body read at the HTTP surface.
+// The 503 drain/refusal bodies on this fleet carry the error string, a
+// failure_reason and a ~4KB `_router` diagnostic object, so the read must be
+// large enough for json.Unmarshal to see the COMPLETE document — a truncated
+// body fails to parse and would silently fall back to the raw-text path even
+// with the string shape supported. authErrorDetail caps what is STORED, not
+// what is read.
+const gatewayErrorBodyMaxBytes = 64 * 1024
+
 // authErrorDetail extracts a human-readable detail from a gateway error
-// body. The envelope {"error": {"type", "message"}} is preferred (keeps the
-// gateway's own classification, e.g. "auth_error: Invalid gateway API key");
-// anything unparseable falls back to the raw trimmed body.
+// body. Preference order:
+//
+//  1. the object envelope {"error": {"type", "message"}} (keeps the gateway's
+//     own classification, e.g. "auth_error: Invalid gateway API key");
+//  2. the plain-string shape the live gateway actually sends on 503 drain and
+//     router refusals (DOGFOOD-036): {"error": "<text>", "failure_reason":
+//     "<why>", "_router": {...}}. The error string renders as-is (it already
+//     carries its type prefix, e.g. "invalid_request_error: Gateway is
+//     draining existing work; retry shortly."), the router-internal `_router`
+//     blob is dropped, and failure_reason is appended when present so
+//     isRouterRefusal keeps classifying from the rendered text;
+//  3. a raw-body fallback for non-JSON bodies, truncated to maxRawErrorDetail
+//     so a diagnostic blob can never flood the ticks table again.
 func authErrorDetail(body []byte) string {
 	var envelope struct {
 		Error ResponseError `json:"error"`
@@ -424,7 +452,21 @@ func authErrorDetail(body []byte) string {
 			return envelope.Error.Message
 		}
 	}
-	return strings.TrimSpace(string(body))
+	var strEnvelope struct {
+		Error         string `json:"error"`
+		FailureReason string `json:"failure_reason"`
+	}
+	if err := json.Unmarshal(body, &strEnvelope); err == nil && strEnvelope.Error != "" {
+		if strEnvelope.FailureReason != "" {
+			return strEnvelope.Error + " failure_reason: " + strEnvelope.FailureReason
+		}
+		return strEnvelope.Error
+	}
+	raw := strings.TrimSpace(string(body))
+	if len(raw) > maxRawErrorDetail {
+		raw = string([]rune(raw)[:maxRawErrorDetail])
+	}
+	return raw
 }
 
 // ExtractText returns the first output_text block content, or empty string.
@@ -492,7 +534,7 @@ func (g *GatewayClient) health(ctx context.Context, key string) error {
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, gatewayErrorBodyMaxBytes))
 		return fmt.Errorf("%w (HTTP %d): %s", ErrGatewayKeyRejected, resp.StatusCode, authErrorDetail(body))
 	}
 	if resp.StatusCode != http.StatusOK {
@@ -555,11 +597,11 @@ func (g *GatewayClient) SendResponseWithSessionKey(ctx context.Context, prompt, 
 	// are classified as ErrGatewayKeyRejected (terminal, no retry flood);
 	// any other non-2xx fails the request instead of pretending success.
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, gatewayErrorBodyMaxBytes))
 		return nil, fmt.Errorf("%w (HTTP %d): %s", ErrGatewayKeyRejected, resp.StatusCode, authErrorDetail(body))
 	}
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
-		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, gatewayErrorBodyMaxBytes))
 		// SCHED-GAP-080: carry the status code so the spawn path can
 		// classify 5xx as transient. Error() text is byte-identical to the
 		// legacy plain error ("gateway POST: HTTP <code>: <detail>").
