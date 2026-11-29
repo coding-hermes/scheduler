@@ -189,6 +189,25 @@ WHERE t.status = 'running' AND t.pid = 0`)
 		// the session). Kill through the same cancel registry the builder
 		// guard uses; the quiet duration is the full spawn→now silence.
 		quiet := now.Sub(spawned)
+		// SCHED-GAP-17042: capture-first diagnostics BEFORE the cancel (the
+		// restart). A silent session is by definition a no-progress gateway
+		// window; snapshot the three hang artifacts while the tick's POST
+		// is still in flight. Elapsed is the measured quiet span (sim-clock
+		// driven). The gate mirrors the knob: a silence shorter than the
+		// capture threshold never snapshots. Best-effort — a capture
+		// failure cannot mask the termination below.
+		if quiet >= gatewayHangCaptureAfter() {
+			reportGatewayHang(gatewayHangSnapshot{
+				Route:       "/v1/responses",
+				GatewayAddr: l.spawner.gatewayURL,
+				Project:     c.project,
+				TickID:      c.id,
+				SessionKey:  c.id,
+				StartedAt:   spawned,
+				Elapsed:     quiet,
+				Detector:    "session-silence-watchdog",
+			})
+		}
 		if !l.spawner.CancelTickSession(c.id) {
 			log.Printf("SESSION-SILENCE: %s tick=%s silent for %v but no live registered session to cancel — skipping",
 				c.project, c.id, quiet.Round(time.Second))

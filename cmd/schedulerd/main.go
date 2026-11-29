@@ -39,6 +39,11 @@ import (
 // BulkSimBeat is RunBulkSim's ticker period: at most 8 ticks fire per beat.
 const BulkSimBeat = 500 * time.Millisecond
 
+// envGatewayHangCaptureAfter (SCHED-GAP-17042) is the env layer for the
+// gateway-hang capture threshold (TOML [scheduler]
+// gateway_hang_capture_after sits below it). "0s" disables capture.
+const envGatewayHangCaptureAfter = "SCHEDULER_GATEWAY_HANG_CAPTURE_AFTER"
+
 // BulkSimWindow derives the --sim-count context timeout from the requested
 // tick count (SCHED-GAP-1629): ceil(count/8) beats of 500ms plus a fixed
 // headroom for fixture load and the 1s simulated-completion sleep. Beats are
@@ -818,6 +823,19 @@ func main() {
 	// [scheduler] session_silence_grace applies later in the config block
 	// below only when the flag sat at its 0 default.
 	scheduler.SetSessionSilenceGrace(*sessionSilenceGrace)
+	// SCHED-GAP-17042: arm capture-first gateway-hang diagnostics. The
+	// env layer resolves here (default 3m; "0s" disables); the TOML
+	// [scheduler] gateway_hang_capture_after applies later in the config
+	// block below only when the env sat unset. Library default is OFF —
+	// embedding tests never write artifacts.
+	scheduler.SetGatewayHangCaptureAfter(scheduler.DefaultGatewayHangCaptureAfter)
+	if v := os.Getenv(envGatewayHangCaptureAfter); v != "" {
+		if d, derr := time.ParseDuration(v); derr == nil && d >= 0 {
+			scheduler.SetGatewayHangCaptureAfter(d)
+		} else {
+			log.Printf("WARN: %s=%q invalid — using default %v", envGatewayHangCaptureAfter, v, scheduler.DefaultGatewayHangCaptureAfter)
+		}
+	}
 	// SCHED-GAP-1698: arm the poll-loop idle guard (0 = off, the default —
 	// embedding tests and unit suites keep byte-identical behavior). The
 	// flag var carries the env override; the TOML [scheduler]
@@ -1145,6 +1163,17 @@ func main() {
 					log.Printf("WARN: scheduler.session_poll_loop_min_ticks=%d invalid — using %d", rootCfg.Scheduler.SessionPollLoopMinTicks, *sessionPollLoopMinTicks)
 				}
 			}
+			// SCHED-GAP-17042: TOML layer for the gateway-hang capture
+			// threshold — applies only when the env sat unset, so the
+			// env keeps precedence. "0s" in TOML disables capture.
+			if rootCfg.Scheduler.GatewayHangCaptureAfter != "" && os.Getenv(envGatewayHangCaptureAfter) == "" {
+				if d, derr := time.ParseDuration(rootCfg.Scheduler.GatewayHangCaptureAfter); derr == nil && d >= 0 {
+					scheduler.SetGatewayHangCaptureAfter(d)
+					log.Printf("GATEWAY-HANG-CAPTURE: threshold set from config — %v (0 = off; best-effort, never masks the tick failure)", d)
+				} else {
+					log.Printf("WARN: scheduler.gateway_hang_capture_after=%q invalid — keeping the armed value", rootCfg.Scheduler.GatewayHangCaptureAfter)
+				}
+			}
 		}
 	}
 	// REMOTE-003 (§2): env layer for the peer freshness window (same shape
@@ -1403,6 +1432,7 @@ func main() {
 		SpawnMemLimitMB:         *spawnMemLimitMB,
 		SessionSilenceGrace:     sessionSilenceGrace.String(),
 		SessionPollLoopMinTicks: *sessionPollLoopMinTicks,
+		GatewayHangCaptureAfter: scheduler.GatewayHangCaptureAfter().String(),
 		ForemanRoutingMode:      foremanRoutingMode,
 		ModelRatesFile:          *modelRatesFile,
 		NamespaceMode:           *namespaceMode,

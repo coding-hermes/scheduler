@@ -400,22 +400,41 @@ type turnWatch struct {
 	activity chan bool
 	stopped  chan struct{}
 	cancel   context.CancelFunc
+	// captureAfter (SCHED-GAP-17042) is the capture-first no-progress
+	// threshold: when > 0 and onHang non-nil, a second timer trips the
+	// hang-artifact snapshot after this much REAL inactivity — strictly
+	// BEFORE the deadline abort below can restart the turn. 0 = capture
+	// disabled (the library default; byte-identical watcher behavior).
+	captureAfter time.Duration
+	// onHang is the capture callback (see captureAfter). Never touches the
+	// watch itself; the watcher supplies the live event count.
+	onHang func(events int)
 }
 
 // startTurnWatch arms the idle deadline for one POST. The returned context
 // is the request context: canceled by the watcher when the deadline fires,
 // or by Stop when the POST resolves. deadline must be > 0.
-func startTurnWatch(parent context.Context, deadline time.Duration) (*turnWatch, context.Context) {
+//
+// captureAfter/onHang (SCHED-GAP-17042) arm the capture-first hang
+// diagnostics: when armed, the watcher snapshots the three hang artifacts
+// after captureAfter of NO activity — before the deadline can fire and
+// abort/restart the turn — at most once per POST. The capture resets with
+// every real activity exactly like the deadline (the slow-but-successful
+// negative control), and a threshold >= deadline simply never trips (the
+// abort wins).
+func startTurnWatch(parent context.Context, deadline, captureAfter time.Duration, onHang func(events int)) (*turnWatch, context.Context) {
 	// Saturate rather than overflow for unusually large configured durations.
 	toolGrace := time.Duration(1<<63 - 1)
 	if deadline <= toolGrace/toolGraceMultiple {
 		toolGrace = toolGraceMultiple * deadline
 	}
 	w := &turnWatch{
-		deadline:  deadline,
-		toolGrace: toolGrace,
-		activity:  make(chan bool, 1),
-		stopped:   make(chan struct{}),
+		deadline:     deadline,
+		toolGrace:    toolGrace,
+		captureAfter: captureAfter,
+		onHang:       onHang,
+		activity:     make(chan bool, 1),
+		stopped:      make(chan struct{}),
 	}
 	ctx, cancel := context.WithCancel(parent)
 	w.cancel = cancel
@@ -423,12 +442,34 @@ func startTurnWatch(parent context.Context, deadline time.Duration) (*turnWatch,
 		defer close(w.stopped)
 		t := time.NewTimer(deadline)
 		defer t.Stop()
+		// The capture timer (SCHED-GAP-17042). A nil ctC never fires —
+		// the select case stays inert when capture is disabled.
+		var ct *time.Timer
+		var ctC <-chan time.Time
+		if captureAfter > 0 && onHang != nil {
+			ct = time.NewTimer(captureAfter)
+			defer ct.Stop()
+			ctC = ct.C
+		}
+		captured := false
 		for {
 			select {
 			case <-t.C:
 				w.fired.Store(true)
 				cancel()
 				return
+			case <-ctC:
+				// The no-progress threshold tripped: snapshot the hang
+				// artifacts NOW, while the POST is still in flight and
+				// before any restart. Exactly once per POST; never
+				// re-armed (the deadline still owns the abort). The
+				// capture runs OFF the watcher goroutine: a slow write
+				// (a big log, a pprof probe against the hung gateway)
+				// must never delay the deadline select below.
+				if !captured {
+					captured = true
+					go runGatewayHangCapture(w.onHang, int(w.events.Load()))
+				}
 			case toolActive := <-w.activity:
 				// Sole resetter: the only exits from this select are the
 				// timer firing or ctx cancellation, so Reset is race-free
@@ -440,12 +481,32 @@ func startTurnWatch(parent context.Context, deadline time.Duration) (*turnWatch,
 					d = w.toolGrace
 				}
 				t.Reset(d)
+				// The capture window resets on the same real activity:
+				// a turn showing progress inside every threshold window
+				// never snapshots (the slow-success negative control).
+				if ct != nil && !captured {
+					ct.Reset(captureAfter)
+				}
 			case <-ctx.Done():
 				return
 			}
 		}
 	}()
 	return w, ctx
+}
+
+// runGatewayHangCapture invokes the capture callback with panic containment:
+// a capture failure must never mask the tick's own failure path.
+func runGatewayHangCapture(onHang func(events int), events int) {
+	if onHang == nil {
+		return
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			log.Printf("WARN: gateway-hang capture panicked (%v) — tick failure path unaffected", r)
+		}
+	}()
+	onHang(events)
 }
 
 // notify records one real SSE event and pokes the watcher so the idle
@@ -548,10 +609,45 @@ func (g *GatewayClient) SendResponseStream(ctx context.Context, prompt, model, p
 
 	// The idle watch cancels this child context on the deadline; the
 	// parent (session) context still bounds the absolute wall time.
+	//
+	// SCHED-GAP-17042: when the hang-capture knob is armed, the same watch
+	// also carries the capture-first no-progress detector — after
+	// captureAfter of NO real activity it snapshots the three hang
+	// artifacts (log excerpt, gateway-process memory, in-flight request
+	// dump) BEFORE the deadline can abort/restart the turn. The gateway
+	// session id rides an atomic because the header arrives on this
+	// goroutine while the capture fires on the watcher's.
+	var gwSessionID atomic.Value // string
+	capAfter := gatewayHangCaptureAfter()
+	var onHang func(events int)
+	if capAfter > 0 {
+		started, sessKey, gwAddr := trace.Start, sessionKey, g.baseURL
+		mdl, prv := model, provider
+		onHang = func(events int) {
+			snap := gatewayHangSnapshot{
+				Route:       "/v1/responses",
+				GatewayAddr: gwAddr,
+				Project:     gatewayHangProjectFor(sessKey),
+				TickID:      sessKey,
+				SessionKey:  sessKey,
+				Model:       mdl,
+				Provider:    prv,
+				StartedAt:   started,
+				Events:      events,
+				Detector:    "turn-watch-no-progress",
+			}
+			if v := gwSessionID.Load(); v != nil {
+				if s, ok := v.(string); ok {
+					snap.SessionID = s
+				}
+			}
+			reportGatewayHang(snap)
+		}
+	}
 	var watch *turnWatch
 	reqCtx := ctx
 	if turnDeadline > 0 {
-		watch, reqCtx = startTurnWatch(ctx, turnDeadline)
+		watch, reqCtx = startTurnWatch(ctx, turnDeadline, capAfter, onHang)
 		defer watch.stop()
 	}
 
@@ -580,6 +676,7 @@ func (g *GatewayClient) SendResponseStream(ctx context.Context, prompt, model, p
 	// envelope id (S-GAP-003/GAP-074 linkage).
 	if sid := resp.Header.Get("X-Hermes-Session-Id"); sid != "" {
 		trace.SessionID = sid
+		gwSessionID.Store(sid)
 	}
 
 	// GAP-035 parity: the response STATUS is authoritative; classifications

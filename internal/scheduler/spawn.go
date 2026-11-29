@@ -276,6 +276,11 @@ func (s *Spawner) sendTurn(gw *GatewayClient, sessionCtx, turnCtx context.Contex
 		if deadline > effectiveTimeout {
 			deadline = effectiveTimeout
 		}
+		// SCHED-GAP-17042: register the lane/project under this tick id so
+		// the stream-level hang capture (which only sees the session key)
+		// can name the project in the request-dump artifact.
+		registerGatewayHangContext(tickID, project)
+		defer unregisterGatewayHangContext(tickID)
 		r, trace, err := gw.SendResponseStream(sessionCtx, prompt, model, provider, key, tickID, deadline)
 		trace.Model, trace.Provider = model, provider
 		trace.TickID, trace.Project = tickID, project
