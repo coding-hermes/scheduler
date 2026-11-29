@@ -993,7 +993,7 @@ func (l *Loop) abortInFlightTicks(drainSucceededArg ...bool) {
 			// cleanly".
 			ExitCode:       -1,
 			Error:          OrphanAbortMarker + " — drain timed out with tick in flight",
-			SelectedRowIDs: l.persistedSelectionForTick(t.id, t.project),
+			SelectedRowIDs: l.persistedSelectionForTick(t.id),
 		})
 		if err != nil {
 			log.Printf("LOOP: shutdown drain: mark tick %s (project %s) failed: %v", t.id, t.project, err)
@@ -1028,26 +1028,21 @@ func (l *Loop) emitAbortEvent(tickID, project, reason string, drainSucceeded boo
 	})
 }
 
-// persistedSelectionForTick returns the board ids selected/dispatched for a
-// tick. Selection receipts are persisted in tick_dispatch; local ticks have
-// no receipt and return an empty marker.
-func (l *Loop) persistedSelectionForTick(tickID, project string) string {
-	rows, err := l.db.Query(`SELECT lane FROM tick_dispatch WHERE tick_id = ?`, tickID)
-	if err != nil {
+// persistedSelectionForTick returns the board-row ids selected for a tick:
+// the per-tick selection receipt on the tick's OWN row (SCHED-GAP-17022 —
+// written at admission by persistTickSelectionReceipt, or carried forward
+// from the resumed-from tick). The pre-17022 reader reconstructed a
+// "selection" from tick_dispatch.lane and fell back to the project name —
+// lane names, never board rows. A lane name is never a row id, so there is
+// deliberately NO fallback: a tick with no receipt reads the honest empty
+// string, and the resume prompt simply omits the ids sentence.
+func (l *Loop) persistedSelectionForTick(tickID string) string {
+	var ids string
+	if err := l.db.QueryRow(
+		`SELECT COALESCE(selected_row_ids, '') FROM ticks WHERE id = ?`, tickID).Scan(&ids); err != nil {
 		return ""
 	}
-	defer rows.Close()
-	var ids []string
-	for rows.Next() {
-		var lane string
-		if rows.Scan(&lane) == nil && lane != "" {
-			ids = append(ids, lane)
-		}
-	}
-	if len(ids) == 0 {
-		return project
-	}
-	return strings.Join(ids, ",")
+	return ids
 }
 
 // PublishLaneState is the loop-level lane-state hook (REMOTE-004, §3):

@@ -725,6 +725,13 @@ func (p *SlotPool) spawn(proj PackedProject, tickID string, now time.Time, noDel
 				log.Printf("ADMIT: %s tick=%s reason=%s nudge=%s",
 					proj.Name, tickID, admitReason, nudgeSource)
 			}
+			// SCHED-GAP-17022: the per-tick board-row selection receipt —
+			// the workable ids a fresh admission was selected against, or
+			// the aborted tick's ids carried forward by an operator-restart
+			// resume (no re-discovery). Best-effort, row exists (enqueued
+			// above). The abort path reads this back as the tick's persisted
+			// selection; the resume prompt re-selects exactly those ids.
+			persistTickSelectionReceipt(db, proj, tickID)
 		}
 
 		// Start.

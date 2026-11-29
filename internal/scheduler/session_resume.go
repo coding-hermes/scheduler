@@ -194,6 +194,19 @@ func (l *Loop) bumpNudgeCount(tickID string) int {
 	return n
 }
 
+// stampResumedAfterAbort marks the fresh attempt (SCHED-GAP-17022): the
+// resumed row records resumed_after_abort=1 and the aborted tick it resumed
+// from, so "which fresh attempt resumed which abort" is a per-tick query on
+// the row, not a log line. Best-effort by the observability convention: the
+// caller invokes it only after lifecycle.Enqueue created the row.
+func (l *Loop) stampResumedAfterAbort(tickID, fromTickID string) {
+	if _, err := l.db.Exec(
+		`UPDATE ticks SET resumed_after_abort = 1, resumed_from_tick = ? WHERE id = ?`,
+		fromTickID, tickID); err != nil {
+		log.Printf("RESUME: stamp resumed_after_abort tick %s: %v", tickID, err)
+	}
+}
+
 // resumeOrphans is the orphan scan + nudge. Callers invoke it when the
 // gateway is healthy again (daemon startup, or the reconnect flip in
 // evaluate): it re-verifies gateway health itself (fail-safe — a dead
@@ -342,10 +355,21 @@ func (l *Loop) resumeOrphans(trigger string) {
 		packed.Prompt = buildContinuationPrompt(o.prompt, o.id, o.sessionID, o.reason)
 		packed.PromptMode = "append"
 		if o.reason == OrphanReasonOperatorRestart {
-			packed.Prompt += "\nRESUME: resumed_after_abort; this is a fresh attempt. Re-select the persisted dispatched rows first, re-check existing worker worktrees, and do not duplicate a live worker."
+			// SCHED-GAP-17022: the fresh attempt re-selects EXACTLY the
+			// persisted row ids BEFORE any fresh board discovery — the
+			// prompt orders it, and the carry-forward below makes the
+			// fresh tick's own selection receipt the same ids, so a second
+			// abort re-selects the same set instead of re-discovering.
+			packed.Prompt += "\nRESUME: resumed_after_abort; this is a fresh attempt. Re-select the persisted dispatched rows first, before any fresh board discovery; re-check existing worker worktrees, and do not duplicate a live worker."
 			if o.selectedRowIDs != "" {
-				packed.Prompt += " Persisted selected row ids: " + o.selectedRowIDs + "."
+				packed.Prompt += " Persisted selected row ids: " + o.selectedRowIDs + " — re-select exactly these before fresh discovery."
 			}
+			packed.ResumeSelectedRowIDs = o.selectedRowIDs
+			// The durable record: the fresh row itself marks that it is a
+			// post-abort resume, and of which aborted tick. Best-effort —
+			// the row exists (enqueued above); a failed stamp is logged and
+			// costs nothing but the audit trail.
+			l.stampResumedAfterAbort(tickID, o.id)
 		}
 		// SCHED-GAP-157: the orphan-resume entry point stamps the startup
 		// nudge source, so the re-queued row records that it exists
@@ -358,13 +382,20 @@ func (l *Loop) resumeOrphans(trigger string) {
 		resumedLane[o.project] = true
 		log.Printf("RESUME: nudged orphaned tick %s (project %s, reason=%s, nudge %d/%d) as %s",
 			o.id, o.project, o.reason, count, MaxNudgesPerTick, tickID)
+		details := map[string]any{
+			"project": o.project, "tick_id": o.id, "nudge_tick_id": tickID,
+			"reason": o.reason, "nudge_count": count, "trigger": trigger,
+		}
+		// SCHED-GAP-17022: the post-abort resume names itself in the event
+		// too — a json_extract query on details finds every fresh attempt,
+		// with the exact row ids it was told to re-select.
+		if o.reason == OrphanReasonOperatorRestart {
+			details["resumed_after_abort"] = true
+			details["row_ids"] = o.selectedRowIDs
+		}
 		l.EmitHighEvent("resume", fmt.Sprintf(
 			"orphaned tick resumed — project %s tick %s re-nudged (%s, attempt %d/%d)",
-			o.project, o.id, o.reason, count, MaxNudgesPerTick),
-			map[string]any{
-				"project": o.project, "tick_id": o.id, "nudge_tick_id": tickID,
-				"reason": o.reason, "nudge_count": count, "trigger": trigger,
-			})
+			o.project, o.id, o.reason, count, MaxNudgesPerTick), details)
 	}
 	if resumed > 0 {
 		log.Printf("RESUME: %d orphaned tick(s) re-nudged after gateway recovery (%s)", resumed, trigger)

@@ -73,6 +73,15 @@ type PackedProject struct {
 	// fails the tick loudly, and the tick row records the agent the relay
 	// ACCEPTED (dispatch-spec.md §2/§3).
 	DispatchAgent string
+	// ResumeSelectedRowIDs (SCHED-GAP-17022) is the aborted tick's persisted
+	// board-row selection carried forward onto the FRESH attempt the
+	// operator-restart resume spawns. The pool persists it as the fresh
+	// tick's own selection receipt verbatim — no re-discovery — so a second
+	// abort re-selects the same set, and the resume prompt re-selects
+	// exactly these ids before any fresh board discovery. Empty on every
+	// other spawn path (honest-empty convention, same as Urgency/Weight:
+	// no carry-forward happened).
+	ResumeSelectedRowIDs string
 	// WaveSerial (SCHED-GAP-113, S12 §6.2 admission layer): set by the
 	// packer when the project's namespace has wave_workers_cap > 0 AND a
 	// live wave (running tick with worker_count > 0) was in flight at pack

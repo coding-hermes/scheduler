@@ -25,7 +25,9 @@ import (
 // ticks.repair_attempt / repair_cause).
 // PERF-010 lands v93 (idx_events_severity_created_jd) for the
 // metricsEscalations block of /api/v1/metrics.
-const latestMigration = 93 // PERF-010: events(severity, julianday(created_at)) escalation index
+// SCHED-GAP-17022 lands v94 (ticks.resumed_after_abort / resumed_from_tick)
+// for the fresh attempt's durable resume marker.
+const latestMigration = 94 // SCHED-GAP-17022: resumed_after_abort + resumed_from_tick marker columns
 
 // migration describes a single forward-only schema change.
 type migration struct {
@@ -2151,6 +2153,23 @@ ALTER TABLE ticks ADD COLUMN repair_cause TEXT NOT NULL DEFAULT '';
 		desc:    "PERF-010: index idx_events_severity_created_jd on events(severity, julianday(created_at)) so the metricsEscalations block of /api/v1/metrics seeks the CRITICAL/HIGH window rows instead of scanning event history (mixed-offset timestamps make the julianday() predicate load-bearing, so the expression is indexed, not the column)",
 		stmt: `
 CREATE INDEX IF NOT EXISTS idx_events_severity_created_jd ON events(severity, julianday(created_at));
+`,
+	},
+	{
+		// SCHED-GAP-17022: the fresh attempt a resumed_after_abort resume
+		// spawns records its own marker. The per-tick BOARD-ROW selection
+		// receipt itself needs NO new store: migration 90 already declared
+		// ticks.selected_row_ids ("persisted resume selection") — the
+		// defect was its SOURCE (the abort path fed it lane names from
+		// tick_dispatch; the fix feeds it the tick's real row ids at
+		// admission and reads the same ids back at abort). What the schema
+		// lacked is the durable record ON THE RESUMED row: which fresh
+		// attempt resumed which aborted tick, queryable per tick.
+		version: 94,
+		desc:    "SCHED-GAP-17022: resumed_after_abort + resumed_from_tick on ticks — the fresh attempt's durable resume marker",
+		stmt: `
+ALTER TABLE ticks ADD COLUMN resumed_after_abort INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE ticks ADD COLUMN resumed_from_tick TEXT NOT NULL DEFAULT '';
 `,
 	},
 }

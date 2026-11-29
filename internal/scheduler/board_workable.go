@@ -82,13 +82,44 @@ import (
 // observation as absent, never as zero), and also when the scan errors
 // mid-file: the observation must be complete to be acted on.
 func boardWorkableRows(workdir string) (int, bool) {
+	workable, _, ok := scanBoardWorkable(workdir)
+	return workable, ok
+}
+
+// selectionReceiptMaxRows bounds the id list the SCHED-GAP-17022 selection
+// receipt carries. A board can hold dozens of workable rows; the receipt is
+// the deterministic re-selection anchor for a resumed attempt, so it keeps
+// the first entries in board order — the persisted set IS the exact set the
+// fresh attempt re-selects, and a bounded set keeps the resume prompt a
+// prompt, not a board dump.
+const selectionReceiptMaxRows = 16
+
+// boardWorkableRowIDs returns the ids of the workable rows in board order
+// (SCHED-GAP-17022 selection receipt), capped at selectionReceiptMaxRows.
+// Same parse and the same ok contract as boardWorkableRows; a malformed
+// line still counts workable in the shared core but contributes no id (it
+// has none), so len(ids) can be less than the workable count by design.
+func boardWorkableRowIDs(workdir string) ([]string, bool) {
+	_, ids, ok := scanBoardWorkable(workdir)
+	if ok && len(ids) > selectionReceiptMaxRows {
+		ids = ids[:selectionReceiptMaxRows]
+	}
+	return ids, ok
+}
+
+// scanBoardWorkable is the single parse behind both workable observations:
+// the admission gate's count (boardWorkableRows, pinned by
+// TestSCHEDGAPNODRAIN_*) and the selection receipt's ids
+// (boardWorkableRowIDs). One parse so the count and the ids can never
+// drift apart.
+func scanBoardWorkable(workdir string) (workable int, ids []string, ok bool) {
 	boardPath, hasBoard := findBoardFile(workdir)
 	if !hasBoard {
-		return 0, false
+		return 0, nil, false
 	}
 	f, err := os.Open(boardPath)
 	if err != nil {
-		return 0, false
+		return 0, nil, false
 	}
 	defer f.Close()
 
@@ -105,8 +136,11 @@ func boardWorkableRows(workdir string) (int, bool) {
 	//
 	// parsedRow keeps the fields pass 2 needs; status is stored exactly the
 	// way boardOpenRows reads it (strings.ToLower, no trim) so the two
-	// scanners cannot drift on vocabulary membership.
+	// scanners cannot drift on vocabulary membership. id keeps the row's
+	// own spelling (trimmed, original case) for the SCHED-GAP-17022
+	// selection receipt — the terminal index stays lowercased.
 	type parsedRow struct {
+		id       string // the row's own board spelling ("" = none)
 		deps     json.RawMessage
 		status   string // lowercased, no trim — boardOpenRows parity
 		fixture  bool   // registry / perpetual / NEVER-DONE (SCHED-GAP-106, ADV-R05)
@@ -114,7 +148,6 @@ func boardWorkableRows(workdir string) (int, bool) {
 	}
 	var rows []parsedRow
 	terminal := map[string]bool{} // id (lowercased) → its status is terminal
-	workable := 0
 	for scanner.Scan() {
 		line := strings.TrimSpace(scanner.Text())
 		if line == "" {
@@ -127,6 +160,9 @@ func boardWorkableRows(workdir string) (int, bool) {
 			if strings.HasPrefix(line, "## [ ] ") && !isFixtureLine(line) &&
 				!registryDeclares(markdownTaskID(line), fixtureIDs) {
 				workable++
+				if mid := strings.TrimSpace(markdownTaskID(line)); mid != "" {
+					ids = append(ids, mid)
+				}
 			}
 			continue
 		}
@@ -146,6 +182,7 @@ func boardWorkableRows(workdir string) (int, bool) {
 			terminal[id] = completeStatuses[strings.ToLower(row.Status)]
 		}
 		rows = append(rows, parsedRow{
+			id:       strings.TrimSpace(row.ID),
 			deps:     row.DependsOn,
 			status:   strings.ToLower(row.Status),
 			fixture:  isFixtureRow(row.ID, row.Perpetual) || registryDeclares(row.ID, fixtureIDs),
@@ -153,7 +190,7 @@ func boardWorkableRows(workdir string) (int, bool) {
 		})
 	}
 	if err := scanner.Err(); err != nil {
-		return 0, false
+		return 0, nil, false
 	}
 
 	// Pass 2: classify the parsed rows. Every exclusion matches
@@ -176,8 +213,11 @@ func boardWorkableRows(workdir string) (int, bool) {
 			continue // unmet depends_on — not dispatchable yet
 		}
 		workable++
+		if r.id != "" {
+			ids = append(ids, r.id)
+		}
 	}
-	return workable, true
+	return workable, ids, true
 }
 
 // boardRowDepsMet reports whether every depends_on id of a parsed board
