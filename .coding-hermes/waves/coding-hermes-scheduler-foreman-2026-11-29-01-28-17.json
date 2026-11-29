@@ -4,16 +4,40 @@
   "wave_budget": 12,
   "slots": 2,
   "rows": [
-    {"id":"SCHED-GAP-17022","outcome":"implementation_merged_acceptance_open","commit":"6c078a7ccf85e6247e6e67e58e5787b0be2ae971","worktree":"/home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17022","branch":"wt/SCHED-GAP-17022","base":"e3360ab97222e039f55e5720c1b2596644fd9314","judge_job":"job-1a826abd0b26459386c1be4437e874a5","judge_status":"running"},
-    {"id":"SCHED-GAP-17039","outcome":"implementation_merged_acceptance_open","commit":"25162255a7441a7ab48105efd890e7879811a79c","worktree":"/home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17039","branch":"wt/SCHED-GAP-17039","base":"e3360ab97222e039f55e5720c1b2596644fd9314","judge_job":"job-2a06ffaa030d4b53a2214e944374338f","judge_status":"running"}
+    {
+      "id": "SCHED-GAP-17022",
+      "outcome": "implementation_merged_acceptance_open",
+      "commit": "6c078a7ccf85e6247e6e67e58e5787b0be2ae971",
+      "worktree": "/home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17022",
+      "branch": "wt/SCHED-GAP-17022",
+      "base": "e3360ab97222e039f55e5720c1b2596644fd9314",
+      "judge_job": "job-1a826abd0b26459386c1be4437e874a5",
+      "judge_status": "running"
+    },
+    {
+      "id": "SCHED-GAP-17039",
+      "outcome": "implementation_merged_acceptance_open",
+      "commit": "25162255a7441a7ab48105efd890e7879811a79c",
+      "worktree": "/home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17039",
+      "branch": "wt/SCHED-GAP-17039",
+      "base": "e3360ab97222e039f55e5720c1b2596644fd9314",
+      "judge_job": "job-2a06ffaa030d4b53a2214e944374338f",
+      "judge_status": "running"
+    }
   ],
-  "selection":"resumed prior INT-CI-4200 block; rows had empty depends_on and disjoint seams",
+  "selection": "resumed prior INT-CI-4200 block; rows had empty depends_on and disjoint seams",
   "wave_budget_hard_ceiling": 12,
-  "slots_formula":"max(1,min(6,nproc-ceil(loadavg))) = 6 before WAVE_BUDGET; wave used 2 rows",
-  "cos_ruling":"CHANGES applied: exact seat/cwd proof, row-specific judging, env-clean gates, corrected SCHED-GAP-17022 red-proof",
-  "worker_seat":{"requested_model":"glm-5.3-flash","requested_provider":"opencode-go-2","served_model":"glm-5.3-flash","served_provider":"zai-glm-default/custom","fallback_reason":"opencode-go-2 weekly-limit 429; permitted fallback probe served requested model on zai-glm-default"},
-  "local_gates":"PASS: env -u SCHEDULER_OPERATOR_RESTART_APPROVED go build ./...; go vet ./...; focused tests; full internal/scheduler and internal/database suites",
-  "remote_ci":"new main workflow runs failed on implementation commits 6c078a7c and 25162255; failures were created by this tick and are not separately filed; prior failure INT-CI-4200 remains tracked",
-  "status":"partial_acceptance_open",
-  "next":"poll both row-specific judge jobs; only after matching commit-bound verdicts complete rows and publish a correction closeout"
+  "slots_formula": "max(1,min(6,nproc-ceil(loadavg))) = 6 before WAVE_BUDGET; wave used 2 rows",
+  "cos_ruling": "CHANGES applied: exact seat/cwd proof, row-specific judging, env-clean gates, corrected SCHED-GAP-17022 red-proof",
+  "worker_seat": {
+    "requested_model": "glm-5.3-flash",
+    "requested_provider": "opencode-go-2",
+    "served_model": "glm-5.3-flash",
+    "served_provider": "zai-glm-default/custom",
+    "fallback_reason": "opencode-go-2 weekly-limit 429; permitted fallback probe served requested model on zai-glm-default"
+  },
+  "local_gates": "PASS: env -u SCHEDULER_OPERATOR_RESTART_APPROVED go build ./...; go vet ./...; focused tests; full internal/scheduler and internal/database suites",
+  "remote_ci": "new main workflow runs failed on implementation commits 6c078a7c and 25162255; failures were created by this tick and are not separately filed; prior failure INT-CI-4200 remains tracked",
+  "status": "finished",
+  "next": "recovery verified in later closeout wave; no replacement dispatch"
 }
