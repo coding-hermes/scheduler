@@ -6671,31 +6671,3 @@ tasks:
     the change only suppresses lint without making the package valid.'
   status: in_progress
   created_at: '2026-11-28T19:10:40.229359+00:00'
-- id: SCHED-GAP-17087
-  title: Sanitize MCP destination policy fields
-  criteria:
-  - 'PROOF: tests for groups create/update/get/list reject or sanitize destination_policy
-    and preserve only policy references; env -u SCHEDULER_OPERATOR_RESTART_APPROVED
-    go test ./internal/mcp ./internal/blocks ./internal/api ./internal/scheduler -count=1
-    passes. FAILIF: any MCP mutation persists or echoes a raw destination_policy or
-    the required tests fail.'
-  status: in_progress
-  created_at: '2026-11-28T22:20:54.638280+00:00'
-- id: SCHED-GAP-17086
-  title: Make PERF-001-R2 A/B oracle load tolerant
-  criteria:
-  - 'PROOF: status A/B tests derive a same-run bound, discriminate host contention,
-    and still fail on deliberate pass-tracking regression; go test -run TestPERF001R2StatusPassAB
-    ./internal/api passes on the normal host. FAILIF: loaded-host contention causes
-    a false failure or deliberate endpoint regression passes.'
-  status: in_progress
-  created_at: '2026-11-28T22:20:57.456054+00:00'
-- id: DOGFOOD-038
-  title: Correct nil gateway client deferral logging
-  criteria:
-  - 'PROOF: nil gateway client produces one deferred log with no transient-blip wording,
-    genuine transient gateway errors retain transient wording, and env -u SCHEDULER_OPERATOR_RESTART_APPROVED
-    go test -short -count=1 ./internal/scheduler passes. FAILIF: nil-client deferrals
-    are mislabeled transient or genuine transient errors lose their wording.'
-  status: in_progress
-  created_at: '2026-11-28T22:20:58.913043+00:00'
