@@ -6732,3 +6732,14 @@ tasks:
     ./... green.
   status: in_progress
   created_at: '2026-11-29T16:19:37.713578+00:00'
+- id: SCHED-GAP-17042
+  title: Capture-first gateway hang diagnostics
+  criteria:
+  - 'PROOF: induced no-progress window produces timestamped DEBUG gateway excerpt,
+    gateway-hang-EPOCHSECONDS.mem RSS/thread snapshot, and last in-flight /v1/responses
+    dump within one watchdog interval; FAILIF: any artifact is absent, post-hoc only,
+    or the slow-success path triggers capture. Run the row''s acceptance drill and
+    go build ./... && go vet ./... && go test ./....'
+  status: complete
+  created_at: '2026-11-29T20:04:16.940825+00:00'
+  completed_at: '2026-11-29T21:22:35.582399+00:00'
