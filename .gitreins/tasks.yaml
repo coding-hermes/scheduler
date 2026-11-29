@@ -6671,3 +6671,17 @@ tasks:
     the change only suppresses lint without making the package valid.'
   status: in_progress
   created_at: '2026-11-28T19:10:40.229359+00:00'
+- id: SCHED-GAP-17022
+  title: Judge SCHED-GAP-17022 implementation
+  criteria:
+  - Verify persisted selected row ids are used for abort resume before fresh discovery,
+    with tests and migration.
+  status: in_progress
+  created_at: '2026-11-29T02:50:38.866046+00:00'
+- id: SCHED-GAP-17039
+  title: Judge SCHED-GAP-17039 implementation
+  criteria:
+  - Verify board wake refuses zero-ready boards before spawn and proceeds for ready
+    boards, with tests.
+  status: in_progress
+  created_at: '2026-11-29T02:50:40.261373+00:00'
