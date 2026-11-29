@@ -178,6 +178,23 @@ type SchedulerConfig struct {
 	// --session-poll-loop-min-ticks.
 	SessionPollLoopMinTicks int `toml:"session_poll_loop_min_ticks"`
 
+	// GatewayHangCaptureAfter (SCHED-GAP-17042) is the capture-first
+	// gateway-hang diagnostics threshold, stored as a duration string
+	// (e.g. "3m"). A gateway /v1/responses POST with no REAL stream
+	// activity (keepalive comments excluded) for this long snapshots the
+	// three hang artifacts into the gateway log directory — a bounded
+	// >=DEBUG log excerpt for the window (gateway-hang-<epoch>.log), the
+	// gateway process's memory snapshot (gateway-hang-<epoch>.mem: RSS,
+	// threads, best-effort goroutines), and the in-flight request dump
+	// (gateway-hang-<epoch>.req: route, lane/project, session id, elapsed
+	// seconds) — BEFORE any restart/cancel. The capture is best-effort and
+	// never masks the tick's own failure, and a slow-but-eventually-
+	// successful request (progress inside every window) never captures.
+	// Empty = the daemon default (3m); "0s" = disabled (library default —
+	// embedding tests never write artifacts). Precedence: TOML < env
+	// SCHEDULER_GATEWAY_HANG_CAPTURE_AFTER.
+	GatewayHangCaptureAfter string `toml:"gateway_hang_capture_after"`
+
 	// MeteredBudgetEnabled (SCHED-GAP-127) switches USD-cap enforcement from
 	// per-tick cost_usd to the fleet-wide Hermes state.db cash ledger. Default
 	// false preserves historical behavior; enable explicitly with TOML

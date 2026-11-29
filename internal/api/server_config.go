@@ -93,6 +93,13 @@ type ResolvedConfig struct {
 	// confirmed sleep-poll tool cycle at this density is terminated with
 	// failure_reason=sleep_poll. 0 = disabled (the default).
 	SessionPollLoopMinTicks int `json:"session_poll_loop_min_ticks"`
+	// GatewayHangCaptureAfter (SCHED-GAP-17042): the capture-first
+	// gateway-hang diagnostics threshold — a gateway POST with no real
+	// stream activity for this long snapshots the three hang artifacts
+	// (log excerpt, process memory, in-flight request dump) before any
+	// restart. "0s" = disabled (the library default; the daemon default
+	// is 3m).
+	GatewayHangCaptureAfter string `json:"gateway_hang_capture_after"`
 	// ModelRatesFile (ADV-R09/G8): path to a JSON price-sticker file applied
 	// over the builtin maps at startup (refresh without rebuild). Empty = the
 	// builtin 2026-08 stickers.

@@ -373,6 +373,16 @@ func (r *RootConfig) Validate() error {
 			errs = append(errs, fmt.Errorf("scheduler.session_silence_grace (%s) must be > 0 (unset or \"0s\" = disabled)", v))
 		}
 	}
+	// SCHED-GAP-17042: the gateway-hang capture threshold is optional —
+	// empty means the daemon default (3m), "0s" disables capture. When set
+	// it must parse and be non-negative.
+	if v := r.Scheduler.GatewayHangCaptureAfter; v != "" {
+		if d, err := parseDurationErr(v, "scheduler.gateway_hang_capture_after"); err != nil {
+			errs = append(errs, err)
+		} else if d < 0 {
+			errs = append(errs, fmt.Errorf("scheduler.gateway_hang_capture_after (%s) must be >= 0 (\"0s\" disables)", v))
+		}
+	}
 	// SCHED-GAP-1698: the poll-loop guard minimum is optional — 0 means
 	// disabled (the daemon flag default). Negative values are rejected
 	// (disabled is spelled 0, not -1) and values 1-5 are rejected with a
