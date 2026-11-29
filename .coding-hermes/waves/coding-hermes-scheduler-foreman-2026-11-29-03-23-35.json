@@ -1,0 +1,36 @@
+{
+  "tick_id": "coding-hermes-scheduler-foreman-2026-11-29-03-23-35",
+  "project": "coding-hermes-scheduler",
+  "block": "INT-CI-4200",
+  "mode": "wave-recovery-verification",
+  "wave_budget": 12,
+  "host": {"nproc": 16, "loadavg_1m": 5.65, "slots": 6},
+  "selection": "resumed prior INT-CI-4200 block from the latest foreman event; SCHED-GAP-17022 and SCHED-GAP-17039 had already landed and had completed row-specific judge jobs, so dispatching replacement workers would duplicate published implementation",
+  "workers": [],
+  "recovered_rows": [
+    {
+      "id": "SCHED-GAP-17022",
+      "implementation_commit": "6c078a7ccf85e6247e6e67e58e5787b0be2ae971",
+      "implementation_ancestor_of_origin_main": true,
+      "verdict_run": "b335358e",
+      "verdict_commit": "4a121b01c79680ef832f2552b0a87f1f372786b1",
+      "verdict_passed": true,
+      "pass_class": "degraded",
+      "row_close_commit": "4a121b01c79680ef832f2552b0a87f1f372786b1"
+    },
+    {
+      "id": "SCHED-GAP-17039",
+      "implementation_commit": "25162255a7441a7ab48105efd890e7879811a79c",
+      "implementation_ancestor_of_origin_main": true,
+      "verdict_run": "9d4048a6",
+      "verdict_commit": "4a121b01c79680ef832f2552b0a87f1f372786b1",
+      "verdict_passed": true,
+      "pass_class": "degraded",
+      "row_close_commit": "4a121b01c79680ef832f2552b0a87f1f372786b1"
+    }
+  ],
+  "local_gate": "PASS in the row-bound verdicts: go build ./..., go vet ./..., and fresh scheduler/database or internal package suites as recorded in the verdict artifacts",
+  "remote_ci": "RED on exact implementation heads: 46217036398 for 6c078a7c and 46217542109 for 25162255; both fail only the invariant fixture battery because existing PERF-010 and INT-CI-4200 rows use invalid failed board vocabulary; pytest 245 passed/4 skipped",
+  "open": ["INT-CI-4200 remains the named CI/invariant follow-up; CFG-SITREP-1 and CFG-LIVESVC-1 remain owner-gated; remaining INT-CI-4200 rows remain pending"],
+  "finished_at": "2026-11-29T03:30:00Z"
+}
