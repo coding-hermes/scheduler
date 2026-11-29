@@ -162,6 +162,39 @@ func (r *WakeTableRunner) settleWake(ctx context.Context, w *database.Wake, sour
 		return
 	}
 
+	// SCHED-GAP-17039 ready-row pre-check: refuse BEFORE spending the spawn.
+	// A wake against a board whose readable rows are all terminal, deferred,
+	// fixture, blocked, or dependency-unmet can only discover "there was
+	// nothing to dispatch" — a full session burned exactly when a saturated
+	// gateway is retrying spawns it cannot deliver. The refusal keeps the
+	// occurrence (REV-004 semantics): REV-003's five-minute backoff re-pends
+	// the claimed wake — a board can gain ready rows minutes later, and a
+	// consumed occurrence cannot be un-consumed — and ONE throttled MEDIUM
+	// event records the refusal so it is auditable, never silent. Order is
+	// load-bearing: this runs AFTER the disabled verdict (a disabled lane's
+	// wake settles skipped on its own terms) and BEFORE the spawn (so the
+	// blackout and busy-lane refusals inside the spawn hook keep governing
+	// every wake the pre-check admits).
+	if boardWakeRefusesEmptyBoard(laneRow.Workdir) {
+		log.Printf("WAKE-TABLE: %s (%s->%s): %s — spawn refused, occurrence kept (retry 5m)",
+			w.ID, source, w.Project, boardWakeNoReadyRowsReason)
+		if perr := database.PushWakeRetry(ctx, r.db, w.ID, 5*time.Minute, r.clock().Now()); perr != nil {
+			log.Printf("WAKE-TABLE: %s empty-board retry push failed: %v", w.ID, perr)
+		}
+		if r.recentlyEmitted(ctx, w, 30*time.Minute) {
+			return
+		}
+		r.emitSev(ctx, w, SeverityMedium, "wake_skipped",
+			fmt.Sprintf("wake %s (%s->%s): %s — spawn refused, occurrence kept (retry 5m)",
+				w.ID, source, w.Project, boardWakeNoReadyRowsReason),
+			map[string]any{
+				"reason":            boardWakeNoReadyRowsReason,
+				"source":            source,
+				"severity_override": string(SeverityMedium),
+			})
+		return
+	}
+
 	var tickID string
 	spawned := false
 	if r.spawn != nil {

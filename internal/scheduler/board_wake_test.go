@@ -141,6 +141,49 @@ func TestBoardWake_WorkableBoardInvokesCallbacks(t *testing.T) {
 	}
 }
 
+// TestBoardWakeRefusesEmptyBoardPredicate pins the SCHED-GAP-17039 ready-row
+// admission predicate directly: refusal is decided by the ONE shared
+// workability scanner, and an unreadable/absent board refuses NOTHING
+// (fail-open — a read failure must never hide work behind a pre-check).
+// TRACE row=SCHED-GAP-17039 exact_test=TestBoardWakeRefusesEmptyBoardPredicate STATUS: complete TIER: T1 EVIDENCE: predicate truth table over real board files.
+func TestBoardWakeRefusesEmptyBoardPredicate(t *testing.T) {
+	dir := t.TempDir()
+	// Absent board: the wake proceeds exactly as before the row.
+	if boardWakeRefusesEmptyBoard(dir) {
+		t.Fatalf("absent board refuses — fail-open broken (a missing board must never hide behind a pre-check)")
+	}
+
+	tests := []struct {
+		name  string
+		lines []string
+		want  bool
+	}{
+		{"readable empty board", nil, true},
+		{"ready pending row", []string{`{"id":"W-1","status":"pending"}`}, false},
+		{"open in_progress row", []string{`{"id":"W-1","status":"in_progress"}`}, false},
+		{"terminal only", []string{`{"id":"W-0","status":"complete"}`}, true},
+		{"deferred only", []string{`{"id":"W-1","status":"pending","deferred":true}`}, true},
+		{"blocked only", []string{`{"id":"W-1","status":"blocked"}`}, true},
+		{"fixture (perpetual) only", []string{`{"id":"READ-ME","status":"pending","perpetual":true}`}, true},
+		{"unmet dependency", []string{`{"id":"W-1","status":"pending","depends_on":["GONE"]}`}, true},
+		{"forward-resolved dependency", []string{
+			`{"id":"W-1","status":"pending","depends_on":["W-2"]}`,
+			`{"id":"W-2","status":"complete"}`,
+		}, false},
+		{"terminal + ready", []string{
+			`{"id":"W-0","status":"done"}`,
+			`{"id":"W-1","status":"pending"}`,
+		}, false},
+		{"malformed line is never hidden work", []string{`not-json-at-all`}, false},
+	}
+	for _, tc := range tests {
+		writeWakeBoard(t, dir, tc.lines...)
+		if got := boardWakeRefusesEmptyBoard(dir); got != tc.want {
+			t.Errorf("%s: refuses = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
 // TestBoardWake_ReadableNonWorkableBoardSkipsCallbacks proves deferred and
 // unmet-dependency-only boards emit their wake event but do not invoke either
 // callback.

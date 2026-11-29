@@ -433,6 +433,46 @@ func (w *BoardWakeWatcher) wake(t boardWakeTarget) {
 	}
 }
 
+// boardWakeNoReadyRowsReason is the wake-admission refusal reason string
+// (SCHED-GAP-17039). It names the refusal in the wake_skipped event details so
+// the audit trail answers "why did my 2am wake not run" with the board's
+// dispatchability verdict, not a generic skip.
+const boardWakeNoReadyRowsReason = "board has no ready rows"
+
+// boardWakeRefusesEmptyBoard is the wake family's ready-row/dispatchability
+// pre-check (SCHED-GAP-17039): it reports whether a wake aimed at workdir
+// must be REFUSED before a spawn is spent on it. A wake is a promise to run a
+// lane; against a board whose rows are all terminal, deferred, fixture,
+// blocked, or dependency-unmet, the only possible discovery of that run is
+// "there was nothing to dispatch" — a full session burned precisely when the
+// gateway is saturated retrying spawns it cannot deliver (the 2026-11-22
+// 17:00-18:59 GATEWAY RETRY window this row was filed from).
+//
+// "Ready row" is the ONE shared workability scanner (boardWorkableRows,
+// board_workable.go): open by the fleet vocabulary, not blocked, every
+// depends_on id resolved to a terminal row, fixture/perpetual and deferred
+// rows excluded. No second parser exists after this row.
+//
+// Fail-open contract, identical to the watcher's own wake() check
+// (board_wake.go wake(), SCHED-BOARDWAKE-001) and the pollOnce arm-time gate:
+// a board that is absent, unreadable, or fails mid-scan refuses NOTHING —
+// ok=false keeps today's wake behavior, because a read failure must never
+// hide real work behind a pre-check. Only a READABLE board with a verified
+// zero ready-row count refuses.
+//
+// Caller contract: the wake must be refused BEFORE the spawn is spent and
+// BEFORE the occurrence is consumed (REV-004 semantics — the wake keeps its
+// occurrence and retries; a consumed occurrence cannot be un-consumed).
+// Wired from the wake-table admission (settleWake, wake_table.go); the
+// board-wake watcher path already refuses zero-workable boards in wake()
+// before its forced evaluation. Disabled lanes and cooldown/blackout refusals
+// keep their own established semantics — this check runs after the disabled
+// verdict and never bypasses a blackout.
+func boardWakeRefusesEmptyBoard(workdir string) bool {
+	ready, ok := boardWorkableRows(workdir)
+	return ok && ready == 0
+}
+
 // boardWakeFiredTarget carries the lane a FIRED wake belongs to for the
 // duration of its onWake hook call (SCHED-GAP-1666). The watcher sets it
 // immediately before invoking the hook and clears it immediately after, so

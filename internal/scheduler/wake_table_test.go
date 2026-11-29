@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -547,5 +549,151 @@ func TestWakeTableRunningTickSettlesFiredToday(t *testing.T) {
 	spawnedTrue, _ := wakeEventCensus(t, db, "")
 	if spawnedTrue != 1 {
 		t.Fatalf("spawned=true wake events = %d, want exactly 1", spawnedTrue)
+	}
+}
+
+// wakeLaneWorkdir reads the fixture lane's workdir (newWakeTestDB created it
+// from a t.TempDir() this helper refuses to guess).
+func wakeLaneWorkdir(t *testing.T, db *sql.DB) string {
+	t.Helper()
+	var workdir string
+	if err := db.QueryRow(`SELECT workdir FROM projects WHERE name = 'wake-lane'`).Scan(&workdir); err != nil {
+		t.Fatalf("read wake-lane workdir: %v", err)
+	}
+	return workdir
+}
+
+// writeBoard lays a JSONL board into the lane workdir's canonical board path.
+func writeWakeBoard(t *testing.T, workdir string, lines ...string) {
+	t.Helper()
+	boardDir := filepath.Join(workdir, ".coding-hermes", "board")
+	if err := os.MkdirAll(boardDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	content := strings.Join(lines, "\n")
+	if content != "" {
+		content += "\n"
+	}
+	if err := os.WriteFile(filepath.Join(boardDir, "tasks.jsonl"), []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+/*
+ch:trace row=SCHED-GAP-17039 spec=none:board-row wave=none:worker-local test=internal/scheduler/wake_table_test.go::TestBoardWakeReadyRowRefusalKeepsOccurrence doc=none:implementation-docs-if-needed prompt=none:foreman-dispatch-brief evidence=local-focused-tests witness=none:foreman-verifies verdict=none:pending-foreman commit=none:pending-worker memory=none:not-written
+STATUS: complete
+TIER: T1
+*/
+func TestBoardWakeReadyRowRefusalKeepsOccurrence(t *testing.T) {
+	db := newWakeTestDB(t)
+	now := time.Date(2026, 11, 22, 17, 0, 0, 0, time.UTC)
+	sim := clock.NewManualSimClock(now)
+	defer sim.Close()
+	ctx := clock.WithClock(context.Background(), sim)
+
+	// The lane's board is READABLE but holds zero ready rows: one terminal
+	// row and one deferred row — visible board state, not dispatchable work.
+	writeWakeBoard(t, wakeLaneWorkdir(t, db),
+		`{"id":"W-0","status":"complete"}`,
+		`{"id":"W-1","status":"pending","deferred":true}`)
+
+	spawns := 0
+	runner := NewWakeTableRunner(db, func(p database.Project, wakeID string) (string, error) {
+		spawns++
+		return fmt.Sprintf("tick-%d", spawns), nil
+	})
+	runner.SetClock(sim)
+
+	// A DAILY wake due one minute ago — exactly the shape whose occurrence a
+	// spawn-and-settle consumes (re-armed to TOMORROW, fired_at stamped).
+	first := now.Add(-time.Minute)
+	id, err := database.CreateWake(ctx, db, &database.Wake{
+		Project: "wake-lane", Kind: database.WakeKindDaily, DailyHHMM: first.Format("15:04"), AtTime: &first,
+	}, now)
+	if err != nil {
+		t.Fatalf("create daily: %v", err)
+	}
+
+	runner.pollOnce(ctx)
+
+	if spawns != 0 {
+		t.Fatalf("spawn attempts = %d, want 0 — a wake against a zero-ready-row board must be refused BEFORE the spawn (SCHED-GAP-17039)", spawns)
+	}
+	var state, at, firedAt, firedTick sql.NullString
+	if err := db.QueryRow(`SELECT state, at_time, fired_at, fired_tick_id FROM wakes WHERE id = ?`, id).
+		Scan(&state, &at, &firedAt, &firedTick); err != nil {
+		t.Fatalf("read wake: %v", err)
+	}
+	if state.String != database.WakeStatePending {
+		t.Fatalf("state = %q, want pending — the occurrence is not consumed (REV-004 semantics)", state.String)
+	}
+	if firedAt.Valid || firedTick.Valid {
+		t.Fatalf("fired_at=%v fired_tick_id=%v must stay NULL — a refused wake never fired", firedAt, firedTick)
+	}
+	atT, err := time.Parse(time.RFC3339Nano, at.String)
+	if err != nil {
+		t.Fatalf("at_time %q does not parse: %v", at.String, err)
+	}
+	if want := now.Add(5 * time.Minute); !atT.Equal(want) {
+		t.Fatalf("at_time = %v, want %v (retry armed on the SAME occurrence, 5 minutes out)", atT, want)
+	}
+	nextOccurrence := time.Date(2026, 11, 23, first.Hour(), first.Minute(), 0, 0, time.UTC)
+	if !atT.Before(nextOccurrence) {
+		t.Fatalf("at_time = %v reached past the next occurrence %v — the day's occurrence was consumed", atT, nextOccurrence)
+	}
+	spawnedTrue, mediumReason := wakeEventCensus(t, db, boardWakeNoReadyRowsReason)
+	if spawnedTrue != 0 {
+		t.Fatalf("%d wake event(s) claim spawned=true — a refused wake must never settle as fired", spawnedTrue)
+	}
+	if mediumReason != 1 {
+		t.Fatalf("MEDIUM events naming the refusal = %d, want exactly 1 (the refusal is auditable, never silent)", mediumReason)
+	}
+}
+
+/*
+ch:trace row=SCHED-GAP-17039 spec=none:board-row wave=none:worker-local test=internal/scheduler/wake_table_test.go::TestBoardWakeReadyRowProceeds doc=none:implementation-docs-if-needed prompt=none:foreman-dispatch-brief evidence=local-focused-tests witness=none:foreman-verifies verdict=none:pending-foreman commit=none:pending-worker memory=none:not-written
+STATUS: complete
+TIER: T1
+*/
+func TestBoardWakeReadyRowProceeds(t *testing.T) {
+	db := newWakeTestDB(t)
+	ctx := context.Background()
+
+	// A board carrying at least one ready row must NEVER refuse.
+	writeWakeBoard(t, wakeLaneWorkdir(t, db), `{"id":"W-1","status":"pending"}`)
+	if boardWakeRefusesEmptyBoard(wakeLaneWorkdir(t, db)) {
+		t.Fatalf("board with a ready row refuses — the pre-check is over-firing (SCHED-GAP-17039)")
+	}
+
+	fires := 0
+	runner := NewWakeTableRunner(db, func(p database.Project, wakeID string) (string, error) {
+		fires++
+		return fmt.Sprintf("tick-%d", fires), nil
+	})
+	past := time.Now().Add(-time.Minute)
+	id, err := database.CreateWake(ctx, db, &database.Wake{Project: "wake-lane", Kind: database.WakeKindAt, AtTime: &past}, time.Now())
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+
+	runner.pollOnce(ctx)
+	if fires != 1 {
+		t.Fatalf("fires = %d, want 1 — a wake against a board with a ready row proceeds", fires)
+	}
+	state, tick := wakeState(t, db, id)
+	if state != database.WakeStateFired {
+		t.Fatalf("state = %q, want fired", state)
+	}
+	if !tick.Valid || tick.String != "tick-1" {
+		t.Fatalf("fired_tick_id = %v, want tick-1", tick)
+	}
+	// And a proceeding wake must not carry a refusal event.
+	var refusals int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM events WHERE component = 'wake_table' AND details LIKE ?`,
+		"%"+boardWakeNoReadyRowsReason+"%").Scan(&refusals); err != nil {
+		t.Fatalf("count refusal events: %v", err)
+	}
+	if refusals != 0 {
+		t.Fatalf("%d refusal event(s) on a proceeding wake — over-refusal", refusals)
 	}
 }
