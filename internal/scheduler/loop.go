@@ -417,8 +417,11 @@ func NewLoop(db *sql.DB, minI, maxI time.Duration, numLevels, budget, maxConcur 
 	boardWakeNudgeSource.Store(boardWakeAdmissionHook(l, func() { l.SetNudgeSource(NudgeSourceBoardWake) }))
 	// SCHED-GAP-1660: a restart starts with an empty park registry — the
 	// park re-derives on the first evaluation pass, so a boot can never
-	// inherit a flip from the previous process.
+	// inherit a flip from the previous process. SCHED-GAP-17007 M1: the
+	// wake fired-target record is the same class of process-local state and
+	// is dropped with it — a boot must not inherit a pending stand-down.
 	clearParkedEmpty()
+	setBoardWakeFiredTarget("")
 	// SCHED-GAP-170 (observability): the gateway-health gate reports its
 	// ONE-per-episode transitions (unhealthy / recovered) through the same
 	// logger, so a fleet-wide gateway outage is visible in the events table
@@ -1773,6 +1776,10 @@ func (l *Loop) countEligibleProjects(now time.Time, runningSet map[string]bool) 
 	// through ONE connection (PERF-001-R3), so a query issued while this
 	// function's cursor is open would deadlock the eval.
 	hostFailureLanes := loadHostFailureLanes(l.db)
+	// SCHED-GAP-17007 M2: the same rule for the event-stasis verdicts —
+	// the tasks mirror below consults the admission gate per candidate
+	// row, and the gate's event leg must not query inside the cursor.
+	eventStasis := loadEventStasisVerdicts(l.db)
 	rows, err := l.db.QueryContext(context.Background(),
 		`SELECT name, cooldown_s, COALESCE(cooldown_pin_s, 0), priority, COALESCE(last_tick_completed, ''), COALESCE(consecutive_failures, 0), COALESCE(bump_active, 0), COALESCE(bump_cooldown_s, 0), COALESCE(admission_mode, ''), COALESCE((SELECT admission_mode FROM namespaces WHERE id = projects.namespace_id), ''), COALESCE(workdir, ''), COALESCE(board_ownership, ''), COALESCE(last_tick_status, ''), COALESCE(no_progress_ticks, 0), COALESCE(cooldown_floor_s, 0) FROM projects WHERE enabled = 1`)
 	if err != nil {
@@ -1906,7 +1913,7 @@ func (l *Loop) countEligibleProjects(now time.Time, runningSet map[string]bool) 
 		// packer_select.go, multipool_packer.go) or the GAP-043 alarm lies
 		// about a lane that has nothing to do.
 		if mode == database.AdmissionModeTasks &&
-			tasksBuilderAdmissionBlocked(name, workdir, database.AdmissionModeTasks, boardOwnership, "") {
+			tasksBuilderAdmissionBlocked(name, workdir, database.AdmissionModeTasks, boardOwnership, "", l.db, eventStasis) {
 			continue
 		}
 		// SCHED-GAP-1657 mirror: a BUILDER lane whose board's pending rows

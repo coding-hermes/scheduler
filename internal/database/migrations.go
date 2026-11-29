@@ -27,7 +27,7 @@ import (
 // metricsEscalations block of /api/v1/metrics.
 // SCHED-GAP-17022 lands v94 (ticks.resumed_after_abort / resumed_from_tick)
 // for the fresh attempt's durable resume marker.
-const latestMigration = 94 // SCHED-GAP-17022: resumed_after_abort + resumed_from_tick marker columns
+const latestMigration = 95 // SCHED-GAP-17007 M2: event_source/event_watermark/event_watermark_seen columns
 
 // migration describes a single forward-only schema change.
 type migration struct {
@@ -2170,6 +2170,39 @@ CREATE INDEX IF NOT EXISTS idx_events_severity_created_jd ON events(severity, ju
 		stmt: `
 ALTER TABLE ticks ADD COLUMN resumed_after_abort INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE ticks ADD COLUMN resumed_from_tick TEXT NOT NULL DEFAULT '';
+`,
+	},
+	{
+		// SCHED-GAP-17007 M2: the event-driven admission watermark. A lane
+		// that declares event_source consumes an event stream instead of
+		// polling its board; its admission decision keys on whether that
+		// stream has produced anything since the lane's last spawn:
+		//
+		//   event_source         — the stream key the lane consumes. ''
+		//                        (the default for every pre-existing row)
+		//                        means the lane is NOT event-driven and no
+		//                        gate below reads the other two columns.
+		//   event_watermark      — the stream's CURRENT head as last observed
+		//                        by the ingest path (IngestRemoteEvent bumps
+		//                        every lane consuming that source).
+		//   event_watermark_seen — the head as it stood when the lane's last
+		//                        tick was dispatched, stamped by the spawn
+		//                        path. NULL = the lane has never been
+		//                        dispatched, so no baseline exists and the
+		//                        watermark cannot be "unmoved" — the first
+		//                        tick always runs.
+		//
+		// The scheduler skips such a lane PRE-ROW (before any board read)
+		// exactly when event_watermark_seen IS NOT NULL and equals
+		// event_watermark: no events since the last spawn means nothing new
+		// to work on, and spawning would burn a session to rediscover that.
+		// All three columns are ADDITIVE ALTERs; no rebuild.
+		version: 95,
+		desc:    "SCHED-GAP-17007 M2: projects.event_source / event_watermark / event_watermark_seen — the event-driven admission watermark (skip pre-row while the stream is unmoved since the last spawn)",
+		stmt: `
+ALTER TABLE projects ADD COLUMN event_source TEXT NOT NULL DEFAULT '';
+ALTER TABLE projects ADD COLUMN event_watermark TEXT NOT NULL DEFAULT '';
+ALTER TABLE projects ADD COLUMN event_watermark_seen TEXT;
 `,
 	},
 }

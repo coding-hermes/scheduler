@@ -426,7 +426,13 @@ func (w *BoardWakeWatcher) wake(t boardWakeTarget) {
 	if w.onWake != nil {
 		setBoardWakeFiredTarget(t.project)
 		w.onWake()
-		setBoardWakeFiredTarget("")
+		// SCHED-GAP-17007 M1: the fired target deliberately survives the
+		// hook call. The wake's forced evaluation runs on the loop and its
+		// admission gate consults the pending target to stand the cheap
+		// skip down for THIS lane; the record therefore lives exactly as
+		// long as the board_wake stamp it accompanies — consumed by
+		// Loop.clearNudgeSource at the pool, cleared at boot, and
+		// overwritten by the next fired wake.
 	}
 	if w.forceEval != nil {
 		w.forceEval()
@@ -483,11 +489,13 @@ func boardWakeRefusesEmptyBoard(workdir string) bool {
 var boardWakeFiredTarget atomic.Value // string
 
 // setBoardWakeFiredTarget / boardWakeFiredTargetFor scope the FIRED wake's
-// lane across the hook call.
+// lane from the hook call until the stamp it accompanies is consumed (the
+// slot pool's clearNudgeSource) or the process boots — SCHED-GAP-17007 M1
+// reads it at admission to stand the cheap skip down for the target lane.
 func setBoardWakeFiredTarget(project string) { boardWakeFiredTarget.Store(project) }
 
-// boardWakeFiredTargetFor returns the lane of the wake currently being
-// dispatched ("" when no wake is in flight).
+// boardWakeFiredTargetFor returns the lane of the most recently fired wake
+// whose stamp has not been consumed yet ("" when none is pending).
 func boardWakeFiredTargetFor() string {
 	s, _ := boardWakeFiredTarget.Load().(string)
 	return s

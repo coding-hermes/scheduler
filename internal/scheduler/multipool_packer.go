@@ -524,7 +524,7 @@ func (m *MultiPoolPacker) packFlat(
 				// name-derived — the same resolution the 1655 gate uses on
 				// this path).
 				if mode == database.AdmissionModeTasks &&
-					tasksBuilderAdmissionBlocked(s.proj.Name, s.proj.Workdir, database.AdmissionModeTasks, s.proj.BoardOwnership, "") {
+					tasksBuilderAdmissionBlocked(s.proj.Name, s.proj.Workdir, database.AdmissionModeTasks, s.proj.BoardOwnership, "", m.waveShedDB, nil) {
 					noteBuilderNoWorkDeferral(s.proj.Name, s.proj.Workdir)
 					continue
 				}

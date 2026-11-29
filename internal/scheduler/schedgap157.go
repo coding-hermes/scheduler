@@ -96,9 +96,12 @@ func (l *Loop) SetNudgeSource(source string) {
 // clearNudgeSource reads and clears the pending nudge-source stamp. The slot
 // pool calls this from the spawn goroutine — the first thing the goroutine
 // does — so the stamp applies to exactly the one spawn the caller wired it
-// for.
+// for. SCHED-GAP-17007 M1: consumption also drops the wake's fired-target
+// record, so the cheap-skip stand-down window closes with the stamp it
+// accompanies instead of leaking onto later passes.
 func (l *Loop) clearNudgeSource() string {
 	s, _ := l.nudgeSource.Swap("").(string)
+	setBoardWakeFiredTarget("")
 	return s
 }
 

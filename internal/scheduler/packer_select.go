@@ -472,7 +472,7 @@ func (m *MultiPoolPacker) Pack(
 					// through ns.ReporterClass, so a declaratively-exempt
 					// namespace keeps its timer cadence.
 					if mode == database.AdmissionModeTasks &&
-						tasksBuilderAdmissionBlocked(pu.Project.Name, pu.Project.Workdir, database.AdmissionModeTasks, pu.Project.BoardOwnership, ns.ReporterClass) {
+						tasksBuilderAdmissionBlocked(pu.Project.Name, pu.Project.Workdir, database.AdmissionModeTasks, pu.Project.BoardOwnership, ns.ReporterClass, m.waveShedDB, nil) {
 						noteBuilderNoWorkDeferral(pu.Project.Name, pu.Project.Workdir)
 						continue
 					}
@@ -612,7 +612,7 @@ func (m *MultiPoolPacker) Pack(
 					// by BORROWED budget either. Same conjunction as the
 					// selection gate above.
 					if effectiveAdmissionModeFor(pu.Project, nsModes) == database.AdmissionModeTasks &&
-						tasksBuilderAdmissionBlocked(pu.Project.Name, pu.Project.Workdir, database.AdmissionModeTasks, pu.Project.BoardOwnership, st.ns.ReporterClass) {
+						tasksBuilderAdmissionBlocked(pu.Project.Name, pu.Project.Workdir, database.AdmissionModeTasks, pu.Project.BoardOwnership, st.ns.ReporterClass, m.waveShedDB, nil) {
 						continue // no-work skip — not queued
 					}
 					// SCHED-GAP-1678: the same board-stasis conjunction as

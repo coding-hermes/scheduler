@@ -1,6 +1,7 @@
 package scheduler
 
 import (
+	"database/sql"
 	"log"
 	"strings"
 
@@ -242,12 +243,53 @@ func noteBuilderNoWorkDeferral(projectName, workdir string) {
 //     its cooldown, exactly as the tasks waiver refuses it.
 //   - a missing/unreadable board or an empty workdir is fail-open
 //     (builderBoardHasWork) — an evidence gap must never starve a lane.
-func tasksBuilderAdmissionBlocked(projectName, workdir, admissionMode, boardOwnership, reporterConfig string) bool {
+func tasksBuilderAdmissionBlocked(projectName, workdir, admissionMode, boardOwnership, reporterConfig string, db *sql.DB, eventPre map[string]eventStasisVerdict) bool {
 	if admissionMode != database.AdmissionModeTasks {
 		return false // cooldown mode: SCHED-GAP-1655's gate owns that shape
 	}
 	if !laneIsBuilder(projectName, reporterConfig) {
 		return false // reporter lane: timer cadence BY DESIGN, untouched
+	}
+	// SCHED-GAP-17007 M1: a board write on THIS lane fired a wake whose
+	// stamp is still pending (set by the watcher around the hook call,
+	// consumed — together with this record — when the slot pool consumes
+	// the nudge source). A wake IS fresh board evidence: the row set just
+	// changed, so whatever the classifier would say about the pre-write
+	// board, the lane admits exactly as today and lets the pass decide.
+	// Scoped to the wake's own target lane: a wake elsewhere on the fleet
+	// must not stand down this lane's skip (the SCHED-GAP-16928 lesson —
+	// the stamp is process-wide, its reach must not be).
+	if boardWakePendingFor(projectName) {
+		return false
+	}
+	// SCHED-GAP-17007 M2: an EVENT-DRIVEN lane (projects.event_source set)
+	// keys its admission on the stream alone, PRE-ROW — the board is not
+	// consulted for it at all. Unmoved watermark since the last spawn →
+	// skipped here; moved watermark (or a first dispatch, which stamps the
+	// baseline) → admitted as today. The board gates below would measure
+	// the wrong signal for such a lane: its declared work source is the
+	// stream, and an M1 cheap skip on its (possibly drained, possibly
+	// stale) board could starve it forever — a lane that never dispatches
+	// can never stamp a fresh baseline. db == nil (test loops) and every
+	// non-event lane are transparent.
+	//
+	// eventPre is the preloaded verdict map for CURSOR-OWNING callers
+	// (countEligibleProjects consults this gate while its project cursor is
+	// open; PERF-001-R3 forbids a nested query there). nil = load the
+	// verdict live — safe for the packer paths, which iterate preloaded
+	// candidate slices with no cursor in hand.
+	verdict := eventStasisVerdict{}
+	if eventPre != nil {
+		verdict = eventPre[projectName]
+	} else {
+		verdict = loadEventStasisVerdict(db, projectName)
+	}
+	if verdict.driven {
+		if verdict.blocked {
+			noteEventStasisSkip(projectName, verdict.source, verdict.watermark)
+			return true
+		}
+		return false
 	}
 	if strings.TrimSpace(boardOwnership) == "" {
 		// Auto ownership cannot be established without a readable board path.
@@ -270,6 +312,16 @@ func tasksBuilderAdmissionBlocked(projectName, workdir, admissionMode, boardOwne
 	// Missing/unreadable/unsupported board evidence must fall through to the
 	// existing admission path, never to a second parser that could skip it.
 	return false
+}
+
+// boardWakePendingFor reports whether a board wake is pending for THIS lane —
+// the fired target recorded by the watcher around its hook call, consumed
+// when the slot pool consumes the nudge-source stamp (Loop.clearNudgeSource)
+// and cleared at boot. Between those points the lane's board carries FRESH
+// evidence (the write that fired the wake), which is the one condition under
+// which the cheap skip stands down.
+func boardWakePendingFor(project string) bool {
+	return boardWakeFiredTargetFor() == project
 }
 
 // noWorkTickLine is the grep-stable completion line for a tick recorded

@@ -521,7 +521,7 @@ func (p *Packer) Pick(now time.Time, spawnerRunning map[string]bool) ([]PackedPr
 			// gate must be mirrored here or the rescue would re-create the
 			// wasted session this row closes.
 			if mode == database.AdmissionModeTasks &&
-				tasksBuilderAdmissionBlocked(s.name, s.workdir, database.AdmissionModeTasks, s.boardOwnership, "") {
+				tasksBuilderAdmissionBlocked(s.name, s.workdir, database.AdmissionModeTasks, s.boardOwnership, "", p.db, nil) {
 				noteBuilderNoWorkDeferral(s.name, s.workdir)
 				continue
 			}
@@ -672,7 +672,7 @@ func (p *Packer) Pick(now time.Time, spawnerRunning map[string]bool) ([]PackedPr
 			// cooldown gate above (one vocabulary, one operator signal);
 			// reporter lanes and foreign boards stay transparent.
 			if mode == database.AdmissionModeTasks &&
-				tasksBuilderAdmissionBlocked(s.name, s.workdir, database.AdmissionModeTasks, s.boardOwnership, "") {
+				tasksBuilderAdmissionBlocked(s.name, s.workdir, database.AdmissionModeTasks, s.boardOwnership, "", p.db, nil) {
 				noteBuilderNoWorkDeferral(s.name, s.workdir)
 				totalSkippedCooldown++
 				continue

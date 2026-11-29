@@ -109,6 +109,12 @@ ON CONFLICT(scheduler_id, event_id) DO NOTHING`
 	if n == 0 {
 		return RemoteIngestResult{DedupeDrop: true}, nil
 	}
+	// SCHED-GAP-17007 M2: a NEW stored event moves the event-driven
+	// admission watermark of every lane consuming this source. Both legs of
+	// the ingest (live and replay) land here, so a replayed backlog admits
+	// the same way a live event does. Best-effort: a failed bump is logged
+	// inside and never fails the ingest — the event row is already durable.
+	_ = BumpProjectEventWatermark(ctx, db, e.SchedulerID, e.EventID)
 	return RemoteIngestResult{Stored: true}, nil
 }
 

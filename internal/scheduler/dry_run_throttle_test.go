@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/coding-hermes/scheduler/internal/database"
 )
@@ -302,5 +303,137 @@ func TestThrottleTreatsBoardCommitAsProgress(t *testing.T) {
 	// churn must not make a lane look productive to the packer.
 	if tickProducedWork(o, 0, true) {
 		t.Error("board-only work must NOT count as progress for the pacing streak")
+	}
+}
+
+// seedTickOutcomes appends outcome-bearing tick rows for a lane in order,
+// newest last (ids ascend, so "last 10" = the final ten rows).
+func seedTickOutcomes(t *testing.T, db *sql.DB, lane string, outcomes ...string) {
+	t.Helper()
+	for i, outcome := range outcomes {
+		ts := time.Date(2026, 11, 20, 12, 0, i, 0, time.UTC).Format(time.RFC3339)
+		if _, err := db.Exec(`INSERT INTO ticks (id, project_name, status, outcome, spawned_at, completed_at, created_at)
+			VALUES (?, ?, 'completed', ?, ?, ?, ?)`,
+			lane+"-tick-"+time.Date(2026, 11, 20, 12, 0, i, 0, time.UTC).Format("150405")+"-"+outcome+"-"+string(rune('a'+i)),
+			lane, outcome, ts, ts, ts); err != nil {
+			t.Fatalf("seed tick %d (%s) for %s: %v", i, outcome, lane, err)
+		}
+	}
+}
+
+// TestDryRunThrottleWindowSuspendsNonConsecutiveStreak pins the SCHED-GAP-17007
+// M3 arm: a lane with >= 8 dry outcomes in its last 10 completed ticks is
+// SUSPENDED by dry_run_throttle even though its consecutive streak never
+// reaches the throttle (each progress tick resets it). Recovery is unchanged:
+// the first real artifact clears the pin.
+func TestDryRunThrottleWindowSuspendsNonConsecutiveStreak(t *testing.T) {
+	db := newTestDB(t)
+	ctx := context.Background()
+	const lane = "window-dry"
+	// Interleaved: never more than 3 consecutive dry ticks, still exactly 8
+	// dry of the last 10. The ten committed rows first fall OUTSIDE the
+	// window once the later ten land, so the assertion also proves the
+	// window is bounded — only the tail counts.
+	newDryRunProject(t, db, lane, 0, 100, 800, nil) // streak 0: the streak arm cannot fire
+	seedTickOutcomes(t, db, lane,
+		"committed", "committed", "committed", "committed", "committed",
+		"committed", "committed", "committed", "committed", "committed",
+		"dry_run", "dry_run", "dry_run", "committed",
+		"dry_run", "dry_run", "dry_run", "committed",
+		"dry_run", "dry_run",
+	)
+
+	action, err := applyDryRunThrottle(ctx, db, lane, false)
+	if err != nil {
+		t.Fatalf("window suspend pass: %v", err)
+	}
+	if action != dryRunSuspended {
+		t.Fatalf("action = %q, want %q (8 dry outcomes in the last 10 completed ticks, streak %d)", action, dryRunSuspended, 0)
+	}
+	pin, by := dryRunRow(t, db, lane)
+	if !pin.Valid || int(pin.Int64) != 800 || by != DryRunThrottlePinBy {
+		t.Fatalf("pin=%v by=%q, want 800 by %q", pin, by, DryRunThrottlePinBy)
+	}
+
+	// Recovery unchanged: the first real artifact clears OUR pin.
+	action, err = applyDryRunThrottle(ctx, db, lane, true)
+	if err != nil {
+		t.Fatalf("recover pass: %v", err)
+	}
+	if action != dryRunRecovered {
+		t.Fatalf("action = %q after work, want %q", action, dryRunRecovered)
+	}
+	pin, _ = dryRunRow(t, db, lane)
+	if pin.Valid && pin.Int64 != 0 {
+		t.Fatalf("pin = %v after recovery, want cleared", pin)
+	}
+}
+
+// TestDryRunThrottleWindowBelowThresholdDoesNotSuspend pins the window's
+// other edge: 7 dry outcomes in the last 10 is under the line — no
+// suspension, no warning (the streak never crossed 5 either), nothing done.
+func TestDryRunThrottleWindowBelowThresholdDoesNotSuspend(t *testing.T) {
+	db := newTestDB(t)
+	ctx := context.Background()
+	const lane = "window-under"
+	newDryRunProject(t, db, lane, 0, 100, 800, nil)
+	seedTickOutcomes(t, db, lane,
+		"dry_run", "dry_run", "dry_run", "dry_run", "dry_run", "dry_run", "dry_run",
+		"committed", "committed", "committed",
+	)
+
+	action, err := applyDryRunThrottle(ctx, db, lane, false)
+	if err != nil {
+		t.Fatalf("under-threshold pass: %v", err)
+	}
+	if action != dryRunNone {
+		t.Fatalf("action = %q, want none at 7/10 dry (under the 8 line)", action)
+	}
+	pin, by := dryRunRow(t, db, lane)
+	if pin.Valid && pin.Int64 != 0 || by != "" {
+		t.Fatalf("pin=%v by=%q, want untouched", pin, by)
+	}
+}
+
+// TestDryRunThrottleWindowCountsOnlyDryPair pins the window's outcome
+// vocabulary: failed/committed outcomes dilute the window and are never dry,
+// so a tail of 6 dry + 4 failed does not suspend.
+func TestDryRunThrottleWindowCountsOnlyDryPair(t *testing.T) {
+	db := newTestDB(t)
+	ctx := context.Background()
+	const lane = "window-vocab"
+	newDryRunProject(t, db, lane, 0, 100, 800, nil)
+	seedTickOutcomes(t, db, lane,
+		"dry_run", "dry_run", "dry_run", "dry_run", "dry_run", "dry_run",
+		"failed", "failed", "failed", "committed",
+	)
+
+	action, err := applyDryRunThrottle(ctx, db, lane, false)
+	if err != nil {
+		t.Fatalf("vocab pass: %v", err)
+	}
+	if action != dryRunNone {
+		t.Fatalf("action = %q, want none: failed ticks are not dry outcomes", action)
+	}
+}
+
+// TestDryRunThrottleWindowStreakArmUnchanged keeps the consecutive-streak
+// suspension byte-compatible: the streak arm fires at the configured
+// throttle exactly as before (proven by the existing streak tests; this
+// case double-covers a lane whose window ALSO qualifies, so a regression in
+// either arm surfaces here).
+func TestDryRunThrottleWindowStreakArmUnchanged(t *testing.T) {
+	db := newTestDB(t)
+	ctx := context.Background()
+	const lane = "window-streak"
+	newDryRunProject(t, db, lane, DefaultDryRunThrottle, 100, 800, nil)
+	seedTickOutcomes(t, db, lane, "dry_run", "dry_run")
+
+	action, err := applyDryRunThrottle(ctx, db, lane, false)
+	if err != nil {
+		t.Fatalf("streak pass: %v", err)
+	}
+	if action != dryRunSuspended {
+		t.Fatalf("action = %q, want %q via the unchanged streak arm", action, dryRunSuspended)
 	}
 }

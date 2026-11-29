@@ -765,6 +765,11 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 		// totals and "passes". Counterpart of the `ADMIT ` log lines.
 		status["admission_counters"] = s.loop.AdmissionCounters()
 		status["tasks_no_actionable_skips"] = scheduler.CheapAdmissionSkipCount()
+		// SCHED-GAP-17007 M2: the process-lifetime count of event-stasis
+		// skips — event-driven lanes (projects.event_source set) skipped
+		// pre-row because their stream produced nothing since the last
+		// spawn. Own field, same register as tasks_no_actionable_skips.
+		status["event_stasis_skips"] = scheduler.EventStasisSkipCount()
 		// SCHED-GAP-1678: the process-lifetime count of board-unchanged
 		// skips — a skip increments WITHOUT a tick row existing, so
 		// counting tick rows undercounts the gate's work. Own field (not

@@ -63,6 +63,19 @@ const (
 	// stamps. Recovery clears ONLY pins carrying it.
 	DryRunThrottlePinBy = "dry_run_throttle"
 
+	// dryRunWindowTicks / dryRunWindowThreshold are the SCHED-GAP-17007 M3
+	// window numbers: a lane with >= 8 dry outcomes among its last 10
+	// completed ticks is suspended EVEN WHEN the consecutive streak never
+	// reaches the throttle — a lane that alternates dry/progress resets
+	// no_progress_ticks forever while still being ~80% waste, and the
+	// consecutive-only measurement could never see it. The window counts
+	// the repo's dry outcome pair (dry_run, no_work) over the last 10
+	// outcome-bearing ticks, fixed numbers by row decision: the configured
+	// dry_run_throttle keeps governing the consecutive-streak arm exactly
+	// as before, and the window arm states the owner's rule verbatim.
+	dryRunWindowTicks     = 10
+	dryRunWindowThreshold = 8
+
 	// dryRunPolicyTimeout bounds the policy read + pin write. Both are two
 	// indexed statements on one row; a slow DB must not stall a tick's
 	// close-out (the same 2s class noop_guard uses for its stamps).
@@ -82,6 +95,30 @@ func dryRunThrottleLimit(cfg int) int {
 // dryRunSuspendDue reports whether a streak has reached the suspension line.
 func dryRunSuspendDue(streak, limit int) bool {
 	return limit > 0 && streak >= limit
+}
+
+// windowDryTicks counts the lane's DRY outcomes (the repo's dry pair —
+// outcome IN ('dry_run','no_work'), the same vocabulary
+// database/reason_code_repair.go reads as no-artifact) among its last
+// dryRunWindowTicks outcome-bearing ticks. The window is the lane's tick
+// tail: any tick that reached a terminal verdict, newest first. The pair is
+// deliberate — a FAILED tick is not a dry outcome (it did not idle quietly,
+// it errored), and 'committed' ticks are progress by definition.
+func windowDryTicks(ctx context.Context, db *sql.DB, project string) (int, error) {
+	if db == nil {
+		return 0, fmt.Errorf("dry-run throttle: nil db")
+	}
+	const q = `
+SELECT COUNT(*) FROM (
+    SELECT outcome FROM ticks
+     WHERE project_name = ? AND COALESCE(outcome, '') != ''
+     ORDER BY id DESC LIMIT ?
+) WHERE outcome IN ('dry_run', 'no_work')`
+	var n int
+	if err := db.QueryRowContext(ctx, q, project, dryRunWindowTicks).Scan(&n); err != nil {
+		return 0, fmt.Errorf("dry-run throttle: count dry window for %q: %w", project, err)
+	}
+	return n, nil
 }
 
 // dryRunSuspendPinS is the cooldown a suspension pins the lane to: the lane's
@@ -199,20 +236,40 @@ UPDATE projects
 	}
 
 	limit := p.Limit
-	if dryRunSuspendDue(p.Streak, limit) {
+	// SCHED-GAP-17007 M3: the suspension trigger is now two-armed. The
+	// consecutive-streak arm is unchanged (streak >= the throttle); the
+	// window arm suspends on >= 8 dry outcomes among the last 10 completed
+	// ticks even when the streak never climbs that high. One read per
+	// non-suspend dry tick — a single indexed query over the lane's tail.
+	due := dryRunSuspendDue(p.Streak, limit)
+	dueReason := fmt.Sprintf("%d consecutive dry ticks (limit %d)", p.Streak, limit)
+	windowDry := -1
+	if !due {
+		n, werr := windowDryTicks(ctx, db, project)
+		if werr != nil {
+			log.Printf("DRY-RUN-THROTTLE: %s dry-window read failed (%v) — the consecutive streak decides alone this pass", project, werr)
+		} else {
+			windowDry = n
+			if n >= dryRunWindowThreshold {
+				due = true
+				dueReason = fmt.Sprintf("%d dry ticks in its last %d (limit %d, not consecutive)", n, dryRunWindowTicks, limit)
+			}
+		}
+	}
+	if due {
 		pin := dryRunSuspendPinS(p.FloorS, p.CeilingS)
 		if pin <= 0 {
-			log.Printf("DRY-RUN-THROTTLE: %s at %d dry ticks (limit %d) but has no cooldown floor/ceiling — nothing to pin, staying at warn", project, p.Streak, limit)
+			log.Printf("DRY-RUN-THROTTLE: %s suspension due (%s) but has no cooldown floor/ceiling — nothing to pin, staying at warn", project, dueReason)
 			emitDryRunEvent(ctx, db, "MEDIUM", "dry_run_suspend_unavailable", project,
-				"suspension due but the lane has no cooldown policy to pin",
+				"dry-run suspension due but the lane has no cooldown policy to pin",
 				map[string]any{"streak": p.Streak, "limit": limit})
 			return dryRunNone, nil
 		}
 		// Never clobber an operator pin: if one is present and it is not ours,
 		// the lane is already slower than we would make it.
 		if p.PinS > 0 && p.PinBy != DryRunThrottlePinBy {
-			log.Printf("DRY-RUN-THROTTLE: %s at %d dry ticks (limit %d) — operator pin %ds (by %q) already in force, not touching it",
-				project, p.Streak, limit, p.PinS, p.PinBy)
+			log.Printf("DRY-RUN-THROTTLE: %s suspension due (%s) — operator pin %ds (by %q) already in force, not touching it",
+				project, dueReason, p.PinS, p.PinBy)
 			return dryRunDeferred, nil
 		}
 		res, err := db.ExecContext(ctx, `
@@ -228,19 +285,24 @@ UPDATE projects
 			// The row carried a pin higher than ours — respect it.
 			return dryRunDeferred, nil
 		}
-		log.Printf("DRY-RUN-THROTTLE: %s SUSPENDED — %d consecutive dry ticks (limit %d), cooldown pinned to %ds",
-			project, p.Streak, limit, pin)
+		log.Printf("DRY-RUN-THROTTLE: %s SUSPENDED — %s, cooldown pinned to %ds",
+			project, dueReason, pin)
+		payload := map[string]any{
+			"streak":     p.Streak,
+			"limit":      limit,
+			"pin_s":      pin,
+			"floor_s":    p.FloorS,
+			"ceiling_s":  p.CeilingS,
+			"pin_by":     DryRunThrottlePinBy,
+			"configured": p.configured,
+		}
+		if windowDry >= 0 {
+			payload["window_dry"] = windowDry
+			payload["window_ticks"] = dryRunWindowTicks
+			payload["window_threshold"] = dryRunWindowThreshold
+		}
 		emitDryRunEvent(ctx, db, "MEDIUM", "dry_run_suspended", project,
-			"dry-run throttle: lane suspended until it produces work",
-			map[string]any{
-				"streak":     p.Streak,
-				"limit":      limit,
-				"pin_s":      pin,
-				"floor_s":    p.FloorS,
-				"ceiling_s":  p.CeilingS,
-				"pin_by":     DryRunThrottlePinBy,
-				"configured": p.configured,
-			})
+			"dry-run throttle: lane suspended until it produces work", payload)
 		return dryRunSuspended, nil
 	}
 

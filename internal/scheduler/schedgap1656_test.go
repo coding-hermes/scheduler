@@ -108,7 +108,7 @@ func TestSCHEDGAP1656_TasksBuilderEmptyBoardDefers(t *testing.T) {
 
 	t.Run("tasks builder with a dispatchable row dispatches normally", func(t *testing.T) {
 		db := newTestDB(t)
-		wd := admitWorkdirWithBoard(t, `{"id":"G1656-1","status":"pending","title":"real work"}`)
+		wd := admitWorkdirWithBoard(t, `{"id":"G1656-1","status":"pending","title":"real work","acceptance_criteria":["ship it"]}`)
 		admitInsertProject(t, db, admitProjectSpec{
 			Name: "gap1656-tasks-busy", CooldownS: 60, Last: now.Add(-90 * time.Second),
 			AdmissionMode: "tasks", Workdir: wd,
@@ -273,7 +273,7 @@ func TestSCHEDGAP1656_NamespacePathGate(t *testing.T) {
 
 	// Non-vacuity: the same namespace path admits the lane the moment a
 	// dispatchable row exists.
-	wd2 := admitWorkdirWithBoard(t, `{"id":"G1656-NS-1","status":"pending","title":"work"}`)
+	wd2 := admitWorkdirWithBoard(t, `{"id":"G1656-NS-1","status":"pending","title":"work","acceptance_criteria":["ship it"]}`)
 	admitInsertProject(t, db, admitProjectSpec{
 		Name: "gap1656-ns-busy", NS: "gap1656ns", CooldownS: 60, Last: now.Add(-90 * time.Second),
 		AdmissionMode: "tasks", Workdir: wd2,
@@ -294,7 +294,11 @@ func TestSCHEDGAP1656_NamespacePathGate(t *testing.T) {
 // cooldown), and both fail-open shapes.
 func TestSCHEDGAP1656_GateTable(t *testing.T) {
 	emptyBoard := admitWorkdirWithBoard(t)
-	withWork := admitWorkdirWithBoard(t, `{"id":"G1656-T-1","status":"pending"}`)
+	// SCHED-GAP-17007 M1: "with work" means a POSITIVELY dispatchable row —
+	// it carries acceptance criteria. A criteria-less-only board is now a
+	// skip class (schedgap17007_test.go), so this fixture must name the
+	// criteria its row is verified against to keep asserting the admit side.
+	withWork := admitWorkdirWithBoard(t, `{"id":"G1656-T-1","status":"pending","acceptance_criteria":["ship it"]}`)
 
 	// RED pre-change arm: before SCHED-GAP-1656 there was no tasks-mode
 	// admission gate, so the old path always proceeded even for a positively
@@ -327,7 +331,7 @@ func TestSCHEDGAP1656_GateTable(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := tasksBuilderAdmissionBlocked(tc.project, tc.workdir, tc.mode, tc.ownership, "")
+			got := tasksBuilderAdmissionBlocked(tc.project, tc.workdir, tc.mode, tc.ownership, "", nil, nil)
 			if got != tc.want {
 				t.Errorf("tasksBuilderAdmissionBlocked(%q, wd=%q, mode=%q, own=%q) = %v, want %v",
 					tc.project, tc.workdir, tc.mode, tc.ownership, got, tc.want)

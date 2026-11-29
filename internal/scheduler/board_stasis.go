@@ -298,11 +298,15 @@ func (l *Loop) BoardUnchangedSkips() int {
 // lane's board fingerprint at spawn time on the loop's gate, tolerating a
 // nil gate (a struct-literal test Loop). One call per spawn the loop
 // actually fires, from every entry point (evaluate's sim path, evaluate's
-// slot-pool path, SpawnNow).
+// slot-pool path, SpawnNow). SCHED-GAP-17007 M2: the same call stamps the
+// EVENT watermark baseline (event_watermark_seen = event_watermark), so the
+// event-stasis gate compares every pass against the head as it stood at the
+// lane's most recent dispatch, whatever entry point dispatched it.
 func (l *Loop) recordBoardStasisSpawn(lane, workdir, tickID string) {
 	if l.boardStasisGate != nil {
 		l.boardStasisGate.RecordSpawn(lane, workdir, tickID)
 	}
+	stampEventWatermarkSeen(l.db, lane)
 }
 
 // boardStasisBlocks is the packer-side conjunction wrapper: the gate's own

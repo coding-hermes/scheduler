@@ -12,7 +12,9 @@ import (
 
 // tasksAdmissionCounts is the single board-read verdict used by tasks-mode
 // admission. Actionable is conservative: it includes rows whose shape the
-// classifier does not positively recognise, including rows without criteria.
+// classifier does not positively recognise (unknown status, parse errors).
+// Rows without usable acceptance criteria are NOT actionable (SCHED-GAP-17007
+// M1 skip class); a wake for the lane stands the resulting skip down.
 type tasksAdmissionCounts struct {
 	Actionable int
 	Blocked    int
@@ -152,10 +154,21 @@ func tasksAdmissionPreflight(workdir string) (tasksAdmissionCounts, bool) {
 		}
 		if !usableAcceptanceCriteria(obj["acceptance_criteria"]) {
 			counts.NoCriteria++
-			// Missing or unreadable criteria are explicitly actionable for
-			// this conservative gate. The foreman remains the authority for
-			// deciding whether the row can actually be dispatched.
-			counts.Actionable++
+			// A row whose acceptance criteria are absent, empty or
+			// unreadable is POSITIVELY recognised as not dispatchable: the
+			// scheduler grades ticks against acceptance criteria, so a row
+			// that carries none cannot be verifiably completed, and the
+			// board the row lives on is the lane's own (ownership was
+			// checked before this read). This is the SCHED-GAP-17007 M1
+			// skip class — a lane whose open rows are all in this bucket
+			// (or blocked / owner-gated / in-flight) is cheap-skipped.
+			//
+			// A board write fires a wake, and a wake for THIS lane stands
+			// the cheap skip down (boardWakePendingFor, nowork.go), so the
+			// moment the row gains criteria — or any other edit lands — a
+			// real admission re-checks it. Fail-open still rules where
+			// evidence is UNREADABLE (unknown status/shape, parse errors
+			// above): those stay actionable.
 			continue
 		}
 		counts.Actionable++
