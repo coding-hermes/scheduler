@@ -6695,8 +6695,9 @@ tasks:
     completes a tick when a reply carrying its correlation key is posted on a scratch
     bus; a reply whose correlation key is absent or wrong does not complete a tick
     and is named
-  status: in_progress
+  status: complete
   created_at: '2026-11-29T07:49:28.574332+00:00'
+  completed_at: '2026-11-29T08:27:17.460668+00:00'
 - id: SCHED-GAP-17007
   title: 'front-load the idle-tick decision: admission-time cheap skip for tasks-mode
     lanes (M1/M2/M3)'
@@ -6708,5 +6709,6 @@ tasks:
     pre-row; moving the watermark admits; no event_source unchanged. M3: >=8 dry outcomes
     in last 10 completed ticks suspends via dry_run_throttle even non-consecutive;
     recovery unchanged. Fleet-level 7-day leg is post-deploy (foreman scope)'
-  status: in_progress
+  status: complete
   created_at: '2026-11-29T07:49:36.161186+00:00'
+  completed_at: '2026-11-29T08:59:28.082844+00:00'
