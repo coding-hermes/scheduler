@@ -123,8 +123,15 @@ type Spawner struct {
 	// the tick id, so a retry re-attaches to the same session instead of
 	// starting a fresh one (see gateway_client.go's SendResponse docs).
 	gatewayTransientRetries int
-	model                   string
-	provider                string
+	// delivered (SCHED-GAP-17038) is the per-spawner registry of tick ids
+	// whose gateway session already streamed output on an exhausted transient
+	// retry sequence. The exhaustion sites below mark it (and append the
+	// delivered-once marker to the row's error text); Spawn consults it at
+	// entry and refuses a same-tick-id respawn, so delivered work is never
+	// re-run under its tick id. Zero value is usable (lazily initialized).
+	delivered deliveredTickRegistry
+	model     string
+	provider  string
 	// SCHED-GAP-064: global (env) fallback tier for the spawn model/provider
 	// chain. Applied AFTER the project's primary and fallback tiers; skipped
 	// entirely when a project sets NoGlobalFallback.
@@ -1571,6 +1578,19 @@ func (s *Spawner) canSpawn() bool {
 // Returns an error only if the process fails to start.
 // The spawned process is tracked internally and reaped by the lifecycle tracker.
 func (s *Spawner) Spawn(project PackedProject, tickID string) (*SpawnedTick, error) {
+	// SCHED-GAP-17038: a tick whose gateway session already DELIVERED output
+	// (streamed real SSE events) on an exhausted transient-retry sequence is
+	// recorded in s.delivered. A spawn attempt for that tick id would re-run
+	// work the session already produced, so it is refused outright — before
+	// any admission side effect (no slot, no cooldown, no failure counter).
+	// The refusal error names the delivered state so the caller's booking is
+	// auditable. Never-delivered ticks (the GAP-080 contract) arm nothing and
+	// are unaffected.
+	if rec, wasDelivered := s.delivered.get(tickID); wasDelivered {
+		log.Printf("%s: refusing respawn of %s tick=%s — the gateway session already streamed %d event(s) before its retries exhausted (SCHED-GAP-17038)",
+			GatewayDeliveredSentinel, project.Name, tickID, rec.Events)
+		return nil, fmt.Errorf("respawn refused: tick %s already delivered gateway output (%d event(s) streamed before its retries exhausted) (SCHED-GAP-17038)", tickID, rec.Events)
+	}
 	fixedForeman := project.Command == "" && s.fixedForeman(project)
 	if fixedForeman {
 		if err := validateFixedForemanRoute(project); err != nil {
@@ -2843,12 +2863,42 @@ func (s *Spawner) Spawn(project PackedProject, tickID string) (*SpawnedTick, err
 				// ClassifyGatewayError returns "" for anything outside the
 				// three classes, so this is a no-op for every other failure.
 				s.noteGatewayAvailabilityError(project.Name, tickID, gwErr)
+				// SCHED-GAP-17038: DELIVERY OBSERVATION at the retry-exhaustion
+				// outcome. The merged per-tick trace accumulated every attempt's
+				// SSE event count (mergePostTrace), so postTrace.Events > 0 means
+				// the tick's gateway session DELIVERED — it streamed real output
+				// (a delta, a tool item, any non-keepalive event) before the
+				// transient failure exhausted its bounded retries. Record the
+				// fact on the tick row (the marker rides the error text both
+				// outcomes persist) and arm the same-tick-id respawn guard.
+				// Scope is deliberate: only THESE exhaustion outcomes mark — a
+				// delivered tick that RECOVERED inside the retry loop completes
+				// normally (GAP-080 unchanged, no mark), and a never-delivered
+				// exhaustion arms nothing. On the per-turn-deadline-disabled
+				// path (GAP-117 knob off / namespace-exempt) no watch counts
+				// events, delivery is unobservable there, and GAP-080 behavior
+				// is byte-identical (never-delivered semantics).
+				deliveredEvents := 0
+				if postTrace != nil {
+					deliveredEvents = postTrace.Events
+				}
+				if deliveredEvents > 0 {
+					s.delivered.mark(tickID, deliveredEvents, s.clock().Now())
+					log.Printf("%s: %s tick=%s gateway session streamed %d event(s) before the transient failure exhausted its retries — recording delivered-once and refusing any same-tick-id respawn (SCHED-GAP-17038)",
+						GatewayDeliveredSentinel, project.Name, tickID, deliveredEvents)
+				}
 				if gatewayTransientBlip(gwErr) {
 					td := s.transientGatewayDeferral(project, tickID, gwErr, reqStart, model, provider, rate)
 					// SCHED-GAP-1681: a deferral that exhausted its retries
 					// records every attempt (ticks.attempts) — the honest
 					// "we tried N+1 times" evidence for the next wake.
 					td.gwAttempts = traceAttempts()
+					// SCHED-GAP-17038: the deferral reason is the row's error
+					// text (Wait() → TickDeferred → lifecycle.Complete), so the
+					// delivered-once fact lands on ticks.error itself.
+					if deliveredEvents > 0 {
+						td.gwDeferReason += " " + deliveredOnceMark(deliveredEvents)
+					}
 					return td, nil
 				}
 				// SCHED-GAP-1687: this SKIPPED line is the drop's OWN
@@ -2872,7 +2922,15 @@ func (s *Spawner) Spawn(project PackedProject, tickID string) (*SpawnedTick, err
 				// unnoticed. Auth rejections never reach this block — they
 				// stay terminal on GAP-035 above and never touch the counter.
 				s.recordGatewayDrop(project.Name, tickID, gwErr)
-				return nil, fmt.Errorf("%s and exec fallback disabled: %w", gatewayDropLabel(gwErr), gwErr)
+				dropErr := fmt.Errorf("%s and exec fallback disabled: %w", gatewayDropLabel(gwErr), gwErr)
+				// SCHED-GAP-17038: the drop error is the text slot_pool books
+				// into ticks.error (completeTick → outcome.Error), so a
+				// delivered session's drop carries the delivered-once marker
+				// on the row itself.
+				if deliveredEvents > 0 {
+					dropErr = fmt.Errorf("%w %s", dropErr, deliveredOnceMark(deliveredEvents))
+				}
+				return nil, dropErr
 			}
 			if s.events != nil && (strings.Contains(gwErr.Error(), "database disk image is malformed") || strings.Contains(gwErr.Error(), "session_persistence_failed")) {
 				s.events.Emit(context.Background(), SeverityHigh, "spawn",
