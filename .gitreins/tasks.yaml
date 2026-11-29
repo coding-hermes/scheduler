@@ -6685,3 +6685,28 @@ tasks:
     boards, with tests.
   status: in_progress
   created_at: '2026-11-29T02:50:40.261373+00:00'
+- id: SCHED-GAP-16983
+  title: 'scheduler-dispatch hand-out correlation: ReplyTo+Text from config, python
+    corr_id'
+  criteria:
+  - cmd/scheduler-dispatch sets ReplyTo and Text on every hand-out with the reply
+    target from configuration; the Python dispatcher sets corr_id (not only in_reply_to)
+    on every message with a test asserting the field in the wire body; a CLI hand-out
+    completes a tick when a reply carrying its correlation key is posted on a scratch
+    bus; a reply whose correlation key is absent or wrong does not complete a tick
+    and is named
+  status: in_progress
+  created_at: '2026-11-29T07:49:28.574332+00:00'
+- id: SCHED-GAP-17007
+  title: 'front-load the idle-tick decision: admission-time cheap skip for tasks-mode
+    lanes (M1/M2/M3)'
+  criteria:
+  - 'M1: a tasks-mode lane whose pending rows are all blocked/criteria-less/owner-gated/in-flight
+    is admitted as a cheap skip (new AdmissionReason, grep-stable log line, status
+    counter) and never creates a tick row; a lane with >=1 actionable row admits exactly
+    as today (table-driven test). M2: event_source set with unmoved watermark skips
+    pre-row; moving the watermark admits; no event_source unchanged. M3: >=8 dry outcomes
+    in last 10 completed ticks suspends via dry_run_throttle even non-consecutive;
+    recovery unchanged. Fleet-level 7-day leg is post-deploy (foreman scope)'
+  status: in_progress
+  created_at: '2026-11-29T07:49:36.161186+00:00'

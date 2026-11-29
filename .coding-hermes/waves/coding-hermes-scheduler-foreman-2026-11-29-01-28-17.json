@@ -39,5 +39,7 @@
   "local_gates": "PASS: env -u SCHEDULER_OPERATOR_RESTART_APPROVED go build ./...; go vet ./...; focused tests; full internal/scheduler and internal/database suites",
   "remote_ci": "new main workflow runs failed on implementation commits 6c078a7c and 25162255; failures were created by this tick and are not separately filed; prior failure INT-CI-4200 remains tracked",
   "status": "finished",
+  "finished_at": "2026-11-29T01:18:31-05:00",
+  "finished_at_note": "set by recovery tick coding-hermes-scheduler-foreman-2026-11-29-07-18-29; close evidence = commit cccfa663 (foreman: close recovered scheduler wave 2026-11-29-01-28-17), board rows SCHED-GAP-17022/17039 complete with tier-2 PASS verdicts",
   "next": "recovery verified in later closeout wave; no replacement dispatch"
 }
