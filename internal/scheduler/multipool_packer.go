@@ -108,6 +108,15 @@ type MultiPoolPacker struct {
 	// holdMu (Pack can be called concurrently in tests).
 	holdState map[string]*NamespaceHoldState
 	holdMu    sync.Mutex
+
+	// hostFailureLanes (SCHED-GAP-17036) is the set of lanes whose last
+	// tick failed with a HOST-caused signature (gateway 503 / tool
+	// timeout), installed per evaluation cycle by the loop via
+	// SetHostFailureLanes. Those lanes pace on the SHORT post-failure
+	// floor instead of their full effective cooldown; a lane absent from
+	// the map (work-caused, or the signature lookup failed) keeps the
+	// pre-17036 full-cooldown stand-down. nil/absent = fail closed.
+	hostFailureLanes map[string]bool
 }
 
 // NewMultiPoolPacker creates a packer with the given global budget and
@@ -221,6 +230,15 @@ func (m *MultiPoolPacker) SetBoardStasisGate(g *BoardStasisGate) {
 // namespace is ever deferred on it, matching pre-SCHED-GAP-1686 behavior.
 func (m *MultiPoolPacker) SetNamespaceTickCounts(counts map[string]int) {
 	m.namespaceTickCounts = counts
+}
+
+// SetHostFailureLanes installs the SCHED-GAP-17036 host-caused failure set
+// for ONE evaluation cycle (see the field doc). The packer is deliberately
+// DB-less at construction; the set rides the same per-cycle injection
+// pattern as SetWaveShedDB. Pass nil (or leave unset — tests, tooling) to
+// fail closed: every failed lane keeps its full effective cooldown.
+func (m *MultiPoolPacker) SetHostFailureLanes(lanes map[string]bool) {
+	m.hostFailureLanes = lanes
 }
 
 // SetWaveShedDB installs the DB handle used for the SCHED-GAP-113 wave-shed
@@ -432,8 +450,19 @@ func (m *MultiPoolPacker) packFlat(
 				// gateway outage samples the lane once per cooldown instead
 				// of once per eval. Every other status keeps the original
 				// waiver semantics (SCHED-GAP-124 unchanged).
+				// SCHED-GAP-17036: the failure's CAUSE discriminates the
+				// pacing — a HOST-caused failure (gateway 503 / tool-timeout
+				// signature) paces on the SHORT floor instead; a
+				// work-signature failure keeps the full cooldown. Absent
+				// from the set (lookup failed) fails closed to the full
+				// cooldown.
 				if lastTickStatusFailed(s.proj.LastTickStatus) {
-					if now.Sub(*s.lastTick) < cooldownDur {
+					if m.hostFailureLanes[s.proj.Name] {
+						if hostFailurePacingDeferred(*s.lastTick, now) {
+							noteFailureCausePacing(s.proj.Name, hostFailurePacingFloor())
+							continue // host-caused: short floor not elapsed
+						}
+					} else if now.Sub(*s.lastTick) < cooldownDur {
 						continue // post-failure cooldown not elapsed
 					}
 				}

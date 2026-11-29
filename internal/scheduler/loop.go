@@ -1767,6 +1767,12 @@ func (l *Loop) publishZeroSelect() {
 // failure backoff first, then the blackout-window multiplier, so a project
 // the packer would skip is never counted as eligible (GAP-050).
 func (l *Loop) countEligibleProjects(now time.Time, runningSet map[string]bool) int {
+	// SCHED-GAP-17036: which failed lanes carry a HOST-caused signature —
+	// they pace on the short floor in this mirror, exactly like the packers.
+	// Loaded BEFORE the rows query: every SQLite statement serializes
+	// through ONE connection (PERF-001-R3), so a query issued while this
+	// function's cursor is open would deadlock the eval.
+	hostFailureLanes := loadHostFailureLanes(l.db)
 	rows, err := l.db.QueryContext(context.Background(),
 		`SELECT name, cooldown_s, COALESCE(cooldown_pin_s, 0), priority, COALESCE(last_tick_completed, ''), COALESCE(consecutive_failures, 0), COALESCE(bump_active, 0), COALESCE(bump_cooldown_s, 0), COALESCE(admission_mode, ''), COALESCE((SELECT admission_mode FROM namespaces WHERE id = projects.namespace_id), ''), COALESCE(workdir, ''), COALESCE(board_ownership, ''), COALESCE(last_tick_status, ''), COALESCE(no_progress_ticks, 0), COALESCE(cooldown_floor_s, 0) FROM projects WHERE enabled = 1`)
 	if err != nil {
@@ -1861,10 +1867,18 @@ func (l *Loop) countEligibleProjects(now time.Time, runningSet map[string]bool) 
 		// paces on its full effective cooldown (waiver stood down) — the
 		// three packer selection paths defer it, so the eligibility count
 		// must too (GAP-050: a project the packer skips is never eligible).
+		// SCHED-GAP-17036: a HOST-caused failure paces on the SHORT floor
+		// instead — the mirror must agree with the packers' discrimination.
 		mode := admissionModeFor(projMode, name, map[string]string{name: nsMode})
 		if mode == database.AdmissionModeTasks && tasksAdmissionDue(workdir, boardOwnership) &&
-			lastTickStatusFailed(lastStatus) && now.Sub(comp) < cooldownDur {
-			continue
+			lastTickStatusFailed(lastStatus) {
+			if hostFailureLanes[name] {
+				if hostFailurePacingDeferred(comp, now) {
+					continue
+				}
+			} else if now.Sub(comp) < cooldownDur {
+				continue
+			}
 		}
 		// NOOP-PACING mirror: the three packer paths defer a tasks lane
 		// inside its no-op pause (noop_pacing.go), so the eligibility count
@@ -2091,6 +2105,15 @@ const (
 	// effective cooldown (the measured 91-ticks-in-90s retry storm this
 	// closes). Carries cooldown_remaining_s like `cooldown`.
 	AdmissionReasonFailedCooldown = "failed_cooldown"
+	// SCHED-GAP-17036: the HOST-caused half of failed_cooldown. The last
+	// tick failed with a gateway/tool-timeout signature (the SCHED-GAP-173
+	// classifier's harness classes) — the lane paces on the SHORT pacing
+	// floor (SCHED-GAP-136 floor when armed, else the built-in 60s), not
+	// its full effective cooldown, and this reason NAMES the cause.
+	// Work-signature failures keep the plain failed_cooldown reason and
+	// the full cooldown. Carries cooldown_remaining_s (the SHORT floor's
+	// countdown).
+	AdmissionReasonFailedCooldownHost = "failed_cooldown_host"
 )
 
 // admissionReasonVocabulary is the frozen vocabulary in reporting order.
@@ -2108,6 +2131,7 @@ var admissionReasonVocabulary = []string{
 	AdmissionReasonTasksDeferred,
 	AdmissionReasonNoWork,
 	AdmissionReasonFailedCooldown,
+	AdmissionReasonFailedCooldownHost,
 	AdmissionReasonBoardUnchanged,
 	// SCHED-GAP-1657: a BUILDER lane whose board holds pending rows and
 	// every one of them is stale (status still pending but commit_hash
@@ -2598,7 +2622,18 @@ func (l *Loop) classifyAdmissionDeferral(c admissionCandidate, now time.Time, st
 			return r, 0, false
 		}
 		if lastTickStatusFailed(c.LastTickStatus) && c.LastCompleted != nil {
-			if deferred, rem, hasRem := l.cooldownVerdict(c, now); deferred {
+			// SCHED-GAP-17036: the failure's CAUSE discriminates the pacing.
+			// A HOST-caused failure (gateway 503 / tool-timeout signature)
+			// paces on the SHORT floor and the reason names host-caused; a
+			// work-signature failure keeps the plain failed_cooldown reason
+			// and the FULL effective cooldown. A lookup failure fails
+			// closed to the full-cooldown verdict (pre-17036 behavior).
+			if cause, ok := lastTickFailureCause(l.db, c.Name); ok && cause == FailureCauseHost {
+				floor := hostFailurePacingFloor()
+				if age := now.Sub(*c.LastCompleted); age < floor {
+					return AdmissionReasonFailedCooldownHost, (floor - age).Seconds(), true
+				}
+			} else if deferred, rem, hasRem := l.cooldownVerdict(c, now); deferred {
 				return AdmissionReasonFailedCooldown, rem, hasRem
 			}
 		}

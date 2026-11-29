@@ -254,6 +254,9 @@ func (p *Packer) Pick(now time.Time, spawnerRunning map[string]bool) ([]PackedPr
 	if err != nil {
 		return nil, err
 	}
+	// SCHED-GAP-17036: which failed lanes carry a HOST-caused signature —
+	// they pace on the short floor instead of their full cooldown.
+	hostFailureLanes := loadHostFailureLanes(p.db)
 	rows, err := p.db.Query(`
 		SELECT p.name, p.weight, p.priority, p.decay_rate, p.enabled, p.cooldown_s,
 		       COALESCE(p.cooldown_pin_s, 0),
@@ -581,8 +584,19 @@ func (p *Packer) Pick(now time.Time, spawnerRunning map[string]bool) ([]PackedPr
 			// samples the lane once per cooldown instead of once per
 			// eval (the measured 9-second retry storm). Every other
 			// status keeps the original waiver semantics.
+			// SCHED-GAP-17036: the failure's CAUSE discriminates the
+			// pacing — a HOST-caused failure (gateway 503 / tool-timeout
+			// signature) paces on the SHORT floor instead; a
+			// work-signature failure keeps the full cooldown. A lookup
+			// failure fails closed to the full cooldown.
 			if s.lastTickStatusFailed && s.lastTickAt != nil {
-				if now.Sub(*s.lastTickAt) < cooldownDur {
+				if hostFailureLanes[s.name] {
+					if hostFailurePacingDeferred(*s.lastTickAt, now) {
+						noteFailureCausePacing(s.name, hostFailurePacingFloor())
+						totalSkippedCooldown++
+						continue // host-caused: short floor not elapsed
+					}
+				} else if now.Sub(*s.lastTickAt) < cooldownDur {
 					totalSkippedCooldown++
 					continue
 				}

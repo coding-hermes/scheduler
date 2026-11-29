@@ -302,6 +302,11 @@ func (l *Loop) evaluate() {
 				l.multiPoolPacker.SetNamespaceTickCounts(nsCounts)
 			}
 			running, lastComp := l.evalContext(ctx)
+			// SCHED-GAP-17036: arm the per-cycle host-caused failure set —
+			// those tasks lanes pace on the SHORT post-failure floor
+			// instead of their full effective cooldown (fail closed to the
+			// full cooldown when the signature lookup errors).
+			l.multiPoolPacker.SetHostFailureLanes(loadHostFailureLanes(l.db))
 			result := l.multiPoolPacker.Pack(projs, nss, l.calculator, lastComp, running, now)
 			packed = result.Projects
 			budgetHolds = result.BudgetHolds

@@ -380,8 +380,19 @@ func (m *MultiPoolPacker) Pack(
 					// samples the lane once per cooldown instead of once
 					// per eval. Every other status keeps the original
 					// waiver semantics (SCHED-GAP-124 unchanged).
+					// SCHED-GAP-17036: the failure's CAUSE discriminates
+					// the pacing — a HOST-caused failure (gateway 503 /
+					// tool-timeout signature) paces on the SHORT floor
+					// instead; a work-signature failure keeps the full
+					// cooldown. Absent from the set (lookup failed) fails
+					// closed to the full cooldown.
 					if lastTickStatusFailed(pu.Project.LastTickStatus) {
-						if now.Sub(lt) < cooldownDur {
+						if m.hostFailureLanes[pu.Project.Name] {
+							if hostFailurePacingDeferred(lt, now) {
+								noteFailureCausePacing(pu.Project.Name, hostFailurePacingFloor())
+								continue // host-caused: short floor not elapsed
+							}
+						} else if now.Sub(lt) < cooldownDur {
 							continue // post-failure cooldown not elapsed
 						}
 					}
