@@ -1,0 +1,50 @@
+{
+  "tick_id": "coding-hermes-scheduler-foreman-2026-11-29-00-22-29",
+  "block": "INT-CI-4200",
+  "wave_budget": 12,
+  "slots": 6,
+  "rows": [
+    {
+      "id": "SCHED-GAP-17021",
+      "worktree": "/home/kara/worktrees/coding-hermes-scheduler-SCHED-GAP-17021",
+      "branch": "wt/SCHED-GAP-17021",
+      "base": "eda23ea7cf8b2ac825de4127cc3b093c05d6059f",
+      "scope": "ARM1 only: push-time guard enforcement"
+    },
+    {
+      "id": "SCHED-GAP-17022",
+      "worktree": "/home/kara/worktrees/coding-hermes-scheduler-SCHED-GAP-17022",
+      "branch": "wt/SCHED-GAP-17022",
+      "base": "eda23ea7cf8b2ac825de4127cc3b093c05d6059f"
+    },
+    {
+      "id": "SCHED-GAP-17039",
+      "worktree": "/home/kara/worktrees/coding-hermes-scheduler-SCHED-GAP-17039",
+      "branch": "wt/SCHED-GAP-17039",
+      "base": "eda23ea7cf8b2ac825de4127cc3b093c05d6059f"
+    },
+    {
+      "id": "SCHED-GAP-17041",
+      "worktree": "/home/kara/worktrees/coding-hermes-scheduler-SCHED-GAP-17041",
+      "branch": "wt/SCHED-GAP-17041",
+      "base": "eda23ea7cf8b2ac825de4127cc3b093c05d6059f"
+    },
+    {
+      "id": "SCHED-GAP-17042",
+      "worktree": "/home/kara/worktrees/coding-hermes-scheduler-SCHED-GAP-17042",
+      "branch": "wt/SCHED-GAP-17042",
+      "base": "eda23ea7cf8b2ac825de4127cc3b093c05d6059f"
+    }
+  ],
+  "selection": "COS CHANGES: omit SCHED-GAP-17036 same seam as 17022; scope 17021 to scheduler-owned ARM1. Five rows have no depends_on and distinct seams after same-seam review.",
+  "cos_ruling": "CHANGES: five-row wave; load gate was below 12 at dispatch (8.37/16). Requested opencode-go-2 probe returned weekly 429; permitted fallback probe zai-glm-default served glm-5.3-flash via custom without fallback.",
+  "worker": {
+    "model": "glm-5.3-flash",
+    "provider": "zai-glm-default",
+    "requested_provider": "opencode-go-2",
+    "fallback_reason": "OpenCode Go weekly usage limit"
+  },
+  "finished_at": "2026-11-29T01:18:00Z",
+  "outcome": "failed-dispatch",
+  "failure_reason": "No matched worker session/API evidence or usable diff after bounded liveness window; all five exact worker roots terminated; branches/worktrees preserved."
+}
