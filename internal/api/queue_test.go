@@ -5,10 +5,12 @@ import (
 	"encoding/json"
 	"math"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
 	"github.com/coding-hermes/scheduler/internal/api"
+	"github.com/coding-hermes/scheduler/internal/clock"
 	"github.com/coding-hermes/scheduler/internal/database"
 	"github.com/coding-hermes/scheduler/internal/scheduler"
 )
@@ -48,6 +50,27 @@ func mustSeedQueueProject(t *testing.T, a *apiTestServer, name string, priority 
 	}
 }
 
+// rehomeOnFixedClock swaps the harness stack onto a fresh Server whose clock
+// is pinned at `at`, reusing the same db (seeded rows stay visible) and the
+// same operator credential, so a.do keeps working unchanged. The clock seam
+// (SCHED-GAP-169) is an atomic.Value that must hold ONE concrete clock type
+// for its lifetime, and the shared harness builds its Server sharing the
+// loop's wall clock before any test can install a clock — so a direct
+// a.server.SetClock(clock.NewFixed(...)) panics on the type check. Building
+// the fresh server with a nil loop leaves that server's seam EMPTY and makes
+// the fixed clock its first (and only) store — the same shape the
+// schedgap158 outcome-honesty stack uses (NewServer(db, nil) + SetClock).
+func rehomeOnFixedClock(t *testing.T, a *apiTestServer, at time.Time) {
+	t.Helper()
+	srv := api.NewServer(a.db, nil)
+	srv.SetClock(clock.NewFixed(at))
+	srv.SetAuthConfig(api.ResolveAuthConfig(testOperatorToken, "", ""))
+	a.ts.Close()
+	a.server = srv
+	a.ts = httptest.NewServer(srv.Handler())
+	t.Cleanup(a.ts.Close)
+}
+
 func rowByName(rows []queueRow, name string) queueRow {
 	for _, r := range rows {
 		if r.Project == name {
@@ -63,13 +86,25 @@ func rowByName(rows []queueRow, name string) queueRow {
 // of the previous all-zero urgency field / priority ordering.
 func TestAPI_Queue_UrgencyEngineFormula(t *testing.T) {
 	a := newAPITestServer(t)
+
+	now := time.Now()
+	// Single snapshot (INT-CI-4198): the handler reads this same instant
+	// through the Server's clock seam (SetClock → listQueue's clock().Now()),
+	// so the served scores and the expectation below are computed from ONE
+	// timestamp. The previous design let the handler's request-time now()
+	// drift from the test's expect-time now() — for the fresh row that
+	// window was only ~6 ms (bound 2.02e-3 at urgency ≈ 20 with slope 1/3
+	// per second), which a loaded CI runner exceeded (2.99e-3 drift at tip
+	// 891f7a66). The re-home swaps in a fresh Server (the clock seam holds
+	// one concrete type for life, and the harness's server was built on the
+	// loop's wall clock), so SetResolvedConfig below must land on the NEW
+	// server — it builds the urgency calculator the endpoint serves with.
+	rehomeOnFixedClock(t, a, now)
 	a.server.SetResolvedConfig(api.ResolvedConfig{
 		MinInterval: "30s",
 		MaxInterval: "24h",
 		NumLevels:   10,
 	})
-
-	now := time.Now()
 	// hot: priority 10, last completed 3h ago → far past its 30s interval.
 	hotLast := now.Add(-3 * time.Hour)
 	// fresh: priority 10, last completed 30s ago → just past its 30s interval.
@@ -121,16 +156,19 @@ func TestAPI_Queue_UrgencyEngineFormula(t *testing.T) {
 	}
 
 	// (c) Scores match what the engine's ComputeUrgency produces for the
-	// same inputs (same interval range). Timestamps are truncated to
-	// seconds because the DB stores RFC3339 second precision (the handler
-	// parses the stored value, not the original sub-second one). Sub-second
-	// clock drift between the handler's time.Now() and this test's makes
-	// exact equality wrong, so compare with a tight relative bound.
+	// same inputs (same interval range). Both sides are evaluated at the
+	// SAME captured instant — the handler reads it through the fixed clock
+	// installed above, the expectation uses `now` directly. Timestamps are
+	// truncated to seconds because the DB stores RFC3339 second precision
+	// (the handler parses the stored value, not the original sub-second
+	// one). The 1e-4 relative bound is a float-rounding margin, not a
+	// load-tolerance window: two independent wall-clock snapshots no longer
+	// feed this comparison.
 	calc := scheduler.NewUrgencyCalculator(30*time.Second, 24*time.Hour, 10)
 	createdSec := created.Truncate(time.Second)
 	expect := func(p int, last time.Time) float64 {
 		lt := last.Truncate(time.Second)
-		return calc.ComputeUrgency(float64(p), 1.0, time.Now(), &lt, createdSec)
+		return calc.ComputeUrgency(float64(p), 1.0, now, &lt, createdSec)
 	}
 	want := map[string]float64{
 		"hot":   expect(10, hotLast),
