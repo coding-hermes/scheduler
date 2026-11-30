@@ -1,0 +1,556 @@
+{
+  "task_id": "SCHED-TAG-001",
+  "task_title": "born-tagged lane wake-ups: inject MEMORY_FABRIC_TAGS + write fabric binding row at every scheduler lane spawn",
+  "task_criteria": [
+    "Spawn() writes a fabric binding row BEFORE the lane-kind branch for every scheduler-spawned lane (gateway prompt, command, cron); POST /api/fabric/v1/binding with X-Fabric-Version: 1 first, on 404 ROUTE_NOT_FOUND falls back once to PUT /api/ns/fabric/tables/fabric_binding/<tickID>",
+    "Binding row shape: session_id=tickID, profile=coding, platform=scheduler, chat_id=api_server, thread_id=tickID, project=<project>, mode=lane, grade=declared, last_receipt_turn=0, last_activity_at=RFC3339 now, task_id=null \u2014 the only shape the reader serves back as grade=declared integrity=ok (live-proven)",
+    "MEMORY_FABRIC_TAGS='project=<project>,mode=lane,grade=declared' is appended to cmd.Env for command lanes ONLY when the binding write returned 2xx",
+    "Fail-closed arms: missing DUCKBRAIN_FABRIC_BINDING_TOKEN, tickID violating SESSION_ID_PATTERN, 401, 403, non-route 404, 5xx, transport error, 5s timeout \u2014 each logs one FABRIC-BINDING line, injects no tags, never fails or blocks the tick",
+    "No scheduler behavior change beyond tag injection + binding write: SCHEDULER_OFF, admission gates, cooldown, packing untouched; ad-hoc sessions (no scheduler spawn) stay untagged",
+    "Tests: httptest arms for POST shape/headers/fallback/fail-closed/timeout/exact-key-set, command-lane env gating, go:build live probe asserting live write + readback grade=declared integrity=ok; full suite green"
+  ],
+  "passed": true,
+  "worktree": "/home/kara/worktrees/coding-hermes-scheduler-SCHED-TAG-001",
+  "branch": "wt/SCHED-TAG-001",
+  "commit": "0faaccc2a8bc31667cf4866a5b051f9974a99089",
+  "pass_class": "judged",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "33bab0086b41c68baedc7c5167a36f18faae0a23bf339150629a05b55ce2a752",
+  "working_tree_dirty_path_count": 1,
+  "items": [
+    {
+      "criterion": "Spawn() writes a fabric binding row BEFORE the lane-kind branch for every scheduler-spawned lane (gateway prompt, command, cron); POST /api/fabric/v1/binding with X-Fabric-Version: 1 first, on 404 ROUTE_NOT_FOUND falls back once to PUT /api/ns/fabric/tables/fabric_binding/<tickID>",
+      "status": "PASS",
+      "detail": "spawn.go:1648 calls WriteLaneBinding(context.Background(), project.Name, tickID) after the delivered-refusal/admission checks (spawn.go:1622-1645) and before the `if project.Command != \"\"` branch at spawn.go:1675 that splits command vs gateway-prompt lanes \u2014 one call site, hit by every scheduler-spawned lane (SlotPool.Spawn\u2192Spawner.Spawn at slot_pool.go:832 is the only production path; simSpawn.go SimSpawner is dry-run only). memoryfabric.go:96-101 POSTs /api/fabric/v1/binding with fabricVersion=true \u2192 X-Fabric-Version: 1 set at memoryfabric.go:151; on 404 it unmarshals the body and falls back exactly once (memoryfabric.go:110-124) to PUT /api/ns/fabric/tables/fabric_binding/<PathEscape(tickID)> only when code==ROUTE_NOT_FOUND. Verified live: POST to live DuckBrain returned 404 ROUTE_NOT_FOUND \u2192 fallback PUT 201 success (FABRIC-BINDING decision=success transport=put status=201 in TestWriteLaneBindingLive run)."
+    },
+    {
+      "criterion": "Binding row shape: session_id=tickID, profile=coding, platform=scheduler, chat_id=api_server, thread_id=tickID, project=<project>, mode=lane, grade=declared, last_receipt_turn=0, last_activity_at=RFC3339 now, task_id=null \u2014 the only shape the reader serves back as grade=declared integrity=ok (live-proven)",
+      "status": "PASS",
+      "detail": "memoryfabric.go:74-86 marshals exactly those fields (SessionID=tickID, Profile=coding, Platform=scheduler, ChatID=api_server, ThreadID=tickID, TaskID=nil, Mode=lane, Grade=declared, LastReceiptTurn=\"0\", LastActivityAt=clock.Real().Now().UTC().Format(time.RFC3339)). memoryfabric_test.go assertMemoryFabricBindingBody DeepEqual-compares the decoded body against the exact 11-key map (task_id nil, last_receipt_turn \"0\", canonical-UTC RFC3339 check). Live-proven: SCHEDTAG_ALLOW_LIVE_FABRIC=1 go test ./internal/scheduler/ -tags=live -run TestWriteLaneBindingLive \u2192 exit 0, --- PASS, readback row.Grade==\"declared\" && row.Integrity==\"ok\" asserted at memoryfabric_live_test.go:69-73 against the live server on http://127.0.0.1:3000 (health checked: {\"status\":\"healthy\",...})."
+    },
+    {
+      "criterion": "MEMORY_FABRIC_TAGS='project=<project>,mode=lane,grade=declared' is appended to cmd.Env for command lanes ONLY when the binding write returned 2xx",
+      "status": "PASS",
+      "detail": "spawn.go:1696-1699: `if memoryFabricBound { cmd.Env = append(cmd.Env, \"MEMORY_FABRIC_TAGS=\"+MemoryFabricTags(project.Name)) }` sits inside the `project.Command != \"\"` custom-command branch only; memoryFabricBound is WriteLaneBinding's bool which is true only on POST 2xx (memoryfabric.go:103-105) or fallback PUT 2xx (memoryfabric.go:133-136). MemoryFabricTags (memoryfabric.go:47-49) returns the literal \"project=\"+project+\",mode=lane,grade=declared\". TestSpawnCommandLaneMemoryFabricEnv drives real Spawner.Spawn with Command=\"env\" both arms: binding-200 \u2192 exact value present in child output; missing token \u2192 tag absent, tick still completed \u2014 both subtests --- PASS in the -v run."
+    },
+    {
+      "criterion": "Fail-closed arms: missing DUCKBRAIN_FABRIC_BINDING_TOKEN, tickID violating SESSION_ID_PATTERN, 401, 403, non-route 404, 5xx, transport error, 5s timeout \u2014 each logs one FABRIC-BINDING line, injects no tags, never fails or blocks the tick",
+      "status": "PASS",
+      "detail": "All arms verified in go test -run 'TestMemoryFabric|TestWriteLaneBinding|TestSpawnCommandLaneMemoryFabricEnv' -count=1 -v (exit 0): missing_token (memoryfabric.go:64-66), invalid_session_id via ^[A-Za-z0-9][A-Za-z0-9._:@#+=,-]{0,199}$ (memoryfabric.go:57,68-70; test tick \"bad/tick\"), 401/403/500 \u2192 one POST, no fallback (TestWriteLaneBindingHTTPFailuresFailClosed), non-route 404 ROW_NOT_FOUND \u2192 post_404_other skip (TestWriteLaneBindingOther404DoesNotFallBack, request count 1), transport error + 5s timeout \u2192 post_transport skip with elapsed exactly 5.00s (TestWriteLaneBindingSlowServerTimesOut, bounded by context.WithTimeout+client.Timeout at memoryfabric.go:91-96). Each path logs exactly one FABRIC-BINDING decision=skip line (seen in -v output) and returns false; TestSpawnCommandLaneMemoryFabricEnv/missing_token_leaves_tags_absent shows the tick completes (TickCompleted) with no tags \u2014 nothing blocks or fails the spawn."
+    },
+    {
+      "criterion": "No scheduler behavior change beyond tag injection + binding write: SCHEDULER_OFF, admission gates, cooldown, packing untouched; ad-hoc sessions (no scheduler spawn) stay untagged",
+      "status": "PASS",
+      "detail": "git diff 0faaccc2^ 0faaccc2 --stat: 617 insertions, 0 deletions; spawn.go +8 lines are exactly the one WriteLaneBinding call (5 lines incl. comment) and the 3-line gated env append; zero deleted lines (`git diff | grep ^-` outside headers \u2192 empty). Admission (canSpawn/validateFixedForemanRoute/delivered-refusal), cooldown, packing and packer files untouched by the commit. TestMain change is test-only hermeticity. Ad-hoc/no-scheduler sessions: WriteLaneBinding has exactly one non-test call site (grep over all non-test .go files \u2192 spawn.go:1648 only); the gateway/API packages never import it, so sessions not born from Spawner.Spawn never get a binding row or tags. No Go code reads a SCHEDULER_OFF variable (grep empty) \u2014 that kill switch lives at the process/supervisor level (systemd unit), untouched."
+    },
+    {
+      "criterion": "Tests: httptest arms for POST shape/headers/fallback/fail-closed/timeout/exact-key-set, command-lane env gating, go:build live probe asserting live write + readback grade=declared integrity=ok; full suite green",
+      "status": "PASS",
+      "detail": "memoryfabric_test.go covers every named arm: TestWriteLaneBindingPost (method/path/X-Fabric-Version/x-api-key/Content-Type/body), TestWriteLaneBindingRouteMissingFallsBackToRowUpsert (exact POST\u2192PUT request sequence), TestWriteLaneBindingSkipsWithoutHTTP, TestWriteLaneBindingHTTPFailuresFailClosed (401/403/500), TestWriteLaneBindingOther404DoesNotFallBack, TestWriteLaneBindingSlowServerTimesOut, assertMemoryFabricBindingBody (exact key set), TestSpawnCommandLaneMemoryFabricEnv (env gating) \u2014 all --- PASS with exit 0 in my run. memoryfabric_live_test.go is //go:build live and asserts live write + readback grade=declared/integrity=ok; I executed it live: exit 0, --- PASS. Full battery fresh: go build ./... exit 0; go vet ./... exit 0; go test ./... -count=1 \u2192 every package \"ok\" (internal/scheduler 257.759s, internal/database 239.749s, internal/api 93.723s), no FAIL lines, FULL_EXIT=0."
+    },
+    {
+      "criterion": "Derived: the binding write completes before the spawned session starts (fire-then-session ordering) so the lane is born after its identity row exists",
+      "status": "PASS",
+      "detail": "spawn.go:1648 runs synchronously before both branch bodies build/exec the process or start the gateway session (command branch env build at spawn.go:1685-1699; gateway session start later in the else branch), and the write is bounded \u22645s by context.WithTimeout (memoryfabric.go:91). Live probe proved reader-visibility immediately after write: the GET readback in the same test binary returned the row with grade=declared integrity=ok (TestWriteLaneBindingLive PASS output).",
+      "derived": true
+    },
+    {
+      "criterion": "Derived: test runs are hermetic \u2014 the suite cannot leak live fabric binding rows from spawn-exercising tests",
+      "status": "PASS",
+      "detail": "TestMain (schedgap1726_test.go:28-44) stashes DUCKBRAIN_FABRIC_BINDING_TOKEN into liveFabricToken and unsets it for the whole package unless SCHEDTAG_ALLOW_LIVE_FABRIC=1, and WriteLaneBinding double-guards with testing.Testing() (memoryfabric.go:58-62). Verified by the full package run: go test ./internal/scheduler/ -count=1 \u2192 ok 179.958s with zero live writes (spawn-exercising tests emitted only decision=skip lines in the -v run), and the live-tagged battery runs only under explicit opt-in (default run: --- SKIP with reason).",
+      "derived": true
+    },
+    {
+      "criterion": "Derived: the binding write is idempotent per tick and does not duplicate rows on retry/re-run",
+      "status": "PASS",
+      "detail": "The row is keyed session_id=tickID (memoryfabric.go:75; PK=session_id per the DuckBrain protocol doc /home/kara/duckbrain/docs/design/memory-fabric-protocol-mvp.md:85-90), tick IDs are unique <project>-<timestamp> strings, and both transports are upsert-shaped (POST fabric verb, PUT row upsert) \u2014 a retried write converges to the same row. The live probe exercises exactly this: time-keyed probeID, self-cleans via DELETE after asserting (memoryfabric_live_test.go:33-41), passed live.",
+      "derived": true
+    },
+    {
+      "criterion": "Derived: refused/admission-failed spawns write no binding row (side effect ordered after delivered-refusal, route validation and concurrency gate)",
+      "status": "PASS",
+      "detail": "spawn.go:1622-1645 performs the SCHED-GAP-17038 delivered-respawn refusal, validateFixedForemanRoute and canSpawn BEFORE spawn.go:1648 invokes WriteLaneBinding \u2014 so ticks refused at any of those gates never produce a binding row, and the fabric write cannot inherit or extend any admission error path (its failure is converted to bool, never returned as a Spawn error). Comment at spawn.go:1645-1647 documents the independent bound vs the tick deadline.",
+      "derived": true
+    }
+  ],
+  "merge_recommendation": "no_concerns_found",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/worktrees/coding-hermes-scheduler-SCHED-",
+      "steps": [
+        {
+          "id": "guard",
+          "type": "script",
+          "passed": true,
+          "output": "WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/worktrees/coding-hermes-scheduler-SCHED-TAG-001: the guard would be cut off mid-run and report a fail-open PASS. Raising this run's budget to 1920s \u2014 set guards.hook_timeout above guards.test_timeout to fix it at the source.\nTier 1: DEGRADED PASS (skips: go_build=No Go files staged, go_lint=No Go files staged, go_tests=No Go files staged)  (test mode: full, scope: staged (index))\n  \u2713 secrets \u2014 clean (gitleaks + builtin cross-check); scanners: nice=nice -n 10\n  ~ go_build \u2014 skipped (No Go files staged)\n  ~ go_lint \u2014 skipped (No Go files staged)\n  ~ go_tests \u2014 skipped (No Go files staged)\n  guard log: /home/kara/worktrees/coding-hermes-scheduler-SCHED-TAG-001/.gitreins/logs/guard-20261130T155552.124591Z.log\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 Spawn() writes a fabric binding row BEFORE the lane-kind branch for every scheduler-spawned lane (gateway prompt, command, cron); POST /api/fabric/v1/binding with X-Fabric-Version: 1 first, on 404 ROUTE_NOT_FOUND falls back once to PUT /api/ns/fabric/tables/fabric_binding/<tickID>: spawn.go:1648 calls WriteLaneBinding(context.Background(), project.Name, tickID) after the delivered-refusal/admission checks (spawn.go:1622-1645) and before the `if project.Command != \"\"` branch at spawn.go:1675 that splits command vs gateway-prompt lanes \u2014 one call site, hit by every scheduler-spawned lane (SlotPool.Spawn\u2192Spawner.Spawn at slot_pool.go:832 is the only production path; simSpawn.go SimSpawner is dry-run only). memoryfabric.go:96-101 POSTs /api/fabric/v1/binding with fabricVersion=true \u2192 X-Fabric-Version: 1 set at memoryfabric.go:151; on 404 it unmarshals the body and falls back exactly once (memoryfabric.go:110-124) to PUT /api/ns/fabric/tables/fabric_binding/<PathEscape(tickID)> only when code==ROUTE_NOT_FOUND. Verified live: POST to live DuckBrain returned 404 ROUTE_NOT_FOUND \u2192 fallback PUT 201 success (FABRIC-BINDING decision=success transport=put status=201 in TestWriteLaneBindingLive run).\n  \u2713 Binding row shape: session_id=tickID, profile=coding, platform=scheduler, chat_id=api_server, thread_id=tickID, project=<project>, mode=lane, grade=declared, last_receipt_turn=0, last_activity_at=RFC3339 now, task_id=null \u2014 the only shape the reader serves back as grade=declared integrity=ok (live-proven): memoryfabric.go:74-86 marshals exactly those fields (SessionID=tickID, Profile=coding, Platform=scheduler, ChatID=api_server, ThreadID=tickID, TaskID=nil, Mode=lane, Grade=declared, LastReceiptTurn=\"0\", LastActivityAt=clock.Real().Now().UTC().Format(time.RFC3339)). memoryfabric_test.go assertMemoryFabricBindingBody DeepEqual-compares the decoded body against the exact 11-key map (task_id nil, last_receipt_turn \"0\", canonical-UTC RFC3339 check). Live-proven: SCHEDTAG_ALLOW_LIVE_FABRIC=1 go test ./internal/scheduler/ -tags=live -run TestWriteLaneBindingLive \u2192 exit 0, --- PASS, readback row.Grade==\"declared\" && row.Integrity==\"ok\" asserted at memoryfabric_live_test.go:69-73 against the live server on http://127.0.0.1:3000 (health checked: {\"status\":\"healthy\",...}).\n  \u2713 MEMORY_FABRIC_TAGS='project=<project>,mode=lane,grade=declared' is appended to cmd.Env for command lanes ONLY when the binding write returned 2xx: spawn.go:1696-1699: `if memoryFabricBound { cmd.Env = append(cmd.Env, \"MEMORY_FABRIC_TAGS=\"+MemoryFabricTags(project.Name)) }` sits inside the `project.Command != \"\"` custom-command branch only; memoryFabricBound is WriteLaneBinding's bool which is true only on POST 2xx (memoryfabric.go:103-105) or fallback PUT 2xx (memoryfabric.go:133-136). MemoryFabricTags (memoryfabric.go:47-49) returns the literal \"project=\"+project+\",mode=lane,grade=declared\". TestSpawnCommandLaneMemoryFabricEnv drives real Spawner.Spawn with Command=\"env\" both arms: binding-200 \u2192 exact value present in child output; missing token \u2192 tag absent, tick still completed \u2014 both subtests --- PASS in the -v run.\n  \u2713 Fail-closed arms: missing DUCKBRAIN_FABRIC_BINDING_TOKEN, tickID violating SESSION_ID_PATTERN, 401, 403, non-route 404, 5xx, transport error, 5s timeout \u2014 each logs one FABRIC-BINDING line, injects no tags, never fails or blocks the tick: All arms verified in go test -run 'TestMemoryFabric|TestWriteLaneBinding|TestSpawnCommandLaneMemoryFabricEnv' -count=1 -v (exit 0): missing_token (memoryfabric.go:64-66), invalid_session_id via ^[A-Za-z0-9][A-Za-z0-9._:@#+=,-]{0,199}$ (memoryfabric.go:57,68-70; test tick \"bad/tick\"), 401/403/500 \u2192 one POST, no fallback (TestWriteLaneBindingHTTPFailuresFailClosed), non-route 404 ROW_NOT_FOUND \u2192 post_404_other skip (TestWriteLaneBindingOther404DoesNotFallBack, request count 1), transport error + 5s timeout \u2192 post_transport skip with elapsed exactly 5.00s (TestWriteLaneBindingSlowServerTimesOut, bounded by context.WithTimeout+client.Timeout at memoryfabric.go:91-96). Each path logs exactly one FABRIC-BINDING decision=skip line (seen in -v output) and returns false; TestSpawnCommandLaneMemoryFabricEnv/missing_token_leaves_tags_absent shows the tick completes (TickCompleted) with no tags \u2014 nothing blocks or fails the spawn.\n  \u2713 No scheduler behavior change beyond tag injection + binding write: SCHEDULER_OFF, admission gates, cooldown, packing untouched; ad-hoc sessions (no scheduler spawn) stay untagged: git diff 0faaccc2^ 0faaccc2 --stat: 617 insertions, 0 deletions; spawn.go +8 lines are exactly the one WriteLaneBinding call (5 lines incl. comment) and the 3-line gated env append; zero deleted lines (`git diff | grep ^-` outside headers \u2192 empty). Admission (canSpawn/validateFixedForemanRoute/delivered-refusal), cooldown, packing and packer files untouched by the commit. TestMain change is test-only hermeticity. Ad-hoc/no-scheduler sessions: WriteLaneBinding has exactly one non-test call site (grep over all non-test .go files \u2192 spawn.go:1648 only); the gateway/API packages never import it, so sessions not born from Spawner.Spawn never get a binding row or tags. No Go code reads a SCHEDULER_OFF variable (grep empty) \u2014 that kill switch lives at the process/supervisor level (systemd unit), untouched.\n  \u2713 Tests: httptest arms for POST shape/headers/fallback/fail-closed/timeout/exact-key-set, command-lane env gating, go:build live probe asserting live write + readback grade=declared integrity=ok; full suite green: memoryfabric_test.go covers every named arm: TestWriteLaneBindingPost (method/path/X-Fabric-Version/x-api-key/Content-Type/body), TestWriteLaneBindingRouteMissingFallsBackToRowUpsert (exact POST\u2192PUT request sequence), TestWriteLaneBindingSkipsWithoutHTTP, TestWriteLaneBindingHTTPFailuresFailClosed (401/403/500), TestWriteLaneBindingOther404DoesNotFallBack, TestWriteLaneBindingSlowServerTimesOut, assertMemoryFabricBindingBody (exact key set), TestSpawnCommandLaneMemoryFabricEnv (env gating) \u2014 all --- PASS with exit 0 in my run. memoryfabric_live_test.go is //go:build live and asserts live write + readback grade=declared/integrity=ok; I executed it live: exit 0, --- PASS. Full battery fresh: go build ./... exit 0; go vet ./... exit 0; go test ./... -count=1 \u2192 every package \"ok\" (internal/scheduler 257.759s, internal/database 239.749s, internal/api 93.723s), no FAIL lines, FULL_EXIT=0.\n  \u2713 Derived: the binding write completes before the spawned session starts (fire-then-session ordering) so the lane is born after its identity row exists: spawn.go:1648 runs synchronously before both branch bodies build/exec the process or start the gateway session (command branch env build at spawn.go:1685-1699; gateway session start later in the else branch), and the write is bounded \u22645s by context.WithTimeout (memoryfabric.go:91). Live probe proved reader-visibility immediately after write: the GET readback in the same test binary returned the row with grade=declared integrity=ok (TestWriteLaneBindingLive PASS output).\n  \u2713 Derived: test runs are hermetic \u2014 the suite cannot leak live fabric binding rows from spawn-exercising tests: TestMain (schedgap1726_test.go:28-44) stashes DUCKBRAIN_FABRIC_BINDING_TOKEN into liveFabricToken and unsets it for the whole package unless SCHEDTAG_ALLOW_LIVE_FABRIC=1, and WriteLaneBinding double-guards with testing.Testing() (memoryfabric.go:58-62). Verified by the full package run: go test ./internal/scheduler/ -count=1 \u2192 ok 179.958s with zero live writes (spawn-exercising tests emitted only decision=skip lines in the -v run), and the live-tagged battery runs only under explicit opt-in (default run: --- SKIP with reason).\n  \u2713 Derived: the binding write is idempotent per tick and does not duplicate rows on retry/re-run: The row is keyed session_id=tickID (memoryfabric.go:75; PK=session_id per the DuckBrain protocol doc /home/kara/duckbrain/docs/design/memory-fabric-protocol-mvp.md:85-90), tick IDs are unique <project>-<timestamp> strings, and both transports are upsert-shaped (POST fabric verb, PUT row upsert) \u2014 a retried write converges to the same row. The live probe exercises exactly this: time-keyed probeID, self-cleans via DELETE after asserting (memoryfabric_live_test.go:33-41), passed live.\n  \u2713 Derived: refused/admission-failed spawns write no binding row (side effect ordered after delivered-refusal, route validation and concurrency gate): spawn.go:1622-1645 performs the SCHED-GAP-17038 delivered-respawn refusal, validateFixedForemanRoute and canSpawn BEFORE spawn.go:1648 invokes WriteLaneBinding \u2014 so ticks refused at any of those gates never produce a binding row, and the fabric write cannot inherit or extend any admission error path (its failure is converted to bool, never returned as a Spawn error). Comment at spawn.go:1645-1647 documents the independent bound vs the tick deadline.\nAll six criteria verified against the tree and live system \u2014 Spawn() writes the ROUTE_NOT_FOUND-fallback binding row before the lane-kind branch, exact row shape live-proven as grade=declared/integrity=ok, tags gate on 2xx for command lanes only, every fail-closed arm logs one FABRIC-BINDING line without blocking the tick, the commit is purely additive (0 deletions), and the full go test ./... battery plus the live probe ran green in this session. [uncovered failure paths: failure mode 1 (Session-id pattern gate: a tick ID longer than 200 chars (or with an unexpected leading char) is skipped as invalid_session_id and the lane silently wakes untagged): detected_by is empty \u2014 uncovered failure path]",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n  \u2713 Spawn() writes a fabric binding row BEFORE the lane-kind branch for every scheduler-spawned lane (gateway prompt, command, cron); POST /api/fabric/v1/binding with X-Fabric-Version: 1 first, on 404 ROUTE_NOT_FOUND falls back once to PUT /api/ns/fabric/tables/fabric_binding/<tickID>: spawn.go:1648 calls WriteLaneBinding(context.Background(), project.Name, tickID) after the delivered-refusal/admission checks (spawn.go:1622-1645) and before the `if project.Command != \"\"` branch at spawn.go:1675 that splits command vs gateway-prompt lanes \u2014 one call site, hit by every scheduler-spawned lane (SlotPool.Spawn\u2192Spawner.Spawn at slot_pool.go:832 is the only production path; simSpawn.go SimSpawner is dry-run only). memoryfabric.go:96-101 POSTs /api/fabric/v1/binding with fabricVersion=true \u2192 X-Fabric-Version: 1 set at memoryfabric.go:151; on 404 it unmarshals the body and falls back exactly once (memoryfabric.go:110-124) to PUT /api/ns/fabric/tables/fabric_binding/<PathEscape(tickID)> only when code==ROUTE_NOT_FOUND. Verified live: POST to live DuckBrain returned 404 ROUTE_NOT_FOUND \u2192 fallback PUT 201 success (FABRIC-BINDING decision=success transport=put status=201 in TestWriteLaneBindingLive run).\n  \u2713 Binding row shape: session_id=tickID, profile=coding, platform=scheduler, chat_id=api_server, thread_id=tickID, project=<project>, mode=lane, grade=declared, last_receipt_turn=0, last_activity_at=RFC3339 now, task_id=null \u2014 the only shape the reader serves back as grade=declared integrity=ok (live-proven): memoryfabric.go:74-86 marshals exactly those fields (SessionID=tickID, Profile=coding, Platform=scheduler, ChatID=api_server, ThreadID=tickID, TaskID=nil, Mode=lane, Grade=declared, LastReceiptTurn=\"0\", LastActivityAt=clock.Real().Now().UTC().Format(time.RFC3339)). memoryfabric_test.go assertMemoryFabricBindingBody DeepEqual-compares the decoded body against the exact 11-key map (task_id nil, last_receipt_turn \"0\", canonical-UTC RFC3339 check). Live-proven: SCHEDTAG_ALLOW_LIVE_FABRIC=1 go test ./internal/scheduler/ -tags=live -run TestWriteLaneBindingLive \u2192 exit 0, --- PASS, readback row.Grade==\"declared\" && row.Integrity==\"ok\" asserted at memoryfabric_live_test.go:69-73 against the live server on http://127.0.0.1:3000 (health checked: {\"status\":\"healthy\",...}).\n\n\u2026 [5981 chars omitted \u2014 7 line(s)] \u2026\n  \u2713 Derived: refused/admission-failed spawns write no binding row (side effect ordered after delivered-refusal, route validation and concurrency gate): spawn.go:1622-1645 performs the SCHED-GAP-17038 delivered-respawn refusal, validateFixedForemanRoute and canSpawn BEFORE spawn.go:1648 invokes WriteLaneBinding \u2014 so ticks refused at any of those gates never produce a binding row, and the fabric write cannot inherit or extend any admission error path (its failure is converted to bool, never returned as a Spawn error). Comment at spawn.go:1645-1647 documents the independent bound vs the tick deadline.\nAll six criteria verified against the tree and live system \u2014 Spawn() writes the ROUTE_NOT_FOUND-fallback binding row before the lane-kind branch, exact row shape live-proven as grade=declared/integrity=ok, tags gate on 2xx for command lanes only, every fail-closed arm logs one FABRIC-BINDING line without blocking the tick, the commit is purely additive (0 deletions), and the full go test ./... battery plus the live probe ran green in this session. [uncovered failure paths: failure mode 1 (Session-id pattern gate: a tick ID longer than 200 chars (or with an unexpected leading char) is skipped as invalid_session_id and the lane silently wakes untagged): detected_by is empty \u2014 uncovered failure path]",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "Spawn() writes a fabric binding row BEFORE the lane-kind branch for every scheduler-spawned lane (gateway prompt, command, cron); POST /api/fabric/v1/binding with X-Fabric-Version: 1 first, on 404 ROUTE_NOT_FOUND falls back once to PUT /api/ns/fabric/tables/fabric_binding/<tickID>",
+                "status": "PASS",
+                "detail": "spawn.go:1648 calls WriteLaneBinding(context.Background(), project.Name, tickID) after the delivered-refusal/admission checks (spawn.go:1622-1645) and before the `if project.Command != \"\"` branch at spawn.go:1675 that splits command vs gateway-prompt lanes \u2014 one call site, hit by every scheduler-spawned lane (SlotPool.Spawn\u2192Spawner.Spawn at slot_pool.go:832 is the only production path; simSpawn.go SimSpawner is dry-run only). memoryfabric.go:96-101 POSTs /api/fabric/v1/binding with fabricVersion=true \u2192 X-Fabric-Version: 1 set at memoryfabric.go:151; on 404 it unmarshals the body and falls back exactly once (memoryfabric.go:110-124) to PUT /api/ns/fabric/tables/fabric_binding/<PathEscape(tickID)> only when code==ROUTE_NOT_FOUND. Verified live: POST to live DuckBrain returned 404 ROUTE_NOT_FOUND \u2192 fallback PUT 201 success (FABRIC-BINDING decision=success transport=put status=201 in TestWriteLaneBindingLive run)."
+              },
+              {
+                "criterion": "Binding row shape: session_id=tickID, profile=coding, platform=scheduler, chat_id=api_server, thread_id=tickID, project=<project>, mode=lane, grade=declared, last_receipt_turn=0, last_activity_at=RFC3339 now, task_id=null \u2014 the only shape the reader serves back as grade=declared integrity=ok (live-proven)",
+                "status": "PASS",
+                "detail": "memoryfabric.go:74-86 marshals exactly those fields (SessionID=tickID, Profile=coding, Platform=scheduler, ChatID=api_server, ThreadID=tickID, TaskID=nil, Mode=lane, Grade=declared, LastReceiptTurn=\"0\", LastActivityAt=clock.Real().Now().UTC().Format(time.RFC3339)). memoryfabric_test.go assertMemoryFabricBindingBody DeepEqual-compares the decoded body against the exact 11-key map (task_id nil, last_receipt_turn \"0\", canonical-UTC RFC3339 check). Live-proven: SCHEDTAG_ALLOW_LIVE_FABRIC=1 go test ./internal/scheduler/ -tags=live -run TestWriteLaneBindingLive \u2192 exit 0, --- PASS, readback row.Grade==\"declared\" && row.Integrity==\"ok\" asserted at memoryfabric_live_test.go:69-73 against the live server on http://127.0.0.1:3000 (health checked: {\"status\":\"healthy\",...})."
+              },
+              {
+                "criterion": "MEMORY_FABRIC_TAGS='project=<project>,mode=lane,grade=declared' is appended to cmd.Env for command lanes ONLY when the binding write returned 2xx",
+                "status": "PASS",
+                "detail": "spawn.go:1696-1699: `if memoryFabricBound { cmd.Env = append(cmd.Env, \"MEMORY_FABRIC_TAGS=\"+MemoryFabricTags(project.Name)) }` sits inside the `project.Command != \"\"` custom-command branch only; memoryFabricBound is WriteLaneBinding's bool which is true only on POST 2xx (memoryfabric.go:103-105) or fallback PUT 2xx (memoryfabric.go:133-136). MemoryFabricTags (memoryfabric.go:47-49) returns the literal \"project=\"+project+\",mode=lane,grade=declared\". TestSpawnCommandLaneMemoryFabricEnv drives real Spawner.Spawn with Command=\"env\" both arms: binding-200 \u2192 exact value present in child output; missing token \u2192 tag absent, tick still completed \u2014 both subtests --- PASS in the -v run."
+              },
+              {
+                "criterion": "Fail-closed arms: missing DUCKBRAIN_FABRIC_BINDING_TOKEN, tickID violating SESSION_ID_PATTERN, 401, 403, non-route 404, 5xx, transport error, 5s timeout \u2014 each logs one FABRIC-BINDING line, injects no tags, never fails or blocks the tick",
+                "status": "PASS",
+                "detail": "All arms verified in go test -run 'TestMemoryFabric|TestWriteLaneBinding|TestSpawnCommandLaneMemoryFabricEnv' -count=1 -v (exit 0): missing_token (memoryfabric.go:64-66), invalid_session_id via ^[A-Za-z0-9][A-Za-z0-9._:@#+=,-]{0,199}$ (memoryfabric.go:57,68-70; test tick \"bad/tick\"), 401/403/500 \u2192 one POST, no fallback (TestWriteLaneBindingHTTPFailuresFailClosed), non-route 404 ROW_NOT_FOUND \u2192 post_404_other skip (TestWriteLaneBindingOther404DoesNotFallBack, request count 1), transport error + 5s timeout \u2192 post_transport skip with elapsed exactly 5.00s (TestWriteLaneBindingSlowServerTimesOut, bounded by context.WithTimeout+client.Timeout at memoryfabric.go:91-96). Each path logs exactly one FABRIC-BINDING decision=skip line (seen in -v output) and returns false; TestSpawnCommandLaneMemoryFabricEnv/missing_token_leaves_tags_absent shows the tick completes (TickCompleted) with no tags \u2014 nothing blocks or fails the spawn."
+              },
+              {
+                "criterion": "No scheduler behavior change beyond tag injection + binding write: SCHEDULER_OFF, admission gates, cooldown, packing untouched; ad-hoc sessions (no scheduler spawn) stay untagged",
+                "status": "PASS",
+                "detail": "git diff 0faaccc2^ 0faaccc2 --stat: 617 insertions, 0 deletions; spawn.go +8 lines are exactly the one WriteLaneBinding call (5 lines incl. comment) and the 3-line gated env append; zero deleted lines (`git diff | grep ^-` outside headers \u2192 empty). Admission (canSpawn/validateFixedForemanRoute/delivered-refusal), cooldown, packing and packer files untouched by the commit. TestMain change is test-only hermeticity. Ad-hoc/no-scheduler sessions: WriteLaneBinding has exactly one non-test call site (grep over all non-test .go files \u2192 spawn.go:1648 only); the gateway/API packages never import it, so sessions not born from Spawner.Spawn never get a binding row or tags. No Go code reads a SCHEDULER_OFF variable (grep empty) \u2014 that kill switch lives at the process/supervisor level (systemd unit), untouched."
+              },
+              {
+                "criterion": "Tests: httptest arms for POST shape/headers/fallback/fail-closed/timeout/exact-key-set, command-lane env gating, go:build live probe asserting live write + readback grade=declared integrity=ok; full suite green",
+                "status": "PASS",
+                "detail": "memoryfabric_test.go covers every named arm: TestWriteLaneBindingPost (method/path/X-Fabric-Version/x-api-key/Content-Type/body), TestWriteLaneBindingRouteMissingFallsBackToRowUpsert (exact POST\u2192PUT request sequence), TestWriteLaneBindingSkipsWithoutHTTP, TestWriteLaneBindingHTTPFailuresFailClosed (401/403/500), TestWriteLaneBindingOther404DoesNotFallBack, TestWriteLaneBindingSlowServerTimesOut, assertMemoryFabricBindingBody (exact key set), TestSpawnCommandLaneMemoryFabricEnv (env gating) \u2014 all --- PASS with exit 0 in my run. memoryfabric_live_test.go is //go:build live and asserts live write + readback grade=declared/integrity=ok; I executed it live: exit 0, --- PASS. Full battery fresh: go build ./... exit 0; go vet ./... exit 0; go test ./... -count=1 \u2192 every package \"ok\" (internal/scheduler 257.759s, internal/database 239.749s, internal/api 93.723s), no FAIL lines, FULL_EXIT=0."
+              },
+              {
+                "criterion": "Derived: the binding write completes before the spawned session starts (fire-then-session ordering) so the lane is born after its identity row exists",
+                "status": "PASS",
+                "detail": "spawn.go:1648 runs synchronously before both branch bodies build/exec the process or start the gateway session (command branch env build at spawn.go:1685-1699; gateway session start later in the else branch), and the write is bounded \u22645s by context.WithTimeout (memoryfabric.go:91). Live probe proved reader-visibility immediately after write: the GET readback in the same test binary returned the row with grade=declared integrity=ok (TestWriteLaneBindingLive PASS output).",
+                "derived": true
+              },
+              {
+                "criterion": "Derived: test runs are hermetic \u2014 the suite cannot leak live fabric binding rows from spawn-exercising tests",
+                "status": "PASS",
+                "detail": "TestMain (schedgap1726_test.go:28-44) stashes DUCKBRAIN_FABRIC_BINDING_TOKEN into liveFabricToken and unsets it for the whole package unless SCHEDTAG_ALLOW_LIVE_FABRIC=1, and WriteLaneBinding double-guards with testing.Testing() (memoryfabric.go:58-62). Verified by the full package run: go test ./internal/scheduler/ -count=1 \u2192 ok 179.958s with zero live writes (spawn-exercising tests emitted only decision=skip lines in the -v run), and the live-tagged battery runs only under explicit opt-in (default run: --- SKIP with reason).",
+                "derived": true
+              },
+              {
+                "criterion": "Derived: the binding write is idempotent per tick and does not duplicate rows on retry/re-run",
+                "status": "PASS",
+                "detail": "The row is keyed session_id=tickID (memoryfabric.go:75; PK=session_id per the DuckBrain protocol doc /home/kara/duckbrain/docs/design/memory-fabric-protocol-mvp.md:85-90), tick IDs are unique <project>-<timestamp> strings, and both transports are upsert-shaped (POST fabric verb, PUT row upsert) \u2014 a retried write converges to the same row. The live probe exercises exactly this: time-keyed probeID, self-cleans via DELETE after asserting (memoryfabric_live_test.go:33-41), passed live.",
+                "derived": true
+              },
+              {
+                "criterion": "Derived: refused/admission-failed spawns write no binding row (side effect ordered after delivered-refusal, route validation and concurrency gate)",
+                "status": "PASS",
+                "detail": "spawn.go:1622-1645 performs the SCHED-GAP-17038 delivered-respawn refusal, validateFixedForemanRoute and canSpawn BEFORE spawn.go:1648 invokes WriteLaneBinding \u2014 so ticks refused at any of those gates never produce a binding row, and the fabric write cannot inherit or extend any admission error path (its failure is converted to bool, never returned as a Spawn error). Comment at spawn.go:1645-1647 documents the independent bound vs the tick deadline.",
+                "derived": true
+              }
+            ],
+            "summary": "All six criteria verified against the tree and live system \u2014 Spawn() writes the ROUTE_NOT_FOUND-fallback binding row before the lane-kind branch, exact row shape live-proven as grade=declared/integrity=ok, tags gate on 2xx for command lanes only, every fail-closed arm logs one FABRIC-BINDING line without blocking the tick, the commit is purely additive (0 deletions), and the full go test ./... battery plus the live probe ran green in this session. [uncovered failure paths: failure mode 1 (Session-id pattern gate: a tick ID longer than 200 chars (or with an unexpected leading char) is skipped as invalid_session_id and the lane silently wakes untagged): detected_by is empty \u2014 uncovered failure path]",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 2050,
+              "prompt_bytes": 15367
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 2050,
+        "prompt_bytes": 15367
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"SCHED-TAG-001\"}",
+          "exit_code": 0,
+          "output_sha": "fc2508990b575f040d33df8515ff87730b05825c990290882d0bac11b8bf1f44"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-hermes-scheduler-SCHED-TAG-001 && ls -la && git log --oneline -5 && git status --short | head -30",
+          "exit_code": 0,
+          "output_sha": "28215d20ee3c7d18eb921e4bba1ef39f44374e224d855f53181b0ad0938966f4"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-hermes-scheduler-SCHED-TAG-001 && git show --stat 0faaccc2 && git show --name-status 0faaccc2 | head -40",
+          "exit_code": 0,
+          "output_sha": "c8961e133e3b658ef95aa3613b812eaaf740d949e8b17e0a822f2838a17425d4"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"internal/scheduler/memoryfabric.go\"}",
+          "exit_code": 0,
+          "output_sha": "3486ac51a64f9bda106e94a73d2eacde411b94d9e51578c130a10aa6898d062e"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-hermes-scheduler-SCHED-TAG-001 && git show 0faaccc2 -- internal/scheduler/spawn.go internal/scheduler/schedgap1726_test.go",
+          "exit_code": 0,
+          "output_sha": "eed01d60b3cee5359b0ac9ce9852bb983bb2830a13c72bd37fea8771266e28e0"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 300, \"offset\": 1560, \"path\": \"internal/scheduler/spawn.go\"}",
+          "exit_code": 0,
+          "output_sha": "1fa8a788612875e98bbd4ea4a90c859266b5c5326d38bb16a746bbe5da6d5d37"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-hermes-scheduler-SCHED-TAG-001 && grep -n \"SESSION_ID_PATTERN\\|DUCKBRAIN_FABRIC_URL\\|MEMORY_FABRIC_TAGS\\|DUCKBRAIN_FABRIC_BINDING_TOKEN\\|SCHEDTAG_ALLOW_LIVE_FABRIC\" -r --include=\"*.go\" --include=\"*.md\" --include=\"*.yaml\" --include=\"*.toml\" --include=\"*.service\" . | grep -v \"_test.go\" | head -40",
+          "exit_code": 0,
+          "output_sha": "1a61adf982880097a28addf341939fd956c1043a301b7054d90c882f596fd6f0"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-hermes-scheduler-SCHED-TAG-001 && grep -rn \"SESSION_ID_PATTERN\" --include=\"*.go\" . | head -20",
+          "exit_code": 0,
+          "output_sha": "d7d53407b2ed3d599b203d3dc19a4352bcee3e3bbda519b7c98371fb0f8616d3"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"DRIVER-sched-tag.md\"}",
+          "exit_code": 0,
+          "output_sha": "20e7c091d546992b512cc270819b45be7f1909008a42c376baacb0a2819aa606"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"internal/scheduler/memoryfabric_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "daefe9b3c72381a8f1db357eb310eb93e970c3d48cd0c9ffff73139e1dd96e01"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"internal/scheduler/memoryfabric_live_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "3e2c0f208d4701711b615072fc443388c1c09e3f2f03efd57bea56fe547486b3"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-hermes-scheduler-SCHED-TAG-001 && grep -rn \"SCHEDULER_OFF\\|schedulerOff\" internal/scheduler/*.go | grep -v _test | head -20 && echo ---- && grep -n \"func TestMain\" internal/scheduler/*_test.go && grep -rn \"newTestDB\\|mustCreateProjectINFRA012\" internal/scheduler/*_test.go | grep \"func \" | head",
+          "exit_code": 0,
+          "output_sha": "9f76ba7a770628f4449d06e181ee35d510023212e4c57d155d0f898d68bcfc37"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-hermes-scheduler-SCHED-TAG-001 && grep -rn \"SCHEDULER_OFF\" --include=\"*.go\" . | head -10; echo ----; cd internal/scheduler && sed -n 1,60p schedgap1726_test.go",
+          "exit_code": 0,
+          "output_sha": "ccc0d85194af45144db76a20fe2469add18b7e7e641029df8a1660b27df161f1"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-hermes-scheduler-SCHED-TAG-001 && go version && go build ./... 2>&1 | head -20 && echo \"BUILD_EXIT=$?\"",
+          "exit_code": 0,
+          "output_sha": "a184dc639eda6669511f6d32c8146cddb6991ef05f91fc28c5f8f8247d4bd90d"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-hermes-scheduler-SCHED-TAG-001 && go vet ./... 2>&1 | head -20; echo \"VET_EXIT=$?\"",
+          "exit_code": 0,
+          "output_sha": "bda88613fa9fcb0a83130839c2c2be787953cf709f018d0a49113efe531b6c53"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-hermes-scheduler-SCHED-TAG-001 && go test ./internal/scheduler/ -run 'TestMemoryFabric|TestWriteLaneBinding|TestSpawnCommandLaneMemoryFabricEnv' -count=1 -v 2>&1 | tail -40",
+          "exit_code": 0,
+          "output_sha": "f9a5aba79fde57488a9fba957ecef78f4f6ed16fb30356a8dbc7fc5bbd425c3d"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-hermes-scheduler-SCHED-TAG-001 && go test ./internal/scheduler/ -count=1 2>&1 | tail -5",
+          "exit_code": 0,
+          "output_sha": "e5da373f98070b3001abe15a751d6bd27daade61426a62aea40d74617a0f0039"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-hermes-scheduler-SCHED-TAG-001 && go test ./... -count=1 2>&1 | grep -v \"^ok\\|no test files\" | head -20; echo \"FULL_EXIT=$?\"",
+          "exit_code": 0,
+          "output_sha": "d2c8c816ace9b556d699e595f73700eadff070157685989c7b30e7eb265f0509"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-hermes-scheduler-SCHED-TAG-001 && go test ./... -count=1 2>&1 | tail -30",
+          "exit_code": 0,
+          "output_sha": "6dec3c15966b98c711cedd2ab33f0e64f164465ac478ed622bbbd378be34bc2c"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-hermes-scheduler-SCHED-TAG-001 && git show 0faaccc2 --stat | head -20 && git diff 0faaccc2^ 0faaccc2 -- internal/scheduler/spawn.go | grep -c \"^-\" ; echo \"---deletions above---\"; git diff 0faaccc2^ 0faaccc2 --stat",
+          "exit_code": 0,
+          "output_sha": "9e79104bf38e09da49a63c841d8c8b79ebb0b8015315d319c19d83e43507977e"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-hermes-scheduler-SCHED-TAG-001 && git diff 0faaccc2^ 0faaccc2 -- internal/scheduler/spawn.go | grep \"^-\" | grep -v \"^---\"",
+          "exit_code": 1,
+          "output_sha": "ecdb39e5bc1139a2580534785c92b478f8c8144bfe60cdc3200a929977669e82"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-hermes-scheduler-SCHED-TAG-001 && ls internal/scheduler/ | head -60 && echo --- && go test ./internal/scheduler/ -tags=live -count=1 -run TestWriteLaneBindingLive -v 2>&1 | head -20",
+          "exit_code": 0,
+          "output_sha": "723722349e682c1f3243a145b180a88be2f56c866397519e9183ea12daf0282d"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls /home/kara/duckbrain/docs/design/memory-fabric-protocol-mvp.md 2>/dev/null; ls /home/kara/memory-fabric-plugin/README.md 2>/dev/null; ls /home/kara/duckbrain 2>/dev/null | head -5; echo \"----\"; grep -n \"x-api-key\\|X-Fabric-Version\\|ROUTE_NOT_FOUND\\|fabric_binding\" /home/kara/duckbrain/docs/design/memory-fabric-protocol-mvp.md 2>/dev/null | head -20",
+          "exit_code": 0,
+          "output_sha": "85e3e547a0c0a6b860da95632fb53385159cea6ccf7aaee4f5317ef5e412070b"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n \"ROUTE_NOT_FOUND\\|/api/fabric/v1/binding\\|/api/ns/fabric/tables\\|last_receipt_turn\\|last_activity_at\\|grade\\|integrity\" /home/kara/duckbrain/docs/design/memory-fabric-protocol-mvp.md | head -40",
+          "exit_code": 0,
+          "output_sha": "f890ef9b3d0260e846efc8e0d169a702a050a333cc767c1c9ba59e20c931035f"
+        },
+        {
+          "tool": "run_command",
+          "command": "sed -n 60,130p /home/kara/duckbrain/docs/design/memory-fabric-protocol-mvp.md",
+          "exit_code": 0,
+          "output_sha": "23c09b287852871922c0a01759d1a7a112ef0056768aea6d385f589863ea4be3"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n \"ROUTE_NOT_FOUND\" -r /home/kara/duckbrain/docs /home/kara/duckbrain/internal /home/kara/duckbrain/api 2>/dev/null | head -10; echo ----; grep -rn \"fabric/v1/binding\" /home/kara/duckbrain --include=\"*.go\" -l 2>/dev/null | head -5",
+          "exit_code": 0,
+          "output_sha": "e02f343ec8734a53b521befcea59b132af427dc1223fbcc9166658ac6f3813a1"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn \"POST /api/fabric/v1/binding\\|fabric/v1/binding\" /home/kara/duckbrain/docs/api/http-api.md | head -10; echo ----; grep -n \"POST\" /home/kara/duckbrain/docs/api/http-api.md | grep -i \"binding\\|fabric\" | head -10",
+          "exit_code": 0,
+          "output_sha": "1e7eca1cce4ca31fda134ff173ef81573a9b1776d78801b554b7cbbdee3b411c"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn \"fabric/v1\" /home/kara/duckbrain --include=\"*.go\" --include=\"*.md\" -l 2>/dev/null | head; echo ----; grep -rn \"upsert\\|PUT.*tables\" /home/kara/duckbrain/docs/api/http-api.md | grep -i \"row\" | head -10",
+          "exit_code": 0,
+          "output_sha": "9b1416c2e3a94287c089e7f52cee91d22e82423317e834aac71cee0533ff459a"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n \"binding\" /home/kara/duckbrain/DRIVER-fabric.md | head -20; echo ====; grep -n \"binding\\|/api/ns/fabric/tables\" /home/kara/duckbrain/docs/api/surface-parity.md | head -20",
+          "exit_code": 0,
+          "output_sha": "fd5f90058f32ca42bba7ed2ad91ed675a1cd9c9fdd0cc226cd77daf23fb60f4d"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n \"MEMORY_FABRIC_TAGS\\|MEMORY_FABRIC\" -r /home/kara/memory-fabric-plugin --include=\"*.md\" --include=\"*.ts\" --include=\"*.js\" --include=\"*.lua\" 2>/dev/null | head -15; echo ----; grep -rn \"MEMORY_FABRIC_TAGS\" /home/kara/duckbrain --include=\"*.md\" 2>/dev/null | head -5",
+          "exit_code": 0,
+          "output_sha": "d39f50418e9bf354c40da1876f8a44e6d398b71cad2327f2e686cd45473018e3"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn \"MEMORY_FABRIC_TAGS\" /home/kara/memory-fabric-plugin /home/kara/coding-hermes* 2>/dev/null | grep -v scheduler | head -10; echo ====; ls /home/kara | grep -i \"hermes\\|gateway\" | head -10",
+          "exit_code": 0,
+          "output_sha": "7ca6124b321588ba1d348b560acaf2342f3ee5f6ec13b15c4387058564272332"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn \"MEMORY_FABRIC_TAGS\" /home/kara/coding-hermes --include=\"*.py\" --include=\"*.ts\" --include=\"*.js\" -l 2>/dev/null | head -5; echo ----; grep -rln \"api_server\" /home/kara/coding-hermes --include=\"*.py\" 2>/dev/null | head -5; echo ====; grep -rn \"tags\" /home/kara/memory-fabric-plugin/README.md | head -10",
+          "exit_code": 0,
+          "output_sha": "89339a7957d46366cee84fea00978edb071832bfc071c3018d1bc557b0b3a9d7"
+        },
+        {
+          "tool": "run_command",
+          "command": "sed -n 1,80p /home/kara/memory-fabric-plugin/README.md",
+          "exit_code": 0,
+          "output_sha": "a9bc3d139b48bc2bc39eec98f151542191153670a5bbe5eb0389052355f6a0ac"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn \"grade.*declared\\|integrity.*ok\\|declared.*integrity\" /home/kara/duckbrain/docs/design/memory-fabric-protocol-mvp.md | head -10; echo ====; grep -rn \"trust\" /home/kara/duckbrain/docs/design/memory-fabric-protocol-mvp.md | head -15",
+          "exit_code": 0,
+          "output_sha": "76c1a868548208da542ba23b38e5639b91d8cf834dc9ecd34dfb7e3b5899f69a"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn \"integrity\" /home/kara/duckbrain/docs/design/*.md 2>/dev/null | head -10; echo ----; grep -rn \"binding\" /home/kara/duckbrain/docs/design/handbook* 2>/dev/null | head; ls /home/kara/duckbrain/docs/design/ | head -20",
+          "exit_code": 0,
+          "output_sha": "3463db2e0e10df00b2458ad8300489e0d72583181fac7e5a765653b138f76b74"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn \"integrity\\|grade\" /home/kara/duckbrain/docs/design/memfab-handbook/*.md 2>/dev/null | grep -i \"binding\\|declared\\|ok\" | head -15; ls /home/kara/duckbrain/docs/design/memfab-handbook/ 2>/dev/null | head",
+          "exit_code": 0,
+          "output_sha": "9489bd4a3b98df26d0d9c45e4aeb16d5a2af78c0d4a73da3ade18522f66fa252"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n \"integrity\" /home/kara/duckbrain/docs/design/memfab-handbook/hmf4-1.html 2>/dev/null | head -10; echo ----; grep -n \"api_server\\|chat_id\" /home/kara/duckbrain/docs/design/memfab-handbook/hmf4-*.html 2>/dev/null | head -10",
+          "exit_code": 0,
+          "output_sha": "5a06286cef20fc2f2225ee1b30e1092c1303d3a159956b8cfd15ce60599ed661"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn \"grade\\b.*integrity\\b\\|integrity.*grade\" /home/kara/duckbrain/docs/design/memfab-handbook/hmf4-*.html 2>/dev/null | head; echo ====; grep -rn \"declared\" /home/kara/duckbrain/docs/design/memfab-handbook/hmf4-3.html | head -10",
+          "exit_code": 0,
+          "output_sha": "7f1810429b35c4d0b88dfbcc5292c5ad53ce32db2336a6169a13de99c31cd639"
+        },
+        {
+          "tool": "run_command",
+          "command": "curl -s -m 3 http://127.0.0.1:3000/health 2>&1 | head -5; echo \"CURL_EXIT=$?\"; echo ----; env | grep -i \"DUCKBRAIN\\|FABRIC\" | sed 's/=.*/=<redacted-present>/' ",
+          "exit_code": 0,
+          "output_sha": "933ad81f0b7bb2a468f884cdae8f770c229ee6ba833ca773ebcd1489abc31e11"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-hermes-scheduler-SCHED-TAG-001 && SCHEDTAG_ALLOW_LIVE_FABRIC=1 go test ./internal/scheduler/ -tags=live -count=1 -run TestWriteLaneBindingLive -v 2>&1 | tail -15",
+          "exit_code": 0,
+          "output_sha": "27a9569507ce8cc47de9c2460d1f1bc168c5a84fdfcfe4ef85a0fb81a07547c2"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-hermes-scheduler-SCHED-TAG-001 && go test ./internal/scheduler/ -count=1 -run 'TestSpawn$|TestSpawnG|TestSpawnCommand|TestSpawnExec' -v 2>&1 | grep -c \"^--- PASS\"; go test ./internal/scheduler/ -count=1 -run 'TestSpawn' 2>&1 | tail -3",
+          "exit_code": 0,
+          "output_sha": "f7842204a5f42f1814a8771414068df010a04c8a473e3357f10ed7a2b50a03db"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-hermes-scheduler-SCHED-TAG-001 && grep -c \"func Test\" internal/scheduler/*_test.go | awk -F: '{s+=$2} END {print s \" test funcs\"}' && go test ./internal/scheduler/ -count=1 -v 2>&1 > /dev/null; go test ./internal/scheduler/ -count=1 -v 2>&1 | grep -c \"^--- PASS\"; echo \"(2nd run summary)\"",
+          "exit_code": -15,
+          "output_sha": "6bbd339699d5d00a244c1b3ad9f476c7b264d20cb721d0aa3b3e9176f397203a"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-hermes-scheduler-SCHED-TAG-001 && grep -rn \"\\.Spawn(\" internal/scheduler/*.go | grep -v _test | head -15; echo ----; grep -rln \"cron\" internal/scheduler/*.go | grep -v _test | head",
+          "exit_code": 0,
+          "output_sha": "6f3c448f3762f28d234ef27d78688d6d5524cde5bb12d37df83a7dfef30e43bb"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-hermes-scheduler-SCHED-TAG-001 && grep -n \"cron\" internal/scheduler/spawn.go | head -15; echo ----; sed -n 820,845p internal/scheduler/slot_pool.go",
+          "exit_code": 0,
+          "output_sha": "77b8bf7a9c7faa274cb4b3810fdc67c33e6e6a1813694ce13be2a30afe22816e"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-hermes-scheduler-SCHED-TAG-001 && grep -rn \"cron lane\\|cronLane\\|CronProject\\|project.Command\" internal/scheduler/packer.go internal/scheduler/models.go 2>/dev/null | head -10; echo ----; grep -n \"Command\" internal/scheduler/models.go | head -10",
+          "exit_code": 0,
+          "output_sha": "b8feb228f3384f72fd490e9c583c2fe3f7cea9bfd6f9138dcfedb6b898a24ec2"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-hermes-scheduler-SCHED-TAG-001 && grep -rn \"type PackedProject\" internal/scheduler/*.go | grep -v _test; grep -rn \"Command string\" internal/scheduler/*.go | grep -v _test | head -5",
+          "exit_code": 0,
+          "output_sha": "4cd2103c019932a30d5c42f8c930d289408b7c52a2a07dd4b5acaf5e0c638ed5"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-hermes-scheduler-SCHED-TAG-001 && sed -n 10,60p internal/scheduler/packer.go",
+          "exit_code": 0,
+          "output_sha": "c36c488d9666eea6d9d4c941b81d0015b44ea84883ff808814565b8623b14375"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-hermes-scheduler-SCHED-TAG-001 && grep -n \"simSpawner\" internal/scheduler/loop.go | head -5; grep -rn \"simSpawner\\b.*=\\|simSpawner =\" internal/scheduler/*.go | grep -v _test | head -5",
+          "exit_code": 0,
+          "output_sha": "2608e995ce0eba3c7d3ffe929f297c8990570b59d53d25467cc0d0a1ce07cb02"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-hermes-scheduler-SCHED-TAG-001 && grep -rn \"NewSimSpawner\\|type SimSpawner\" internal/scheduler/*.go | grep -v _test | head -5 && grep -n \"func (s \\*SimSpawner) Spawn\" -A 10 internal/scheduler/sim_spawner.go 2>/dev/null | head -20",
+          "exit_code": 0,
+          "output_sha": "d507617b45e2e275cf22f46bb94155ff95efd2780784c215e0714479b3c51b6e"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-hermes-scheduler-SCHED-TAG-001 && sed -n 1,60p internal/scheduler/sim_spawn.go",
+          "exit_code": 0,
+          "output_sha": "19bb2a4e1cbcb0300bfa5f925df4d5d5cee7f98cdc6e72221f816528ce1e024e"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-hermes-scheduler-SCHED-TAG-001 && grep -rn \"WriteLaneBinding\\|MemoryFabricTags\" --include=\"*.go\" . | grep -v \"_test.go\" ",
+          "exit_code": 0,
+          "output_sha": "30ac6853881f13ed6b9335cd6a8edfbea283eff6761d4c3440644489896ba836"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"R1 PASS:\\n- spawn.go:1648 `memoryFabricBound := WriteLaneBinding(context.Background(), project.Name, tickID)` sits after the delivered-refusal/admission checks and BEFORE `if project.Command != \\\"\\\"` branch (spawn.go:1675) that splits gateway vs command lanes \\u2014 so gateway-prompt lanes, command lanes, and any cron/command-shaped lane all get the binding write before their branch.\\n- memoryfabric.go:96-101 POST {base}/api/fabric/v1/binding with fabricVersion=true \\u2192 X-Fabric-Version: 1 (memoryfabric.go:151).\\n- 404 handling memoryfabric.go:110-124: parses body, falls back ONCE to PUT {base}/api/ns/fabric/tables/fabric_binding/<tickID> (url.PathEscape'd) only when code==\\\"ROUTE_NOT_FOUND\\\".\\n- Only single call site of WriteLaneBinding in non-test code (grep output).\\n- SlotPool.Spawn (slot_pool.go:832) is the only production path to Spawner.Spawn; sim paths use SimSpawner.Spawn (dry-run only).\\nEvidence: run of targeted tests + grep outputs above.\\n\\nR2 PASS:\\n- Row shape memoryfabric.go:74-86: SessionID=tickID, Profile=coding, Platform=scheduler, ChatID=api_server, ThreadID=tickID, Project=project, TaskID=nil, Mode=lane, Grade=declared, LastReceiptTurn=\\\"0\\\", LastActivityAt=clock.Real().Now().UTC().Format(time.RFC3339).\\n- Exact-key-set assertion in memoryfabric_test.go:assertMemoryFabricBindingBody (DeepEqual against full map, last_receipt_turn==\\\"0\\\" string, task_id nil, UTC-canonical RFC3339).\\n- live probe: `SCHEDTAG_ALLOW_LIVE_FABRIC=1 go test ./internal/scheduler/ -tags=live -run TestWriteLaneBindingLive` exit 0 \\u2192 PUT 201 fallback success, GET readback assertions grade==\\\"declared\\\" && integrity==\\\"ok\\\" passed (memoryfabric_live_test.go:69-73). DuckBrain :3000 live confirmed healthy via /health.\\n\\nR3 PASS:\\n- spawn.go:1696-1699: `if memoryFabricBound { cmd.Env = append(cmd.Env, \\\"MEMORY_FABRIC_TAGS=\\\"+MemoryFabricTags(project.Name)) }` \\u2014 inside `if project.Command != \\\"\\\"` command branch only; memoryFabricBound is WriteLaneBinding's 2xx-only return.\\n- Test TestSpawnCommandLaneMemoryFabricEnv passes both arms (present+bypass when unbound), verified in -v run.\\n- Gateway-prompt branch has no MEMORY_FABRIC_TAGS append (grep shows only line 1698).\\n\\nR4 PASS (all arms):\\n- missing token \\u2192 memoryfabric.go:64-66 log reason=missing_token, return false; test arm \\\"missing token\\\" passed.\\n- invalid session id \\u2192 memoryfabric.go:68-70 regex `^[A-Za-z0-9][A-Za-z0-9._:@#+=,-]{0,199}$`; test \\\"bad/tick\\\" passed.\\n- 401/403/500 \\u2192 post_status skip; tests passed (1 request, no fallback).\\n- non-route 404 (ROW_NOT_FOUND) \\u2192 post_404_other skip; test passed (1 request).\\n- transport error \\u2192 post_transport skip; timeout test passed (5.00s elapsed vs 5s budget, bounded).\\n- TestMain hermeticity: token cleared unless SCHEDTAG_ALLOW_LIVE_FABRIC=1 (schedgap1726_test.go TestMain); testing.Testing() guard in WriteLaneBinding.\\n- Each error path logs exactly one FABRIC-BINDING line and returns false; tick proceeds (TestSpawnCommandLaneMemoryFabricEnv/missing_token_leaves_tags_absent \\u2192 TickCompleted).\\n\\nR5 PASS (as scoped by DRIVER-sched-tag.md + spawn() injection point):\\n- Commit 0faaccc2 is pure additive: 617 insertions, 0 deletions across all 5 files; the single spawn.go diff hunk before the branch is +5 lines (1 call), command branch +3 lines. No gate/cooldown/pack code touched.\\n- TestMain change is test-only (hermeticity).\\n- Ad-hoc/no-scheduler sessions: binding is written inside Spawner.Spawn only; no other call site; gateway/api package never imports the symbol (grep).\\n- SCHEDULER_OFF: no scheduler code reads such env (grep SCHEDULER_OFF empty) \\u2014 kill switch is the process-supervisor level (systemd unit), untouched by this commit.\\n\\nR6 PASS:\\n- httptest arms: POST shape/headers (TestWriteLaneBindingPost), fallback sequence (TestWriteLaneBindingRouteMissingFallsBackToRowUpsert), fail-closed 401/403/500 (TestWriteLaneBindingHTTPFailuresFailClosed), non-route 404 (TestWriteLaneBindingOther404DoesNotFallBack), timeout bounded (TestWriteLaneBindingSlowServerTimesOut), exact key set (assertMemoryFabricBindingBody DeepEqual), command-lane env gating (TestSpawnCommandLaneMemoryFabricEnv) \\u2014 all PASS in -v run.\\n- go:build live probe exists (memoryfabric_live_test.go, //go:build live), asserts live write + readback grade=declared integrity=ok; I ran it live: PASS.\\n- Full suite: go build ./... exit 0; go vet exit 0; go test ./... -count=1 \\u2192 all \\\"ok\\\" (internal/scheduler 257.759s, database 239.749s, api 93.723s), FULL_EXIT=0.\\n\\nDERIVED d1 (fire-then-session ordering) PASS:\\n- spawn.go:1648 runs before both branch bodies; the binding write completes (\\u22645s bounded) before the command executes / gateway session starts \\u2192 session is born after its binding row exists. Live probe readback proved the row is reader-visible immediately after write.\\n\\nDERIVED d2 (loop-composition hermeticity) PASS:\\n- TestMain schedgap1726_test.go:28-44 stashes+clears DUCKBRAIN_FABRIC_BINDING_TOKEN unless SCHEDTAG_ALLOW_LIVE_FABRIC=1; WriteLaneBinding double-guards with testing.Testing() (memoryfabric.go:60). Prevents live-fabric leakage from every spawn-exercising test in the 1462-test package.\\n- go test ./internal/scheduler/ -count=1 (full package) \\u2192 ok 179.958s with zero FABRIC-BINDING decision=success lines visible from non-opted tests; targeted runs show skip lines only.\\n\\nDERIVED d3 (idempotency) PASS:\\n- Binding key = session_id=tickID (memoryfabric.go:75); tick IDs are `<project>-YYYY-MM-DD-HH-mm-ss` (tick id format pinned by DB task row); retries of the same tick reuse the same key \\u2192 same row (upsert semantics: PUT fallback + POST fabric verb). Live probe used time-keyed probeID and self-cleaned via DELETE (memoryfabric_live_test.go:33-41).\\n\\nDERIVED d4 (spawn.go vs delivered-refusal sequencing) PASS:\\n- WriteLaneBinding is called after the delivered-refusal + fixed-foreman validation + canSpawn checks (spawn.go:1622-1645) \\u2014 refusal/validation paths do NOT write bindings (a respawn-refused tick gets no row), and admission is complete before the side effect. Comment documents the independent 5s bound vs tick deadline.\\n\", \"key\": \"verified_all\"}",
+          "exit_code": 0,
+          "output_sha": "d6194666ea3d62dea506a26e3c25a9a91f43b2d483660494ff1516683d670640"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 2050,
+    "prompt_bytes": 15367
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "The diff only appends a well-formed pending task entry (SCHED-TAG-001) to .gitreins/tasks.yaml using YAML escaping and field layout consistent with the surrounding entries; no code, wiring, or tests are introduced to review.",
+    "review_state": {
+      "emitted": [],
+      "carried": []
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/worktrees/coding-hermes-scheduler-SCHED-",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "summary": "Stage tier1: PASS\n    \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/worktrees/coding-hermes-scheduler-SCHED-\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 Spawn() writes a fabric binding row BEFORE the lane-kind branch for every scheduler-spawned lane (gateway prompt, command, cron); POST /api/fabric/v1/binding with X-Fabric-Version: 1 first, on 404 ROUTE_NOT_FOUND falls back once to PUT /api/ns/fabric/tables/fabric_binding/<tickID>: spawn.go:1648 calls WriteLaneBinding(context.Background(), project.Name, tickID) after the delivered-refusal/admission checks (spawn.go:1622-1645) and before the `if project.Command != \"\"` branch at spawn.go:1675 that splits command vs gateway-prompt lanes \u2014 one call site, hit by every scheduler-spawned lane (SlotPool.Spawn\u2192Spawner.Spawn at slot_pool.go:832 is the only production path; simSpawn.go SimSpawner is dry-run only). memoryfabric.go:96-101 POSTs /api/fabric/v1/binding with fabricVersion=true \u2192 X-Fabric-Version: 1 set at memoryfabric.go:151; on 404 it unmarshals the body and falls back exactly once (memoryfabric.go:110-124) to PUT /api/ns/fabric/tables/fabric_binding/<PathEscape(tickID)> only when code==ROUTE_NOT_FOUND. Verified live: POST to live DuckBrain returned 404 ROUTE_NOT_FOUND \u2192 fallback PUT 201 success (FABRIC-BINDING decision=success transport=put status=201 in TestWriteLaneBindingLive run).\n  \u2713 Binding row shape: session_id=tickID, profile=coding, platform=scheduler, chat_id=api_server, thread_id=tickID, project=<project>, mode=lane, grade=declared, last_receipt_turn=0, last_activity_at=RFC3339 now, task_id=null \u2014 the only shape the reader serves back as grade=declared integrity=ok (live-proven): memoryfabric.go:74-86 marshals exactly those fields (SessionID=tickID, Profile=coding, Platform=scheduler, ChatID=api_server, ThreadID=tickID, TaskID=nil, Mode=lane, Grade=declared, LastReceiptTurn=\"0\", LastActivityAt=clock.Real().Now().UTC().Format(time.RFC3339)). memoryfabric_test.go assertMemoryFabricBindingBody DeepEqual-compares the decoded body against the exact 11-key map (task_id nil, last_receipt_turn \"0\", canonical-UTC RFC3339 check). Live-proven: SCHEDTAG_ALLOW_LIVE_FABRIC=1 go test ./internal/scheduler/ -tags=live -run TestWriteLaneBindingLive \u2192 exit 0, --- PASS, readback row.Grade==\"declared\" && row.Integrity==\"ok\" asserted at memoryfabric_live_test.go:69-73 against the live server on http://127.0.0.1:3000 (health checked: {\"status\":\"healthy\",...}).\n  \u2713 MEMORY_FABRIC_TAGS='project=<project>,mode=lane,grade=declared' is appended to cmd.Env for command lanes ONLY when the binding write returned 2xx: spawn.go:1696-1699: `if memoryFabricBound { cmd.Env = append(cmd.Env, \"MEMORY_FABRIC_TAGS=\"+MemoryFabricTags(project.Name)) }` sits inside the `project.Command != \"\"` custom-command branch only; memoryFabricBound is WriteLaneBinding's bool which is true only on POST 2xx (memoryfabric.go:103-105) or fallback PUT 2xx (memoryfabric.go:133-136). MemoryFabricTags (memoryfabric.go:47-49) returns the literal \"project=\"+project+\",mode=lane,grade=declared\". TestSpawnCommandLaneMemoryFabricEnv drives real Spawner.Spawn with Command=\"env\" both arms: binding-200 \u2192 exact value present in child output; missing token \u2192 tag absent, tick still completed \u2014 both subtests --- PASS in the -v run.\n  \u2713 Fail-closed arms: missing DUCKBRAIN_FABRIC_BINDING_TOKEN, tickID violating SESSION_ID_PATTERN, 401, 403, non-route 404, 5xx, transport error, 5s timeout \u2014 each logs one FABRIC-BINDING line, injects no tags, never fails or blocks the tick: All arms verified in go test -run 'TestMemoryFabric|TestWriteLaneBinding|TestSpawnCommandLaneMemoryFabricEnv' -count=1 -v (exit 0): missing_token (memoryfabric.go:64-66), invalid_session_id via ^[A-Za-z0-9][A-Za-z0-9._:@#+=,-]{0,199}$ (memoryfabric.go:57,68-70; test tick \"bad/tick\"), 401/403/500 \u2192 one POST, no fallback (TestWriteLaneBindingHTTPFailuresFailClosed), non-route 404 ROW_NOT_FOUND \u2192 post_404_other skip (TestWriteLaneBindingOther404DoesNotFallBack, request count 1), transport error + 5s timeout \u2192 post_transport skip with elapsed exactly 5.00s (TestWriteLaneBindingSlowServerTimesOut, bounded by context.WithTimeout+client.Timeout at memoryfabric.go:91-96). Each path logs exactly one FABRIC-BINDING decision=skip line (seen in -v output) and returns false; TestSpawnCommandLaneMemoryFabricEnv/missing_token_leaves_tags_absent shows the tick completes (TickCompleted) with no tags \u2014 nothing blocks or fails the spawn.\n  \u2713 No scheduler behavior change beyond tag injection + binding write: SCHEDULER_OFF, admission gates, cooldown, packing untouched; ad-hoc sessions (no scheduler spawn) stay untagged: git diff 0faaccc2^ 0faaccc2 --stat: 617 insertions, 0 deletions; spawn.go +8 lines are exactly the one WriteLaneBinding call (5 lines incl. comment) and the 3-line gated env append; zero deleted lines (`git diff | grep ^-` outside headers \u2192 empty). Admission (canSpawn/validateFixedForemanRoute/delivered-refusal), cooldown, packing and packer files untouched by the commit. TestMain change is test-only hermeticity. Ad-hoc/no-scheduler sessions: WriteLaneBinding has exactly one non-test call site (grep over all non-test .go files \u2192 spawn.go:1648 only); the gateway/API packages never import it, so sessions not born from Spawner.Spawn never get a binding row or tags. No Go code reads a SCHEDULER_OFF variable (grep empty) \u2014 that kill switch lives at the process/supervisor level (systemd unit), untouched.\n  \u2713 Tests: httptest arms for POST shape/headers/fallback/fail-closed/timeout/exact-key-set, command-lane env gating, go:build live probe asserting live write + readback grade=declared integrity=ok; full suite green: memoryfabric_test.go covers every named arm: TestWriteLaneBindingPost (method/path/X-Fabric-Version/x-api-key/Content-Type/body), TestWriteLaneBindingRouteMissingFallsBackToRowUpsert (exact POST\u2192PUT request sequence), TestWriteLaneBindingSkipsWithoutHTTP, TestWriteLaneBindingHTTPFailuresFailClosed (401/403/500), TestWriteLaneBindingOther404DoesNotFallBack, TestWriteLaneBindingSlowServerTimesOut, assertMemoryFabricBindingBody (exact key set), TestSpawnCommandLaneMemoryFabricEnv (env gating) \u2014 all --- PASS with exit 0 in my run. memoryfabric_live_test.go is //go:build live and asserts live write + readback grade=declared/integrity=ok; I executed it live: exit 0, --- PASS. Full battery fresh: go build ./... exit 0; go vet ./... exit 0; go test ./... -count=1 \u2192 every package \"ok\" (internal/scheduler 257.759s, internal/database 239.749s, internal/api 93.723s), no FAIL lines, FULL_EXIT=0.\n  \u2713 Derived: the binding write completes before the spawned session starts (fire-then-session ordering) so the lane is born after its identity row exists: spawn.go:1648 runs synchronously before both branch bodies build/exec the process or start the gateway session (command branch env build at spawn.go:1685-1699; gateway session start later in the else branch), and the write is bounded \u22645s by context.WithTimeout (memoryfabric.go:91). Live probe proved reader-visibility immediately after write: the GET readback in the same test binary returned the row with grade=declared integrity=ok (TestWriteLaneBindingLive PASS output).\n  \u2713 Derived: test runs are hermetic \u2014 the suite cannot leak live fabric binding rows from spawn-exercising tests: TestMain (schedgap1726_test.go:28-44) stashes DUCKBRAIN_FABRIC_BINDING_TOKEN into liveFabricToken and unsets it for the whole package unless SCHEDTAG_ALLOW_LIVE_FABRIC=1, and WriteLaneBinding double-guards with testing.Testing() (memoryfabric.go:58-62). Verified by the full package run: go test ./internal/scheduler/ -count=1 \u2192 ok 179.958s with zero live writes (spawn-exercising tests emitted only decision=skip lines in the -v run), and the live-tagged battery runs only under explicit opt-in (default run: --- SKIP with reason).\n  \u2713 Derived: the binding write is idempotent per tick and does not duplicate rows on retry/re-run: The row is keyed session_id=tickID (memoryfabric.go:75; PK=session_id per the DuckBrain protocol doc /home/kara/duckbrain/docs/design/memory-fabric-protocol-mvp.md:85-90), tick IDs are unique <project>-<timestamp> strings, and both transports are upsert-shaped (POST fabric verb, PUT row upsert) \u2014 a retried write converges to the same row. The live probe exercises exactly this: time-keyed probeID, self-cleans via DELETE after asserting (memoryfabric_live_test.go:33-41), passed live.\n  \u2713 Derived: refused/admission-failed spawns write no binding row (side effect ordered after delivered-refusal, route validation and concurrency gate): spawn.go:1622-1645 performs the SCHED-GAP-17038 delivered-respawn refusal, validateFixedForemanRoute and canSpawn BEFORE spawn.go:1648 invokes WriteLaneBinding \u2014 so ticks refused at any of those gates never produce a binding row, and the fabric write cannot inherit or extend any admission error path (its failure is converted to bool, never returned as a Spawn error). Comment at spawn.go:1645-1647 documents the independent bound vs the tick deadline.\nAll six criteria verified against the tree and live system \u2014 Spawn() writes the ROUTE_NOT_FOUND-fallback binding row before the lane-kind branch, exact row shape live-proven as grade=declared/integrity=ok, tags gate on 2xx for command lanes only, every fail-closed arm logs one FABRIC-BINDING line without blocking the tick, the commit is purely additive (0 deletions), and the full go test ./... battery plus the live probe ran green in this session. [uncovered failure paths: failure mode 1 (Session-id pattern gate: a tick ID longer than 200 chars (or with an unexpected leading char) is skipped as invalid_session_id and the lane silently wakes untagged): detected_by is empty \u2014 uncovered failure path]\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-11-30T16:16:38.883589",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-11-30T16:16:38.908530+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 26477,
+        "truncated": false,
+        "source": "git show 0faaccc2a8bc"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 2051,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "SCHED-TAG-001"
+  }
+}

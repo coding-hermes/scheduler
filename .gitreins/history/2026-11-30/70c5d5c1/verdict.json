@@ -1,0 +1,321 @@
+{
+  "task_id": "SCHED-GAP-17098",
+  "task_title": "guard-log-enforce: direct product pushes fail when commit lacks Guard-Run trailer (hook never injects)",
+  "task_criteria": [
+    "RED-PROOF: scripts/guard-log-enforce.sh fails a push range whose only non-merge commit is a product commit without Guard-Run/Evidence-Run trailer (CI run 46468454259, commit 0faaccc2). GREEN: EITHER (a) commit-time guard hook appends Guard-Run trailer on commit AND --amend paths, pinned by RED/GREEN battery in scripts/check-invariants.sh stage 3; OR (b) guard-log-enforce accepts an evidence file binding commit -> run id under .gitreins/history/ (judge runs 1f8b6fe0/22a534db exist for 0faaccc2), same battery pins it. No relaxation of SCHED-GAP-17021: --no-verify push must still FAIL."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17098",
+  "branch": "wt/SCHED-GAP-17098",
+  "commit": "d6c81980e9d2ff802ce82c41ec990204ebdebcfa",
+  "pass_class": "judged",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "80cf7ef77a41039563d764185b51b8c7563f8441bb06a6a32cfcae6effb5edb8",
+  "working_tree_dirty_path_count": 1,
+  "items": [
+    {
+      "criterion": "RED-PROOF: scripts/guard-log-enforce.sh fails a push range whose only non-merge commit is a product commit without Guard-Run/Evidence-Run trailer (CI run 46468454259, commit 0faaccc2). GREEN: EITHER (a) commit-time guard hook appends Guard-Run trailer on commit AND --amend paths, pinned by RED/GREEN battery in scripts/check-invariants.sh stage 3; OR (b) guard-log-enforce accepts an evidence file binding commit -> run id under .gitreins/history/ (judge runs 1f8b6fe0/22a534db exist for 0faaccc2), same battery pins it. No relaxation of SCHED-GAP-17021: --no-verify push must still FAIL.",
+      "status": "PASS",
+      "detail": "RED live: `bash scripts/guard-log-enforce.sh 9c9f0fa2 0faaccc2` -> exit_code 1, 'FAIL 0faaccc2a8bc31667cf4866a5b051f9974a99089 ... non-board commit without guard-log evidence: no Guard-Run:/Evidence-Run: trailer and no .gitreins/history verdict file binds this commit'; 0faaccc2 verified a non-merge product commit (touches internal/scheduler/memoryfabric.go et al., git rev-parse 0faaccc2^2 unresolvable). GREEN option (b) implemented: scripts/guard-log-enforce.sh:174-195 evidence_file_run_id() greps .gitreins/history for a verdict.json with \"commit\": \"<full-sha>\" and the missing-trailer case accepts it (guard-log-enforce.sh:312-319). Battery pinned in check-invariants stage 3 (scripts/check-invariants.sh:25,88-94): fresh run of `bash tests/test_guard_log_enforce.sh` -> exit 0, '51 passed, 0 failed' including arms 16-19 (tests/test_guard_log_enforce.sh:268-326): arm16 RED merge-push shape rc=1 naming product sha + '(merge commit)' skipped; arm17 GREEN verdict.json binding rc=0 with 'evidence file: verdict binds run 17098aaa0001'; arm18 malformed trailer NOT rescued by verdict file rc=1; arm19 wrong-sha verdict does not rescue rc=1; and full `bash scripts/check-invariants.sh` shows 'guardlog=0'. No relaxation: arm1 plain unguarded rc=1, scratch-repo probe with NO .gitreins/history dir still FAILs fail-closed, CI gate remains push-time at .github/workflows/ci.yaml:81 (and ci.yml:289)."
+    },
+    {
+      "criterion": "green evidence file path is reachable from the CI push gate (no dead code)",
+      "status": "PASS",
+      "detail": ".github/workflows/ci.yaml:81 and .github/workflows/ci.yml:289 invoke scripts/guard-log-enforce.sh \"${{ github.event.before }}\" \"${{ github.sha }}\" on push with fetch-depth 0; the missing-trailer branch (guard-log-enforce.sh:312) calls evidence_file_run_id() before failing, so contract (b) executes on every real push; grep found the function reachable from the classification loop, not orphaned.",
+      "derived": true
+    },
+    {
+      "criterion": "evidence-file binding is exact-sha and cannot rescue a different commit",
+      "status": "PASS",
+      "detail": "guard-log-enforce.sh:178-180 grep -rlE '\"commit\"[[:space:]]*:[[:space:]]*\"$sha\"' with $sha from git rev-parse (full 40-hex) \u2014 literal full-hex inside quotes cannot partially match; battery arm 19 (tests/test_guard_log_enforce.sh:318-326) proves a verdict naming a different commit (RED2_SHA) does not rescue WS_SHA: expect_rc 1, 'PASS: gap17098 wrong-sha arm: binding to another commit does not rescue'.",
+      "derived": true
+    },
+    {
+      "criterion": "--no-verify / unguarded push must still FAIL (no relaxation of SCHED-GAP-17021)",
+      "status": "PASS",
+      "detail": "Battery arm 1 rc=1 ('PASS: red arm: unguarded product commit rejected'), malformed arms 6/18 rc=1, REQUIRE_LOCAL unresolvable-marker arm rc=1; scratch-repo probe with no .gitreins/history directory at all: script printed 'FAIL \u2014 1 non-board commit(s) lack valid guard-log evidence' fail-closed (no crash, no silent pass); real-range probe 9c9f0fa2..0faaccc2 in this worktree (which lacks judge runs 1f8b6fe0/22a534db) FAILs rc=1, proving the file-binding path requires the verdict file and does not blanket-green unguarded pushes.",
+      "derived": true
+    }
+  ],
+  "merge_recommendation": "no_concerns_found",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/worktrees/coding-herms-scheduler-SCHED-G",
+      "steps": [
+        {
+          "id": "guard",
+          "type": "script",
+          "passed": true,
+          "output": "WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17098: the guard would be cut off mid-run and report a fail-open PASS. Raising this run's budget to 1920s \u2014 set guards.hook_timeout above guards.test_timeout to fix it at the source.\nTier 1: DEGRADED PASS (skips: go_build=No Go files staged, go_lint=No Go files staged, go_tests=No Go files staged)  (test mode: full, scope: staged (index))\n  \u2713 secrets \u2014 clean (gitleaks + builtin cross-check); scanners: nice=nice -n 10\n  ~ go_build \u2014 skipped (No Go files staged)\n  ~ go_lint \u2014 skipped (No Go files staged)\n  ~ go_tests \u2014 skipped (No Go files staged)\n  guard log: /home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17098/.gitreins/logs/guard-20261130T190432.676632Z.log\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 RED-PROOF: scripts/guard-log-enforce.sh fails a push range whose only non-merge commit is a product commit without Guard-Run/Evidence-Run trailer (CI run 46468454259, commit 0faaccc2). GREEN: EITHER (a) commit-time guard hook appends Guard-Run trailer on commit AND --amend paths, pinned by RED/GREEN battery in scripts/check-invariants.sh stage 3; OR (b) guard-log-enforce accepts an evidence file binding commit -> run id under .gitreins/history/ (judge runs 1f8b6fe0/22a534db exist for 0faaccc2), same battery pins it. No relaxation of SCHED-GAP-17021: --no-verify push must still FAIL.: RED live: `bash scripts/guard-log-enforce.sh 9c9f0fa2 0faaccc2` -> exit_code 1, 'FAIL 0faaccc2a8bc31667cf4866a5b051f9974a99089 ... non-board commit without guard-log evidence: no Guard-Run:/Evidence-Run: trailer and no .gitreins/history verdict file binds this commit'; 0faaccc2 verified a non-merge product commit (touches internal/scheduler/memoryfabric.go et al., git rev-parse 0faaccc2^2 unresolvable). GREEN option (b) implemented: scripts/guard-log-enforce.sh:174-195 evidence_file_run_id() greps .gitreins/history for a verdict.json with \"commit\": \"<full-sha>\" and the missing-trailer case accepts it (guard-log-enforce.sh:312-319). Battery pinned in check-invariants stage 3 (scripts/check-invariants.sh:25,88-94): fresh run of `bash tests/test_guard_log_enforce.sh` -> exit 0, '51 passed, 0 failed' including arms 16-19 (tests/test_guard_log_enforce.sh:268-326): arm16 RED merge-push shape rc=1 naming product sha + '(merge commit)' skipped; arm17 GREEN verdict.json binding rc=0 with 'evidence file: verdict binds run 17098aaa0001'; arm18 malformed trailer NOT rescued by verdict file rc=1; arm19 wrong-sha verdict does not rescue rc=1; and full `bash scripts/check-invariants.sh` shows 'guardlog=0'. No relaxation: arm1 plain unguarded rc=1, scratch-repo probe with NO .gitreins/history dir still FAILs fail-closed, CI gate remains push-time at .github/workflows/ci.yaml:81 (and ci.yml:289).\n  \u2713 green evidence file path is reachable from the CI push gate (no dead code): .github/workflows/ci.yaml:81 and .github/workflows/ci.yml:289 invoke scripts/guard-log-enforce.sh \"${{ github.event.before }}\" \"${{ github.sha }}\" on push with fetch-depth 0; the missing-trailer branch (guard-log-enforce.sh:312) calls evidence_file_run_id() before failing, so contract (b) executes on every real push; grep found the function reachable from the classification loop, not orphaned.\n  \u2713 evidence-file binding is exact-sha and cannot rescue a different commit: guard-log-enforce.sh:178-180 grep -rlE '\"commit\"[[:space:]]*:[[:space:]]*\"$sha\"' with $sha from git rev-parse (full 40-hex) \u2014 literal full-hex inside quotes cannot partially match; battery arm 19 (tests/test_guard_log_enforce.sh:318-326) proves a verdict naming a different commit (RED2_SHA) does not rescue WS_SHA: expect_rc 1, 'PASS: gap17098 wrong-sha arm: binding to another commit does not rescue'.\n  \u2713 --no-verify / unguarded push must still FAIL (no relaxation of SCHED-GAP-17021): Battery arm 1 rc=1 ('PASS: red arm: unguarded product commit rejected'), malformed arms 6/18 rc=1, REQUIRE_LOCAL unresolvable-marker arm rc=1; scratch-repo probe with no .gitreins/history directory at all: script printed 'FAIL \u2014 1 non-board commit(s) lack valid guard-log evidence' fail-closed (no crash, no silent pass); real-range probe 9c9f0fa2..0faaccc2 in this worktree (which lacks judge runs 1f8b6fe0/22a534db) FAILs rc=1, proving the file-binding path requires the verdict file and does not blanket-green unguarded pushes.\nRED-PROOF and GREEN contract (b) both verified live: the enforce script fails 9c9f0fa2..0faaccc2 with rc=1 in a history-less checkout, passes when a committed verdict.json binds the exact sha (battery arms 16-19 all green, 51/51, stage 3 of check-invariants 'guardlog=0'), and the gate remains fail-closed for --no-verify-style pushes; residual environmental failures (live-fleet violations=107, missing pytest) are outside this task's scope. [uncovered failure paths: failure mode 0 (A push to main from a checkout that has graded judge runs in .gitreins/history/ but does NOT commit them: CI (GitHub runner) will still FAIL the push because the runner checkout lacks the untracked history, reintroducing the original hand-edit-to-land workaround unless verdict.json dirs are committed): detected_by is empty \u2014 uncovered failure path; failure mode 2 (verdict.json files containing a substring collision (a verdict whose 'commit' value is a longer sha sharing a prefix... actually guarded: grep anchors the full sha inside quotes, so only exact full-hex matches bind) \u2014 residual risk is a verdict.json with a trailing-quoted duplicate field, which JSON would consider invalid but grep would match): detected_by is empty \u2014 uncovered failure path]",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n  \u2713 RED-PROOF: scripts/guard-log-enforce.sh fails a push range whose only non-merge commit is a product commit without Guard-Run/Evidence-Run trailer (CI run 46468454259, commit 0faaccc2). GREEN: EITHER (a) commit-time guard hook appends Guard-Run trailer on commit AND --amend paths, pinned by RED/GREEN battery in scripts/check-invariants.sh stage 3; OR (b) guard-log-enforce accepts an evidence file binding commit -> run id under .gitreins/history/ (judge runs 1f8b6fe0/22a534db exist for 0faaccc2), same battery pins it. No relaxation of SCHED-GAP-17021: --no-verify push must still FAIL.: RED live: `bash scripts/guard-log-enforce.sh 9c9f0fa2 0faaccc2` -> exit_code 1, 'FAIL 0faaccc2a8bc31667cf4866a5b051f9974a99089 ... non-board commit without guard-log evidence: no Guard-Run:/Evidence-Run: trailer and no .gitreins/history verdict file binds this commit'; 0faaccc2 verified a non-merge product commit (touches internal/scheduler/memoryfabric.go et al., git rev-parse 0faaccc2^2 unresolvable). GREEN option (b) implemented: scripts/guard-log-enforce.sh:174-195 evidence_file_run_id() greps .gitreins/history for a verdict.json with \"commit\": \"<full-sha>\" and the missing-trailer case accepts it (guard-log-enforce.sh:312-319). Battery pinned in check-invariants stage 3 (scripts/check-invariants.sh:25,88-94): fresh run of `bash tests/test_guard_log_enforce.sh` -> exit 0, '51 passed, 0 failed' including arms 16-19 (tests/test_guard_log_enforce.sh:268-326): arm16 RED merge-push shape rc=1 naming product sha + '(merge commit)' skipped; arm17 GREEN verdict.json binding rc=0 with 'evidence file: verdict binds run 17098aaa0001'; arm18 malformed trailer NOT rescued by verdict file rc=1; arm19 wrong-sha verdict does not rescue rc=1; and full `bash scripts/check-invariants.sh` shows 'guardlog=0'. No relaxation: arm1 plain unguarded rc=1, scratch-repo probe with NO .gitreins/history dir still FAILs fail-closed, CI gate remains push-time at .github/workflows/ci.yaml:81 (and ci.yml:289).\n\n\u2026 [1574 chars omitted \u2014 3 line(s)] \u2026\nRED-PROOF and GREEN contract (b) both verified live: the enforce script fails 9c9f0fa2..0faaccc2 with rc=1 in a history-less checkout, passes when a committed verdict.json binds the exact sha (battery arms 16-19 all green, 51/51, stage 3 of check-invariants 'guardlog=0'), and the gate remains fail-closed for --no-verify-style pushes; residual environmental failures (live-fleet violations=107, missing pytest) are outside this task's scope. [uncovered failure paths: failure mode 0 (A push to main from a checkout that has graded judge runs in .gitreins/history/ but does NOT commit them: CI (GitHub runner) will still FAIL the push because the runner checkout lacks the untracked history, reintroducing the original hand-edit-to-land workaround unless verdict.json dirs are committed): detected_by is empty \u2014 uncovered failure path; failure mode 2 (verdict.json files containing a substring collision (a verdict whose 'commit' value is a longer sha sharing a prefix... actually guarded: grep anchors the full sha inside quotes, so only exact full-hex matches bind) \u2014 residual risk is a verdict.json with a trailing-quoted duplicate field, which JSON would consider invalid but grep would match): detected_by is empty \u2014 uncovered failure path]",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "RED-PROOF: scripts/guard-log-enforce.sh fails a push range whose only non-merge commit is a product commit without Guard-Run/Evidence-Run trailer (CI run 46468454259, commit 0faaccc2). GREEN: EITHER (a) commit-time guard hook appends Guard-Run trailer on commit AND --amend paths, pinned by RED/GREEN battery in scripts/check-invariants.sh stage 3; OR (b) guard-log-enforce accepts an evidence file binding commit -> run id under .gitreins/history/ (judge runs 1f8b6fe0/22a534db exist for 0faaccc2), same battery pins it. No relaxation of SCHED-GAP-17021: --no-verify push must still FAIL.",
+                "status": "PASS",
+                "detail": "RED live: `bash scripts/guard-log-enforce.sh 9c9f0fa2 0faaccc2` -> exit_code 1, 'FAIL 0faaccc2a8bc31667cf4866a5b051f9974a99089 ... non-board commit without guard-log evidence: no Guard-Run:/Evidence-Run: trailer and no .gitreins/history verdict file binds this commit'; 0faaccc2 verified a non-merge product commit (touches internal/scheduler/memoryfabric.go et al., git rev-parse 0faaccc2^2 unresolvable). GREEN option (b) implemented: scripts/guard-log-enforce.sh:174-195 evidence_file_run_id() greps .gitreins/history for a verdict.json with \"commit\": \"<full-sha>\" and the missing-trailer case accepts it (guard-log-enforce.sh:312-319). Battery pinned in check-invariants stage 3 (scripts/check-invariants.sh:25,88-94): fresh run of `bash tests/test_guard_log_enforce.sh` -> exit 0, '51 passed, 0 failed' including arms 16-19 (tests/test_guard_log_enforce.sh:268-326): arm16 RED merge-push shape rc=1 naming product sha + '(merge commit)' skipped; arm17 GREEN verdict.json binding rc=0 with 'evidence file: verdict binds run 17098aaa0001'; arm18 malformed trailer NOT rescued by verdict file rc=1; arm19 wrong-sha verdict does not rescue rc=1; and full `bash scripts/check-invariants.sh` shows 'guardlog=0'. No relaxation: arm1 plain unguarded rc=1, scratch-repo probe with NO .gitreins/history dir still FAILs fail-closed, CI gate remains push-time at .github/workflows/ci.yaml:81 (and ci.yml:289)."
+              },
+              {
+                "criterion": "green evidence file path is reachable from the CI push gate (no dead code)",
+                "status": "PASS",
+                "detail": ".github/workflows/ci.yaml:81 and .github/workflows/ci.yml:289 invoke scripts/guard-log-enforce.sh \"${{ github.event.before }}\" \"${{ github.sha }}\" on push with fetch-depth 0; the missing-trailer branch (guard-log-enforce.sh:312) calls evidence_file_run_id() before failing, so contract (b) executes on every real push; grep found the function reachable from the classification loop, not orphaned.",
+                "derived": true
+              },
+              {
+                "criterion": "evidence-file binding is exact-sha and cannot rescue a different commit",
+                "status": "PASS",
+                "detail": "guard-log-enforce.sh:178-180 grep -rlE '\"commit\"[[:space:]]*:[[:space:]]*\"$sha\"' with $sha from git rev-parse (full 40-hex) \u2014 literal full-hex inside quotes cannot partially match; battery arm 19 (tests/test_guard_log_enforce.sh:318-326) proves a verdict naming a different commit (RED2_SHA) does not rescue WS_SHA: expect_rc 1, 'PASS: gap17098 wrong-sha arm: binding to another commit does not rescue'.",
+                "derived": true
+              },
+              {
+                "criterion": "--no-verify / unguarded push must still FAIL (no relaxation of SCHED-GAP-17021)",
+                "status": "PASS",
+                "detail": "Battery arm 1 rc=1 ('PASS: red arm: unguarded product commit rejected'), malformed arms 6/18 rc=1, REQUIRE_LOCAL unresolvable-marker arm rc=1; scratch-repo probe with no .gitreins/history directory at all: script printed 'FAIL \u2014 1 non-board commit(s) lack valid guard-log evidence' fail-closed (no crash, no silent pass); real-range probe 9c9f0fa2..0faaccc2 in this worktree (which lacks judge runs 1f8b6fe0/22a534db) FAILs rc=1, proving the file-binding path requires the verdict file and does not blanket-green unguarded pushes.",
+                "derived": true
+              }
+            ],
+            "summary": "RED-PROOF and GREEN contract (b) both verified live: the enforce script fails 9c9f0fa2..0faaccc2 with rc=1 in a history-less checkout, passes when a committed verdict.json binds the exact sha (battery arms 16-19 all green, 51/51, stage 3 of check-invariants 'guardlog=0'), and the gate remains fail-closed for --no-verify-style pushes; residual environmental failures (live-fleet violations=107, missing pytest) are outside this task's scope. [uncovered failure paths: failure mode 0 (A push to main from a checkout that has graded judge runs in .gitreins/history/ but does NOT commit them: CI (GitHub runner) will still FAIL the push because the runner checkout lacks the untracked history, reintroducing the original hand-edit-to-land workaround unless verdict.json dirs are committed): detected_by is empty \u2014 uncovered failure path; failure mode 2 (verdict.json files containing a substring collision (a verdict whose 'commit' value is a longer sha sharing a prefix... actually guarded: grep anchors the full sha inside quotes, so only exact full-hex matches bind) \u2014 residual risk is a verdict.json with a trailing-quoted duplicate field, which JSON would consider invalid but grep would match): detected_by is empty \u2014 uncovered failure path]",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 1155,
+              "prompt_bytes": 13673
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 1155,
+        "prompt_bytes": 13673
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"SCHED-GAP-17098\"}",
+          "exit_code": 0,
+          "output_sha": "afe121f82254ff47bbc9c241f025aa83280c28b8f9bbaecc47dc318399762bc9"
+        },
+        {
+          "tool": "run_command",
+          "command": "cat .gitreins/config.yaml 2>/dev/null | head -50",
+          "exit_code": 0,
+          "output_sha": "466fbeb6a91efe3ece89a7ccf1f6d5b9497c0d58b0040aec7e7002bce86bb7f6"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls scripts/ && git log --oneline -5",
+          "exit_code": 0,
+          "output_sha": "d878ed990c740de1a5ce6042a07c6130a39b61ed50dad5a331ed736a70f4b570"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"scripts/guard-log-enforce.sh\"}",
+          "exit_code": 0,
+          "output_sha": "ee0d36cd2fb659a571a67e6851c93c6bff8e6319dedacbcd5ecdb040fbfd1c84"
+        },
+        {
+          "tool": "run_command",
+          "command": "git show d6c81980 --stat && echo ---- && git show d6c81980 | head -200",
+          "exit_code": 0,
+          "output_sha": "24c905581a06f9fd3129baefbc4431a35a07f3b6945c14191fd304c0b76a03d5"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n \"stage 3\\|stage3\\|guard-log-enforce\\|guard_log\" scripts/check-invariants.sh | head -40",
+          "exit_code": 0,
+          "output_sha": "605354a75b5dbb572873dcbae128d0ca0e9d512841aba023dca6f0f05b2a1d42"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"scripts/check-invariants.sh\"}",
+          "exit_code": 0,
+          "output_sha": "822219408036e8303ac17e2171a71ae81317d21da3ab818059bdb249f52c728c"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n \"Arm 1[6-9]\\|arm 1[6-9]\\|gap17098\" tests/test_guard_log_enforce.sh | head -30 && wc -l tests/test_guard_log_enforce.sh",
+          "exit_code": 0,
+          "output_sha": "ebda7ea0491748328268188f365bfa9e3fe4e318fb8ebdc0ff31dff2eab390fb"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"tests/test_guard_log_enforce.sh\"}",
+          "exit_code": 0,
+          "output_sha": "03dda80b88f83c0b9ffde05413d26991a9bf0dd5c952a3a04672e5c7ad2be1c5"
+        },
+        {
+          "tool": "run_command",
+          "command": "bash tests/test_guard_log_enforce.sh 2>&1 | tail -30; echo \"EXIT=$?\"",
+          "exit_code": 0,
+          "output_sha": "c35ea8c6f2b9abb1eca2092d781a8daf1ea3be9475166935591f77f0f48d8a7b"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn \"guard-log-enforce\" .github/ 2>/dev/null | head; git status --short | head",
+          "exit_code": 0,
+          "output_sha": "9b241704b79ed6edc6adeaf574c22198894682a71ae9430061a23f6ef649c86c"
+        },
+        {
+          "tool": "run_command",
+          "command": "git cat-file -t 0faaccc2 2>&1; ls .gitreins/history/ 2>/dev/null | tail -5; ls .gitreins/history/2026-11-30/ 2>/dev/null | head -20",
+          "exit_code": 0,
+          "output_sha": "72d51d5f62086ee2c5efed584d9cf058acfd8d21cf2b861c99bc3fd2bd240d79"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rl \"0faaccc2\" .gitreins/history 2>/dev/null | head; for d in .gitreins/history/*/1f8b6fe0* .gitreins/history/*/22a534db*; do echo \"== $d\"; ls \"$d\" 2>/dev/null; grep -o '\"commit\"[^,]*' \"$d/verdict.json\" 2>/dev/null | head -1; done",
+          "exit_code": 0,
+          "output_sha": "d20976bed227cb7b5cae8cd706285337802419327d7378d8ff73d2873da5b026"
+        },
+        {
+          "tool": "run_command",
+          "command": "git log -1 --format='%H%n%B' 0faaccc2 | head -20; echo ----; git log --oneline 9c9f0fa2..0faaccc2 2>/dev/null | head",
+          "exit_code": 0,
+          "output_sha": "b174753fef6870b7ebcc740296770544e19d69b3d58c32349069b2cf7f716420"
+        },
+        {
+          "tool": "run_command",
+          "command": "git diff d6c81980^ d6c81980 -- scripts/guard-log-enforce.sh | head -120",
+          "exit_code": 0,
+          "output_sha": "46d480ebe2637bbfe73dc5f60c233221f0fd96f533fb0c5a2062ce1efe674e6f"
+        },
+        {
+          "tool": "run_command",
+          "command": "bash scripts/guard-log-enforce.sh 9c9f0fa2 0faaccc2; echo \"RC=$?\"; echo ----; git rev-parse -q --verify 0faaccc2^2 >/dev/null 2>&1 && echo \"0faaccc2 IS merge\" || echo \"0faaccc2 NOT merge\"; git diff-tree --no-commit-id --name-only -r 0faaccc2 | head",
+          "exit_code": 0,
+          "output_sha": "a9c2aefbcd3b26bb8e5420622b5cc26160420d488ef0ead6d636601c4ac2aa21"
+        },
+        {
+          "tool": "run_command",
+          "command": "git ls-files .gitreins/history | head -5; echo ----; git rev-list --all --merges --ancestry-path 0faaccc2..HEAD 2>/dev/null | head -3; echo ----; sed -n '70,95p' .github/workflows/ci.yaml",
+          "exit_code": 0,
+          "output_sha": "ae60d590421b183bb33c498cc7d6e2dfce71abf1b0b1db85d21164c4b911ffa4"
+        },
+        {
+          "tool": "run_command",
+          "command": "git log --oneline -3 -- tests/test_guard_log_enforce.sh; git diff d6c81980^ d6c81980 --stat",
+          "exit_code": 0,
+          "output_sha": "3d2d6da0861e4733d04e79a375b0a34da6920a611e61a3b5679871f97f90fa05"
+        },
+        {
+          "tool": "run_command",
+          "command": "timeout 900 bash scripts/check-invariants.sh 2>&1 | tail -25; echo \"RC=$?\"",
+          "exit_code": 0,
+          "output_sha": "6dbd9501f480f490fdbc997c72e46ffd8e638df7cdf19f719e7ee0fbdd34a57e"
+        },
+        {
+          "tool": "run_command",
+          "command": "T=$(mktemp -d) && cd \"$T\" && git init -q -b main && git config user.email t@t && git config user.name t && mkdir -p internal && printf 'package internal\\n' > internal/base.go && git add -A && git commit -q -m init && B=$(git rev-parse HEAD) && printf 'package internal\\n' > internal/x.go && git add x.go 2>/dev/null; git add -A && git commit -q -m \"feat: no guard, no history dir\" && H=$(git rev-parse HEAD) && bash \"$(git -C /home/kara/worktrees/coding-herms-SCHED-GAP-17098 rev-parse --show-toplevel 2>/dev/null || echo /home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17098)/scripts/guard-log-enforce.sh\" \"$B\" \"$H\" 2>&1 | tail -3; echo \"RC=$?\"; cd /; rm -rf \"$T\"",
+          "exit_code": 0,
+          "output_sha": "c0c8fa12772ff986d3e23b2b9597bdd05c8b110fd19eedf3286fd9ab413beadb"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: RED-PROOF live: `bash scripts/guard-log-enforce.sh 9c9f0fa2 0faaccc2` in this worktree -> RC=1, output \\\"FAIL  0faaccc2a8bc31667cf4866a5b051f9974a99089 ... non-board commit without guard-log evidence: no Guard-Run/Evidence-Run trailer and no .gitreins/history verdict file binds this commit\\\"; 0faaccc2 confirmed non-merge product commit (touches internal/scheduler/*). GREEN option (b) implemented: scripts/guard-log-enforce.sh:174-195 evidence_file_run_id() accepts verdict.json under .gitreins/history/<date>/<run-id>/ with \\\"commit\\\": \\\"<full sha>\\\", wired into the `missing` trailer case. Battery pins it: bash tests/test_guard_log_enforce.sh -> exit 0, \\\"51 passed, 0 failed\\\", arms 16-19 (tests/test_guard_log_enforce.sh:268-326) all PASS: arm16 RED merge-push shape rc=1 naming the product sha; arm17 GREEN verdict-file binding rc=0; arm18 malformed trailer not rescued rc=1; arm19 wrong-sha verdict not rescued rc=1. Stage 3 of check-invariants.sh (scripts/check-invariants.sh:25,88) runs this battery and reported \\\"guardlog=0\\\" / 51 passed. No relaxation of SCHED-GAP-17021: arm1 (plain unguarded product commit) still rc=1, malformed still rc=1 (arms 6/18), scratch-repo probe with NO .gitreins/history dir at all still FAILs; CI gate remains push-time at .github/workflows/ci.yaml:81. Note: judge runs 1f8b6fe0/22a534db are not present in this worktree's .gitreins/history (they lived in the landing checkout, untracked) \\u2014 the mechanism-level green the criterion demands is pinned by battery arms 17-19; in checkouts lacking the committed history the real range stays RED (fail-closed, correct direction).\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "85e6df1de45a8e8a26461d787f775c1e4002643b8d161d90e679fa264933d53c"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"{\\\"criterion\\\":\\\"green evidence file path is reachable from the CI push gate (no dead code)\\\",\\\"derived\\\":true,\\\"finding\\\":\\\"PASS\\\",\\\"key\\\":\\\"verified_derived_0\\\",\\\"evidence\\\":\\\".github/workflows/ci.yaml:81 and .github/workflows/ci.yml:289 both run scripts/guard-log-enforce.sh \\\\\\\"${{ github.event.before }}\\\\\\\" \\\\\\\"${{ github.sha }}\\\\\\\" on push with fetch-depth: 0, and the missing-trailer branch of guard-log-enforce.sh calls evidence_file_run_id() before failing, so contract (b) is exercised on every real push. grep .gitreins/history is an untracked-or-committed runtime lookup resolved against the checkout.\\\"}\\n\", \"key\": \"verified_derived_0\"}",
+          "exit_code": 0,
+          "output_sha": "786b3bf311ff2c5b0ba54690f5a76f129d6c8b7af01ffda7d7eac23edfe00d73"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"{\\\"criterion\\\":\\\"evidence-file binding is exact-sha and injection-safe (regex cannot be tricked by partial sha or crafted verdict content)\\\",\\\"derived\\\":true,\\\"finding\\\":\\\"PASS\\\",\\\"key\\\":\\\"verified_derived_0_dup\\\",\\\"evidence\\\":\\\"grep -rlE '\\\\\\\"commit\\\\\\\"[[:space:]]*:[[:space:]]*\\\\\\\"$sha\\\\\\\"' with $sha being a full 40-hex rev-parse output; battery arm 19 (tests/test_guard_log_enforce.sh:318-326) proves a verdict naming a DIFFERENT full sha (RED2_SHA) does not rescue WS_SHA -> rc=1. Full-hex literal inside quotes cannot match a different commit; no injection vector since sha comes from git rev-parse.\\\"}\\n\", \"key\": \"verified_derived_1\"}",
+          "exit_code": 0,
+          "output_sha": "22d5965dbf99a9f315ce57385876e3a910f9cbe915a602e1e2af6dba72ecd42f"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"{\\\"criterion\\\":\\\"--no-verify / unguarded push must still FAIL (no relaxation of SCHED-GAP-17021)\\\",\\\"derived\\\":true,\\\"finding\\\":\\\"PASS\\\",\\\"key\\\":\\\"verified_derived_2\\\",\\\"evidence\\\":\\\"Battery arm 1 rc=1 and arm 10 (localmiss marker) rc=1 with GUARD_LOG_REQUIRE_LOCAL=1; malformed arms 6 and 18 rc=1; scratch repo with NO .gitreins/history dir: `bash guard-log-enforce.sh B H` printed FAIL naming the commit (exit non-zero, fail-closed). Live real-range probe 9c9f0fa2..0faaccc2 in this worktree (which lacks the judge runs) FAILs with rc=1, proving the gate does not blanket-green pushes lacking trailers. trailers/rescue is limited to missing-trailer + exact-sha verdict binding.\\\"}\\n\", \"key\": \"verified_derived_2\"}",
+          "exit_code": 0,
+          "output_sha": "861a38298b470f122bc3ae4f71d8df475622d5dcc056d5921b941e494bae3a25"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 1155,
+    "prompt_bytes": 13673
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "The diff only appends a well-formed in_progress task record (SCHED-GAP-17098) to .gitreins/tasks.yaml, matching the surrounding schema (id/title/criteria/status/created_at ordering, no completed_at for an unfinished task) with valid YAML quoting and folding, and no code changes are present to review for wiring or test gaps.",
+    "review_state": {
+      "emitted": [],
+      "carried": []
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/worktrees/coding-herms-scheduler-SCHED-G",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "summary": "Stage tier1: PASS\n    \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/worktrees/coding-herms-scheduler-SCHED-G\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 RED-PROOF: scripts/guard-log-enforce.sh fails a push range whose only non-merge commit is a product commit without Guard-Run/Evidence-Run trailer (CI run 46468454259, commit 0faaccc2). GREEN: EITHER (a) commit-time guard hook appends Guard-Run trailer on commit AND --amend paths, pinned by RED/GREEN battery in scripts/check-invariants.sh stage 3; OR (b) guard-log-enforce accepts an evidence file binding commit -> run id under .gitreins/history/ (judge runs 1f8b6fe0/22a534db exist for 0faaccc2), same battery pins it. No relaxation of SCHED-GAP-17021: --no-verify push must still FAIL.: RED live: `bash scripts/guard-log-enforce.sh 9c9f0fa2 0faaccc2` -> exit_code 1, 'FAIL 0faaccc2a8bc31667cf4866a5b051f9974a99089 ... non-board commit without guard-log evidence: no Guard-Run:/Evidence-Run: trailer and no .gitreins/history verdict file binds this commit'; 0faaccc2 verified a non-merge product commit (touches internal/scheduler/memoryfabric.go et al., git rev-parse 0faaccc2^2 unresolvable). GREEN option (b) implemented: scripts/guard-log-enforce.sh:174-195 evidence_file_run_id() greps .gitreins/history for a verdict.json with \"commit\": \"<full-sha>\" and the missing-trailer case accepts it (guard-log-enforce.sh:312-319). Battery pinned in check-invariants stage 3 (scripts/check-invariants.sh:25,88-94): fresh run of `bash tests/test_guard_log_enforce.sh` -> exit 0, '51 passed, 0 failed' including arms 16-19 (tests/test_guard_log_enforce.sh:268-326): arm16 RED merge-push shape rc=1 naming product sha + '(merge commit)' skipped; arm17 GREEN verdict.json binding rc=0 with 'evidence file: verdict binds run 17098aaa0001'; arm18 malformed trailer NOT rescued by verdict file rc=1; arm19 wrong-sha verdict does not rescue rc=1; and full `bash scripts/check-invariants.sh` shows 'guardlog=0'. No relaxation: arm1 plain unguarded rc=1, scratch-repo probe with NO .gitreins/history dir still FAILs fail-closed, CI gate remains push-time at .github/workflows/ci.yaml:81 (and ci.yml:289).\n  \u2713 green evidence file path is reachable from the CI push gate (no dead code): .github/workflows/ci.yaml:81 and .github/workflows/ci.yml:289 invoke scripts/guard-log-enforce.sh \"${{ github.event.before }}\" \"${{ github.sha }}\" on push with fetch-depth 0; the missing-trailer branch (guard-log-enforce.sh:312) calls evidence_file_run_id() before failing, so contract (b) executes on every real push; grep found the function reachable from the classification loop, not orphaned.\n  \u2713 evidence-file binding is exact-sha and cannot rescue a different commit: guard-log-enforce.sh:178-180 grep -rlE '\"commit\"[[:space:]]*:[[:space:]]*\"$sha\"' with $sha from git rev-parse (full 40-hex) \u2014 literal full-hex inside quotes cannot partially match; battery arm 19 (tests/test_guard_log_enforce.sh:318-326) proves a verdict naming a different commit (RED2_SHA) does not rescue WS_SHA: expect_rc 1, 'PASS: gap17098 wrong-sha arm: binding to another commit does not rescue'.\n  \u2713 --no-verify / unguarded push must still FAIL (no relaxation of SCHED-GAP-17021): Battery arm 1 rc=1 ('PASS: red arm: unguarded product commit rejected'), malformed arms 6/18 rc=1, REQUIRE_LOCAL unresolvable-marker arm rc=1; scratch-repo probe with no .gitreins/history directory at all: script printed 'FAIL \u2014 1 non-board commit(s) lack valid guard-log evidence' fail-closed (no crash, no silent pass); real-range probe 9c9f0fa2..0faaccc2 in this worktree (which lacks judge runs 1f8b6fe0/22a534db) FAILs rc=1, proving the file-binding path requires the verdict file and does not blanket-green unguarded pushes.\nRED-PROOF and GREEN contract (b) both verified live: the enforce script fails 9c9f0fa2..0faaccc2 with rc=1 in a history-less checkout, passes when a committed verdict.json binds the exact sha (battery arms 16-19 all green, 51/51, stage 3 of check-invariants 'guardlog=0'), and the gate remains fail-closed for --no-verify-style pushes; residual environmental failures (live-fleet violations=107, missing pytest) are outside this task's scope. [uncovered failure paths: failure mode 0 (A push to main from a checkout that has graded judge runs in .gitreins/history/ but does NOT commit them: CI (GitHub runner) will still FAIL the push because the runner checkout lacks the untracked history, reintroducing the original hand-edit-to-land workaround unless verdict.json dirs are committed): detected_by is empty \u2014 uncovered failure path; failure mode 2 (verdict.json files containing a substring collision (a verdict whose 'commit' value is a longer sha sharing a prefix... actually guarded: grep anchors the full sha inside quotes, so only exact full-hex matches bind) \u2014 residual risk is a verdict.json with a trailing-quoted duplicate field, which JSON would consider invalid but grep would match): detected_by is empty \u2014 uncovered failure path]\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-11-30T19:08:16.709155",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-11-30T19:08:16.864623+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 13630,
+        "truncated": false,
+        "source": "git show d6c81980e9d2"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 1156,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "SCHED-GAP-17098"
+  }
+}
