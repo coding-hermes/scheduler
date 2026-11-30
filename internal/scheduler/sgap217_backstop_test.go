@@ -123,9 +123,9 @@ func TestBackstopMaxAge_envOverride(t *testing.T) {
 	}
 }
 
-// TestBackstopMaxAge_waveCeiling — wave_tick_timeout above the 4h ceiling
-// (only possible via env or a hand-edited row) is clamped to 4h. The
-// helper must return 4h + 30m, not 5h + 30m.
+// TestBackstopMaxAge_waveCeiling — wave_tick_timeout above the 6h ceiling
+// (only possible via env or a hand-edited row) is clamped to 6h. The
+// helper must return 6h + 30m, not 8h + 30m.
 func TestBackstopMaxAge_waveCeiling(t *testing.T) {
 	db := newTestDB(t)
 	l := newLoopForBackstop(t, db, 2*time.Hour)
@@ -133,11 +133,11 @@ func TestBackstopMaxAge_waveCeiling(t *testing.T) {
 	sg217InsertRunningTick(t, db, "proj-coding-hermes", 30*time.Minute)
 	setNamespace(t, db, "coding-hermes", "proj-coding-hermes", true, "3h")
 
-	t.Setenv(envWaveTickTimeout, "5h")
+	t.Setenv(envWaveTickTimeout, "8h")
 	got := l.backstopMaxAge()
 	want := maxDuration(waveTickTimeoutCeiling+backstopGrace, backstopFloor)
 	if got != want {
-		t.Fatalf("ceiling-clamped backstop = %v, want %v (4h + 30m grace)", got, want)
+		t.Fatalf("ceiling-clamped backstop = %v, want %v (6h + 30m grace)", got, want)
 	}
 }
 
