@@ -21,6 +21,25 @@
 #                               the .gitreins/history/<date>/<run-id> dir name)
 #     Evidence-Run: <run-id>   (accepted alias)
 #
+# Evidence-file binding (SCHED-GAP-17098, contract (b))
+# -----------------------------------------------------
+# A trailer is not the only auditable form: when the guard/judge pipeline's
+# run history is committed in-tree (gitreins writes verdict.json files under
+# .gitreins/history/<date>/<run-id>/, and the fleet commits those dirs), the
+# verdict file itself binds the run id to the exact graded commit sha
+# ("commit": "<sha>"). A product commit with NO message trailer is therefore
+# accepted when a committed (or present-in-checkout) verdict file under
+# .gitreins/history/ binds that run id to the commit's full sha — this is
+# the path that let merge-push 46468454259 (commit 0faaccc2, judge runs
+# 1f8b6fe0/22a534db) land only after hand-editing the message. The binding
+# is inherently local evidence (it is resolved against THIS checkout's
+# .gitreins/history/, so it is always "require_local"-grade).
+#
+# A MALFORMED trailer (a Guard-Run: value that matches neither id form)
+# is still a violation even when a verdict file binds the commit: the
+# message asserts evidence in a form that cannot be audited, and the file
+# fallback is only for commits that assert nothing.
+#
 # A "guarded" commit is one whose message carries such a trailer with a
 # plausible run id. Two id forms are accepted, matching what gitreins
 # actually mints:
@@ -149,6 +168,28 @@ extract_marker() {
         printf 'malformed <empty>\n'
     else
         printf 'missing\n'
+    fi
+}
+
+# evidence_file_run_id <sha>
+# Contract (b) SCHED-GAP-17098: echo the run id of the verdict file under
+# .gitreins/history/<date>/<run-id>/verdict.json whose "commit" field binds
+# the run to <sha>'s full hex; rc 1 when nothing binds. Presence of a graded
+# run at the exact sha is the evidence (any pass_class); the run id is
+# validated against the same id grammar as trailer markers.
+evidence_file_run_id() {
+    local sha="$1" hit runid
+    hit="$(grep -rlE "\"commit\"[[:space:]]*:[[:space:]]*\"$sha\"" \
+        .gitreins/history 2>/dev/null \
+        | grep '/verdict\.json$' | sort | head -n 1)"
+    if [ -z "$hit" ]; then
+        return 1
+    fi
+    runid="$(basename "$(dirname "$hit")")"
+    if valid_run_id "$runid"; then
+        printf '%s\n' "$runid"
+    else
+        return 1
     fi
 }
 
@@ -296,10 +337,19 @@ while IFS= read -r sha; do
                 "$prog" "$sha" "$subject" "$value"
             ;;
         missing)
-            violations="${violations}${sha}
+            # Contract (b) SCHED-GAP-17098: no trailer at all — fall back to
+            # an evidence file under .gitreins/history/ binding the commit to
+            # a graded run. A MALFORMED trailer never takes this path.
+            ev_run="$(evidence_file_run_id "$sha")"
+            if [ -n "$ev_run" ]; then
+                printf '%s: ok    %s (evidence file: verdict binds run %s to this commit) "%s"\n' \
+                    "$prog" "$sha" "$ev_run" "$subject"
+            else
+                violations="${violations}${sha}
 "
-            printf '%s: FAIL  %s "%s" — non-board commit without guard-log evidence: no Guard-Run:/Evidence-Run: trailer naming its gitreins guard run\n' \
-                "$prog" "$sha" "$subject"
+                printf '%s: FAIL  %s "%s" — non-board commit without guard-log evidence: no Guard-Run:/Evidence-Run: trailer and no .gitreins/history verdict file binds this commit to a run\n' \
+                    "$prog" "$sha" "$subject"
+            fi
             ;;
     esac
 done < <(git rev-list "$base_sha..$head_sha")
@@ -320,7 +370,7 @@ if [ "$n_violations" -gt 0 ]; then
         [ -n "$sha" ] || continue
         printf '  - %s (%s)\n' "$sha" "$(git log -1 --format=%s "$sha")"
     done
-    printf '%s: add the trailer "Guard-Run: <run-id>" (or "Evidence-Run: <run-id>") from the gitreins guard run that checked the commit — a --no-verify push is exactly what this gate exists to catch (SCHED-GAP-17021).\n' "$prog"
+    printf '%s: add the trailer "Guard-Run: <run-id>" (or "Evidence-Run: <run-id>") from the gitreins guard run that checked the commit — or commit the run'"'"'s .gitreins/history/<date>/<run-id>/verdict.json so its "commit" binding names the sha (SCHED-GAP-17098) — a --no-verify push is exactly what this gate exists to catch (SCHED-GAP-17021).\n' "$prog"
     exit 1
 fi
 
