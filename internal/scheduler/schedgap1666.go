@@ -150,6 +150,20 @@ type CooldownGateRequest struct {
 	// TasksWork is the SCHED-GAP-124 waiver signal: a tasks-admission lane
 	// whose board currently holds admissible (non-perpetual) work.
 	TasksWork bool
+
+	// SCHED-GAP-17089: InfraFailed marks a lane whose last tick failed with
+	// an infra-class signature — the failure_cause.go single authority
+	// (loadHostFailureLanes) over the STORED signature, not a second
+	// matcher. InfraStreak is the lane's persistent projects.infra_streak
+	// (migration v96). While InfraFailed holds and InfraStreak is below the
+	// 3-retry cap, the failed tick did NOT consume the cadence: the
+	// predicate admits the lane at the next evaluation and names the infra
+	// requeue (AdmissionReasonInfraRequeue) instead of failed_cooldown /
+	// cooldown. InfraFailed=false is the fail-closed default (nil DB,
+	// unreadable signature) — the lane paces on its normal cadence exactly
+	// as pre-17089.
+	InfraFailed bool
+	InfraStreak int
 }
 
 // CooldownGateDecision is the shared predicate's answer.
@@ -238,7 +252,24 @@ func effectiveCooldownGate(req CooldownGateRequest, now time.Time) CooldownGateD
 		return dec
 	}
 
-	// 2. The tasks-admission waiver (SCHED-GAP-124) for every other entry
+	// 2. SCHED-GAP-17089: an infra-class failed tick does not count as
+	// that iteration (owner ruling, lever 4). While the lane's persistent
+	// infra streak is below the 3-retry cap, the cadence cooldown is NOT
+	// consumed by the failure — the lane goes back to the head of the line
+	// and is selected again on the next evaluation pass, on every path
+	// this predicate guards (tasks-waiver stand-down AND cooldown-mode
+	// pin). At/after the cap the check falls through and every branch
+	// below paces the lane on its NORMAL cadence unchanged. The answer
+	// NAMES the infra requeue so an operator can tell it apart from a
+	// cadence-legitimate admission. Fail-closed: InfraFailed=false (an
+	// unreadable signature) never reaches this branch.
+	if infraRequeueActive(req.InfraFailed, req.InfraStreak) {
+		dec.Reason = AdmissionReasonInfraRequeue
+		dec.RemainingS = 0
+		return dec
+	}
+
+	// 3. The tasks-admission waiver (SCHED-GAP-124) for every other entry
 	// point. A tasks lane whose board holds admissible non-perpetual work is
 	// admitted immediately — that IS its cooldown semantics, not a bypass. A
 	// FAILED last tick (SCHED-GAP-214) or repeated failures (SCHED-GAP-133)
@@ -253,7 +284,7 @@ func effectiveCooldownGate(req CooldownGateRequest, now time.Time) CooldownGateD
 		return dec
 	}
 
-	// 3. The remaining sanctioned bypasses — each validated against its
+	// 4. The remaining sanctioned bypasses — each validated against its
 	// entitlement.
 	switch req.Bypass {
 	case CooldownBypassManual:
@@ -319,16 +350,25 @@ SELECT cooldown_s, COALESCE(cooldown_pin_s, 0), priority,
        COALESCE(consecutive_failures, 0), COALESCE(last_tick_completed, ''),
        COALESCE(admission_mode, ''),
        COALESCE((SELECT admission_mode FROM namespaces ns WHERE ns.id = projects.namespace_id), ''),
-       COALESCE(workdir, ''), COALESCE(board_ownership, ''), COALESCE(last_tick_status, '')
+       COALESCE(workdir, ''), COALESCE(board_ownership, ''), COALESCE(last_tick_status, ''),
+       COALESCE(infra_streak, 0)
   FROM projects WHERE name = ?`, call.Project).Scan(
 		&req.CooldownS, &pin, &req.Priority, &req.ConsecutiveFailures, &lastComp,
-		&projMode, &nsMode, &req.Workdir, &req.BoardOwnership, &req.LastTickStatus)
+		&projMode, &nsMode, &req.Workdir, &req.BoardOwnership, &req.LastTickStatus,
+		&req.InfraStreak)
 	if err != nil {
 		if err != sql.ErrNoRows {
 			log.Printf("COOLDOWN-GATE: project row %s unreadable (%v) — falling open to the caller's own decision", call.Project, err)
 		}
 		return req, false
 	}
+	// SCHED-GAP-17089: the infra verdict rides the same single-authority
+	// grouped read the packers and the eligibility mirror use — a lane whose
+	// last failed tick carries an infra-class signature requeues ahead of
+	// its cadence while its streak is below the cap. A lookup failure (the
+	// call above or the host read) leaves InfraFailed=false: fail CLOSED to
+	// normal cadence.
+	req.InfraFailed = loadHostFailureLanes(l.db)[call.Project]
 	if pin > 0 {
 		p := pin
 		req.CooldownPinS = &p

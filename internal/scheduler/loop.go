@@ -1781,7 +1781,7 @@ func (l *Loop) countEligibleProjects(now time.Time, runningSet map[string]bool) 
 	// row, and the gate's event leg must not query inside the cursor.
 	eventStasis := loadEventStasisVerdicts(l.db)
 	rows, err := l.db.QueryContext(context.Background(),
-		`SELECT name, cooldown_s, COALESCE(cooldown_pin_s, 0), priority, COALESCE(last_tick_completed, ''), COALESCE(consecutive_failures, 0), COALESCE(bump_active, 0), COALESCE(bump_cooldown_s, 0), COALESCE(admission_mode, ''), COALESCE((SELECT admission_mode FROM namespaces WHERE id = projects.namespace_id), ''), COALESCE(workdir, ''), COALESCE(board_ownership, ''), COALESCE(last_tick_status, ''), COALESCE(no_progress_ticks, 0), COALESCE(cooldown_floor_s, 0) FROM projects WHERE enabled = 1`)
+		`SELECT name, cooldown_s, COALESCE(cooldown_pin_s, 0), priority, COALESCE(last_tick_completed, ''), COALESCE(consecutive_failures, 0), COALESCE(bump_active, 0), COALESCE(bump_cooldown_s, 0), COALESCE(admission_mode, ''), COALESCE((SELECT admission_mode FROM namespaces WHERE id = projects.namespace_id), ''), COALESCE(workdir, ''), COALESCE(board_ownership, ''), COALESCE(last_tick_status, ''), COALESCE(infra_streak, 0), COALESCE(no_progress_ticks, 0), COALESCE(cooldown_floor_s, 0) FROM projects WHERE enabled = 1`)
 	if err != nil {
 		log.Printf("EVAL-ZERO-SELECT: query eligible projects: %v", err)
 		return 0
@@ -1798,8 +1798,9 @@ func (l *Loop) countEligibleProjects(now time.Time, runningSet map[string]bool) 
 		var bumpActive, bumpCD int
 		var projMode, nsMode, workdir, boardOwnership, lastStatus string
 		var noopStreak, cooldownFloorS int
+		var infraStreak int
 		if err := rows.Scan(&name, &cooldown, &pinS, &priority, &lastComp, &consecFailures, &bumpActive, &bumpCD,
-			&projMode, &nsMode, &workdir, &boardOwnership, &lastStatus, &noopStreak, &cooldownFloorS); err != nil {
+			&projMode, &nsMode, &workdir, &boardOwnership, &lastStatus, &infraStreak, &noopStreak, &cooldownFloorS); err != nil {
 			continue
 		}
 		if runningSet[name] {
@@ -1854,6 +1855,11 @@ func (l *Loop) countEligibleProjects(now time.Time, runningSet map[string]bool) 
 			BoardOwnership:      boardOwnership,
 			BlackoutWindows:     l.packer.blackoutWindows,
 			Calculator:          l.calculator,
+			// SCHED-GAP-17089: the lane's infra verdict rides the same
+			// single-authority host set the packers read, so the mirror's
+			// cooldown-mode leg agrees with the predicate.
+			InfraFailed: hostFailureLanes[name],
+			InfraStreak: infraStreak,
 		}, now)
 		cooldownDur := gate.Cooldown
 		if gate.SkipMode {
@@ -1867,8 +1873,14 @@ func (l *Loop) countEligibleProjects(now time.Time, runningSet map[string]bool) 
 		// of admission mode: in cooldown mode the cooldown check below is
 		// already ≥ the pacing floor for every pinned project, so this
 		// only bites tasks-mode rows (the intent).
-		if tasksPacingDeferred(comp, now) {
-			continue // post-tick pacing: packer defers this project
+		// SCHED-GAP-17089: an infra-requeued lane below the 3-retry cap
+		// skips the pacing floor too — the packers do (the requeue admits
+		// at the next eval), so the mirror must agree or the alarm lies.
+		if !hostFailureLanes[name] || !lastTickStatusFailed(lastStatus) ||
+			!infraRequeueActive(hostFailureLanes[name], infraStreak) {
+			if tasksPacingDeferred(comp, now) {
+				continue // post-tick pacing: packer defers this project
+			}
 		}
 		// SCHED-GAP-214 mirror: a tasks-mode lane whose last tick FAILED
 		// paces on its full effective cooldown (waiver stood down) — the
@@ -1880,7 +1892,13 @@ func (l *Loop) countEligibleProjects(now time.Time, runningSet map[string]bool) 
 		if mode == database.AdmissionModeTasks && tasksAdmissionDue(workdir, boardOwnership) &&
 			lastTickStatusFailed(lastStatus) {
 			if hostFailureLanes[name] {
-				if hostFailurePacingDeferred(comp, now) {
+				// SCHED-GAP-17089: below the infra-retry cap the cadence slot
+				// is not consumed — the mirror must count the lane eligible
+				// exactly when the packers select it (GAP-050). At/after the
+				// cap the lane falls back to normal cadence: the 17036 SHORT
+				// floor governs again.
+				if !infraRequeueActive(hostFailureLanes[name], infraStreak) &&
+					hostFailurePacingDeferred(comp, now) {
 					continue
 				}
 			} else if now.Sub(comp) < cooldownDur {
@@ -2121,6 +2139,15 @@ const (
 	// the full cooldown. Carries cooldown_remaining_s (the SHORT floor's
 	// countdown).
 	AdmissionReasonFailedCooldownHost = "failed_cooldown_host"
+	// SCHED-GAP-17089: an INFRA-class failed tick does not count as that
+	// iteration (owner lever-4 ruling) — while the lane's persistent
+	// infra_streak is below the 3-retry cap the failed tick consumed NO
+	// cadence at all: the lane requeues at the head of the line and this
+	// reason names the admission the shared predicate granted ahead of the
+	// cooldown. Carries NO cooldown_remaining_s — there is nothing left to
+	// wait out. At/after the cap the lane paces on normal cadence and this
+	// reason can no longer fire.
+	AdmissionReasonInfraRequeue = "infra_requeue"
 )
 
 // admissionReasonVocabulary is the frozen vocabulary in reporting order.
@@ -2139,6 +2166,10 @@ var admissionReasonVocabulary = []string{
 	AdmissionReasonNoWork,
 	AdmissionReasonFailedCooldown,
 	AdmissionReasonFailedCooldownHost,
+	// SCHED-GAP-17089: the infra requeue admission — an infra-class failed
+	// tick consumed no cadence, the lane goes back to the head of the line
+	// while its streak is below the 3-retry cap.
+	AdmissionReasonInfraRequeue,
 	AdmissionReasonBoardUnchanged,
 	// SCHED-GAP-1657: a BUILDER lane whose board holds pending rows and
 	// every one of them is stale (status still pending but commit_hash

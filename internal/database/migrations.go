@@ -27,7 +27,7 @@ import (
 // metricsEscalations block of /api/v1/metrics.
 // SCHED-GAP-17022 lands v94 (ticks.resumed_after_abort / resumed_from_tick)
 // for the fresh attempt's durable resume marker.
-const latestMigration = 95 // SCHED-GAP-17007 M2: event_source/event_watermark/event_watermark_seen columns
+const latestMigration = 96 // SCHED-GAP-17089: projects.infra_streak column
 
 // migration describes a single forward-only schema change.
 type migration struct {
@@ -2203,6 +2203,38 @@ ALTER TABLE ticks ADD COLUMN resumed_from_tick TEXT NOT NULL DEFAULT '';
 ALTER TABLE projects ADD COLUMN event_source TEXT NOT NULL DEFAULT '';
 ALTER TABLE projects ADD COLUMN event_watermark TEXT NOT NULL DEFAULT '';
 ALTER TABLE projects ADD COLUMN event_watermark_seen TEXT;
+`,
+	},
+	{
+		// SCHED-GAP-17089 (lever 4, owner ruling 2026-11-29): an
+		// infra-class failed tick does not count as that iteration — the
+		// tick goes back to the head of the line and the lane requeues at
+		// the next evaluation, bounded by a 3-consecutive-infra-retry cap
+		// that falls back to normal cadence.
+		//
+		//   infra_streak — the persistent count of CONSECUTIVE infra-class
+		//                  (host-caused per the SCHED-GAP-173 single
+		//                  authority) terminal tick failures. Written by
+		//                  lifecycle.Complete in the same finalization
+		//                  UPDATE that stamps last_tick_status: +1 on an
+		//                  infra-class failed/timeout tick, reset to 0 by
+		//                  any completed tick or work-caused terminal tick,
+		//                  untouched by aborted/deferred rows.
+		//
+		// SQL-auditable like the v38 last_tick_status precedent:
+		//   SELECT name, infra_streak FROM projects WHERE infra_streak >= 3;
+		// names every lane pacing on normal cadence because it exhausted
+		// its requeues. The column is deliberately NOT
+		// projects.consecutive_failures: SCHED-GAP-143 leaves that counter
+		// untouched for transport-class failures, and FailureBackoff
+		// (S-GAP-001) and auto-disable (SCHED-GAP-018/134) read it — an
+		// infra retry must never accelerate a lane's backoff or arm its
+		// breaker. ADDITIVE ALTER; no rebuild. Default 0: a lane that
+		// never ticked is not mid-retry.
+		version: 96,
+		desc:    "SCHED-GAP-17089: projects.infra_streak — consecutive infra-class (host-caused) terminal failures; the lane requeues at the head of the line while the streak is below the 3-retry cap and paces on normal cadence at/after it (streak never reuses consecutive_failures, SCHED-GAP-143)",
+		stmt: `
+ALTER TABLE projects ADD COLUMN infra_streak INTEGER NOT NULL DEFAULT 0;
 `,
 	},
 }

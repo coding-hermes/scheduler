@@ -364,6 +364,12 @@ func (m *MultiPoolPacker) Pack(
 					BoardOwnership:      pu.Project.BoardOwnership,
 					BlackoutWindows:     m.blackoutWindows,
 					Calculator:          urgencyCalc,
+					// SCHED-GAP-17089: the host set + persistent streak the
+					// tasks branch below and the predicate both read — the
+					// selection gate's answer and the packers' are the one
+					// shared admission decision.
+					InfraFailed: m.hostFailureLanes[pu.Project.Name],
+					InfraStreak: pu.Project.InfraStreak,
 				}, now)
 				cooldownDur := gate.Cooldown
 				if gate.SkipMode {
@@ -388,9 +394,19 @@ func (m *MultiPoolPacker) Pack(
 					// closed to the full cooldown.
 					if lastTickStatusFailed(pu.Project.LastTickStatus) {
 						if m.hostFailureLanes[pu.Project.Name] {
-							if hostFailurePacingDeferred(lt, now) {
-								noteFailureCausePacing(pu.Project.Name, hostFailurePacingFloor())
-								continue // host-caused: short floor not elapsed
+							// SCHED-GAP-17089: below the infra-retry cap the
+							// cadence slot is NOT consumed at all — the lane
+							// requeues at the next eval (no short floor, no
+							// effective cooldown, no GAP-136 jitter). At/after
+							// the cap it falls back to normal cadence: the
+							// SCHED-GAP-17036 short floor.
+							if !infraRequeueActive(m.hostFailureLanes[pu.Project.Name], pu.Project.InfraStreak) {
+								if hostFailurePacingDeferred(lt, now) {
+									noteFailureCausePacing(pu.Project.Name, hostFailurePacingFloor())
+									continue // cap exceeded: short floor not elapsed
+								}
+							} else {
+								noteInfraRequeue(pu.Project.Name, pu.Project.InfraStreak)
 							}
 						} else if now.Sub(lt) < cooldownDur {
 							continue // post-failure cooldown not elapsed
@@ -419,7 +435,11 @@ func (m *MultiPoolPacker) Pack(
 					// tasks-mode project waits pacing+jitter after ANY terminal
 					// tick before re-admission (anti-herd spacing, Bane's
 					// "don't spawn at 0ms" ruling).
-					if tasksPacingDeferredJittered(&lt, now) {
+					// SCHED-GAP-17089: an infra-requeued lane below the cap
+					// skips the jitter floor too — the requeue admits at the
+					// next eval, the cadence slot is not consumed.
+					if !infraRequeueActive(m.hostFailureLanes[pu.Project.Name], pu.Project.InfraStreak) &&
+						tasksPacingDeferredJittered(&lt, now) {
 						continue
 					}
 					// SCHED-GAP-1657: the stale-premise gate on the tasks-mode
@@ -591,6 +611,12 @@ func (m *MultiPoolPacker) Pack(
 						BoardOwnership:      pu.Project.BoardOwnership,
 						BlackoutWindows:     m.blackoutWindows,
 						Calculator:          urgencyCalc,
+						// SCHED-GAP-17089: the queue mirror follows the
+						// same shared predicate as the selection gate —
+						// an infra-requeued lane below the cap is not
+						// queued-blocked by its cooldown either.
+						InfraFailed: m.hostFailureLanes[pu.Project.Name],
+						InfraStreak: pu.Project.InfraStreak,
 					}, now)
 					if gate.SkipMode {
 						continue // skip mode — not queued

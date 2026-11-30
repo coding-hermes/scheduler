@@ -436,6 +436,12 @@ func (m *MultiPoolPacker) packFlat(
 				BoardOwnership:      s.proj.BoardOwnership,
 				BlackoutWindows:     m.blackoutWindows,
 				Calculator:          urgencyCalc,
+				// SCHED-GAP-17089: the host set + persistent streak the tasks
+				// branch below and the predicate both read — the packFlat gate
+				// and every other entry point are the one shared admission
+				// decision.
+				InfraFailed: m.hostFailureLanes[s.proj.Name],
+				InfraStreak: s.proj.InfraStreak,
 			}, now)
 			cooldownDur := gate.Cooldown
 			if gate.SkipMode {
@@ -458,9 +464,19 @@ func (m *MultiPoolPacker) packFlat(
 				// cooldown.
 				if lastTickStatusFailed(s.proj.LastTickStatus) {
 					if m.hostFailureLanes[s.proj.Name] {
-						if hostFailurePacingDeferred(*s.lastTick, now) {
-							noteFailureCausePacing(s.proj.Name, hostFailurePacingFloor())
-							continue // host-caused: short floor not elapsed
+						// SCHED-GAP-17089: below the infra-retry cap the
+						// cadence slot is NOT consumed at all — the lane
+						// requeues at the next eval (no short floor, no
+						// effective cooldown, no GAP-136 jitter). At/after
+						// the cap it falls back to normal cadence: the
+						// SCHED-GAP-17036 short floor.
+						if !infraRequeueActive(m.hostFailureLanes[s.proj.Name], s.proj.InfraStreak) {
+							if hostFailurePacingDeferred(*s.lastTick, now) {
+								noteFailureCausePacing(s.proj.Name, hostFailurePacingFloor())
+								continue // cap exceeded: short floor not elapsed
+							}
+						} else {
+							noteInfraRequeue(s.proj.Name, s.proj.InfraStreak)
 						}
 					} else if now.Sub(*s.lastTick) < cooldownDur {
 						continue // post-failure cooldown not elapsed
@@ -483,7 +499,11 @@ func (m *MultiPoolPacker) packFlat(
 					}
 				}
 				// SCHED-GAP-136: post-tick pacing floor (see packer_select.go).
-				if tasksPacingDeferredJittered(s.lastTick, now) {
+				// SCHED-GAP-17089: an infra-requeued lane below the cap
+				// skips the jitter floor too — the requeue admits at the
+				// next eval, the cadence slot is not consumed.
+				if !infraRequeueActive(m.hostFailureLanes[s.proj.Name], s.proj.InfraStreak) &&
+					tasksPacingDeferredJittered(s.lastTick, now) {
 					continue
 				}
 				// SCHED-GAP-1657: the stale-premise gate on the tasks-mode

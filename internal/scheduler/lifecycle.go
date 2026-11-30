@@ -763,9 +763,20 @@ func (lt *LifecycleTracker) complete(outcome TickOutcome, repairAware bool) (Rep
 	case TickDeferred:
 		lastStatus = database.LastStatusDeferred
 	}
-	_, err = lt.db.Exec(`
-		UPDATE projects SET last_tick_completed = ?, last_tick_status = ? WHERE name = ?
-	`, outcome.Finished.Format(time.RFC3339), lastStatus, outcome.Project)
+	// SCHED-GAP-17089: the infra-retry streak rides the SAME single write —
+	// the coverage convention again, no second UPDATE that could silently
+	// miss a row. Completed resets the streak (a good run), a work-caused
+	// terminal tick resets it (the ruling's reset rule), an infra-class
+	// failed/timeout tick increments it (the requeue ledger), and an
+	// aborted/deferred row touches it in neither direction (not a lane
+	// verdict — the same exclusion lastTickStatusFailed applies). The
+	// classification is the SCHED-GAP-173 single authority (failureCause
+	// over the same computed stamp and final error text this UPDATE stores),
+	// so writer and every reader-side classifier agree by construction.
+	infraStreakSet := infraStreakSetFor(outcome.Status, failureReason, outcome.Error)
+	_, err = lt.db.Exec(fmt.Sprintf(`
+		UPDATE projects SET last_tick_completed = ?, last_tick_status = ?%s WHERE name = ?
+	`, infraStreakSet), outcome.Finished.Format(time.RFC3339), lastStatus, outcome.Project)
 	if err != nil {
 		log.Printf("WARN: failed to update last_tick_completed/last_tick_status for %s: %v", outcome.Project, err)
 	}

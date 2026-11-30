@@ -187,6 +187,14 @@ type scored struct {
 	// deferred). True-prefixed helper on the struct: after a FAILED tick the
 	// tasks-mode waiver stands down (see the Pick gate below).
 	lastTickStatusFailed bool
+	// SCHED-GAP-17089: the lane's infra-requeue facts — the persistent
+	// projects.infra_streak (migration v96) and whether the lane's last
+	// failed tick carries an infra-class signature (infraFailed, the
+	// failure_cause.go single authority, pre-loaded per Pick pass from
+	// loadHostFailureLanes). While the requeue is active the cadence slot
+	// is not consumed at the tasks-waiver branch or the cooldown pin.
+	infraStreak int
+	infraFailed bool
 	// NOOP-PACING: projects.no_progress_ticks (consecutive no-artifact ticks)
 	// and projects.cooldown_floor_s — the pacing base the no-op streak is
 	// spaced on (see noop_pacing.go). Read here because this legacy Pick path
@@ -266,6 +274,7 @@ func (p *Packer) Pick(now time.Time, spawnerRunning map[string]bool) ([]PackedPr
 		       COALESCE(p.prompt, ''), COALESCE(p.prompt_mode, 'append'), COALESCE(ns.default_prompt, ''), COALESCE(ns.id, ''), COALESCE(ns.max_concurrent, 0), COALESCE(ns.model_chain, ''), COALESCE(p.routing_mode, ''), COALESCE(ns.routing_mode, ''),
 		       COALESCE(p.bump_active, 0), COALESCE(p.bump_cooldown_s, 0), COALESCE(p.bump_remaining_ticks, 0),
 		       p.consecutive_failures, COALESCE(p.last_tick_status, ''),
+		       COALESCE(p.infra_streak, 0),
 		       COALESCE(p.no_progress_ticks, 0), COALESCE(p.cooldown_floor_s, 0),
 		       COALESCE(ns.admission_mode, ''), COALESCE(p.admission_mode, ''), COALESCE(p.board_ownership, ''),
 		       COALESCE(p.idle_intervention, -1), COALESCE(ns.idle_intervention, -1),
@@ -304,6 +313,7 @@ func (p *Packer) Pick(now time.Time, spawnerRunning map[string]bool) ([]PackedPr
 			&s.prompt, &s.promptMode, &s.namespaceDefaultPmt, &s.namespaceID, &s.namespaceMaxConc, &s.namespaceChain, &s.routingMode, &s.namespaceRoutingMode,
 			&s.bumpActive, &s.bumpCooldownS, &s.bumpRemaining,
 			&s.consecutiveFailures, &lastStatus,
+			&s.infraStreak,
 			&s.noopStreak, &s.cooldownFloorS,
 			&s.admissionNsMode, &s.admissionMode, &s.boardOwnership,
 			&s.idleIntervention, &s.nsIdleIntervention,
@@ -327,6 +337,10 @@ func (p *Packer) Pick(now time.Time, spawnerRunning map[string]bool) ([]PackedPr
 		}
 		// SCHED-GAP-214: after a FAILED tick the tasks-mode waiver stands down.
 		s.lastTickStatusFailed = lastTickStatusFailed(lastStatus)
+		// SCHED-GAP-17089: mark the lane's infra verdict once per Pick pass —
+		// the failure_cause.go single authority the tasks branches below and
+		// the shared-predicate wrapper both consume.
+		s.infraFailed = hostFailureLanes[s.name]
 		// SCHED-GAP-1678: keep the raw status for the board-stasis gate's
 		// completed-previous-tick leg.
 		s.lastTickStatus = lastStatus
@@ -590,11 +604,20 @@ func (p *Packer) Pick(now time.Time, spawnerRunning map[string]bool) ([]PackedPr
 			// work-signature failure keeps the full cooldown. A lookup
 			// failure fails closed to the full cooldown.
 			if s.lastTickStatusFailed && s.lastTickAt != nil {
-				if hostFailureLanes[s.name] {
-					if hostFailurePacingDeferred(*s.lastTickAt, now) {
-						noteFailureCausePacing(s.name, hostFailurePacingFloor())
-						totalSkippedCooldown++
-						continue // host-caused: short floor not elapsed
+				if s.infraFailed {
+					// SCHED-GAP-17089: below the infra-retry cap the
+					// cadence slot is NOT consumed at all — the lane
+					// requeues at the next eval (no short floor, no
+					// effective cooldown). At/after the cap it falls back
+					// to normal cadence: the SCHED-GAP-17036 short floor.
+					if !infraRequeueActive(s.infraFailed, s.infraStreak) {
+						if hostFailurePacingDeferred(*s.lastTickAt, now) {
+							noteFailureCausePacing(s.name, hostFailurePacingFloor())
+							totalSkippedCooldown++
+							continue // cap exceeded: short floor not elapsed
+						}
+					} else {
+						noteInfraRequeue(s.name, s.infraStreak)
 					}
 				} else if now.Sub(*s.lastTickAt) < cooldownDur {
 					totalSkippedCooldown++
@@ -629,7 +652,11 @@ func (p *Packer) Pick(now time.Time, spawnerRunning map[string]bool) ([]PackedPr
 				}
 			}
 			// SCHED-GAP-136: post-tick pacing floor (see packer_select.go).
-			if tasksPacingDeferredJittered(s.lastTickAt, now) {
+			// SCHED-GAP-17089: an infra-requeued lane below the cap
+			// skips the jitter floor too — the requeue admits at the
+			// next eval, the cadence slot is not consumed.
+			if !infraRequeueActive(s.infraFailed, s.infraStreak) &&
+				tasksPacingDeferredJittered(s.lastTickAt, now) {
 				totalSkippedCooldown++
 				continue
 			}
@@ -707,7 +734,11 @@ func (p *Packer) Pick(now time.Time, spawnerRunning map[string]bool) ([]PackedPr
 				totalSkippedCooldown++
 				continue
 			}
-			if s.lastTickAt != nil && now.Sub(*s.lastTickAt) < cooldownDur {
+			if s.lastTickAt != nil && now.Sub(*s.lastTickAt) < cooldownDur &&
+				// SCHED-GAP-17089: an infra-requeued lane below the cap does
+				// not pace on its cooldown pin either — requeue at the next
+				// eval; at/after the cap the pin governs (normal cadence).
+				!infraRequeueActive(s.infraFailed, s.infraStreak) {
 				totalSkippedCooldown++
 				continue
 			}
@@ -829,6 +860,12 @@ func (p *Packer) effectiveCooldownGate(s scored, now time.Time) CooldownGateDeci
 		BoardOwnership:      s.boardOwnership,
 		BlackoutWindows:     p.blackoutWindows,
 		Calculator:          p.calculator,
+		// SCHED-GAP-17089: the infra-requeue facts pre-loaded on the scored
+		// row during Pick (the failure_cause.go single authority), so the
+		// legacy path's gate decision and every other entry point's are the
+		// identical predicate.
+		InfraFailed: s.infraFailed,
+		InfraStreak: s.infraStreak,
 	}, now)
 }
 

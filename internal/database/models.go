@@ -112,6 +112,19 @@ type Project struct {
 	// — a FAILED last tick stands the waiver down for one full cooldown.
 	LastTickStatus string `json:"last_tick_status"`
 
+	// SCHED-GAP-17089 (migration v96): the persistent count of CONSECUTIVE
+	// infra-class (host-caused per the failure_cause.go single authority)
+	// terminal tick failures. Stamped by lifecycle.Complete in the same
+	// finalization UPDATE as last_tick_status: +1 on an infra-class
+	// failed/timeout tick, reset to 0 by any completed tick or work-caused
+	// terminal tick, untouched by aborted/deferred rows. Read by the
+	// infra-requeue predicate: while the streak is below the 3-retry cap
+	// the lane requeues at the head of the line instead of consuming its
+	// cadence; at/after the cap it paces on normal cadence. Deliberately
+	// NOT consecutive_failures (SCHED-GAP-143: FailureBackoff and
+	// auto-disable read that counter). Not user-editable.
+	InfraStreak int `json:"infra_streak"`
+
 	// Disable provenance (GAP-044): who disabled the project, when, and
 	// why. All empty when the project has never been disabled (or was
 	// re-enabled). Written by every disable path (API pause/PUT/DELETE,

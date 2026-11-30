@@ -89,6 +89,14 @@ func TestSchedGap17036_HostFailureParksOnShortFloor(t *testing.T) {
 	wd := gap214BoardWithWork(t)
 	gap17036SeedLane(t, db, project, nsID, wd, now, FailureReasonGatewayDrain,
 		"gateway POST: HTTP 503: Gateway is draining")
+	// SCHED-GAP-17089 amends this pacing (owner lever-4 ruling): below the
+	// 3-retry cap an infra-class failure consumes NO cadence at all — the
+	// lane requeues at the next eval (pinned by the SCHED-GAP-17089 suite).
+	// The SHORT floor therefore governs once the cap is exhausted, which is
+	// the shape this test pins, so the lane is seeded cap-exceeded.
+	if _, err := db.Exec(`UPDATE projects SET infra_streak = ? WHERE name = ?`, InfraRetryCap, project); err != nil {
+		t.Fatalf("seed cap-exceeded infra_streak on %s: %v", project, err)
+	}
 
 	// Pass 1 at T+9s: still inside the short floor — deferred (not hot-looped).
 	l.evaluate()
@@ -131,6 +139,12 @@ func TestSchedGap17036_HostTimeoutSignatureAlsoShortFloor(t *testing.T) {
 	wd := gap214BoardWithWork(t)
 	gap17036SeedLane(t, db, project, nsID, wd, now, "",
 		"tick-timeout wall 3h0m0s: gateway POST: tick deadline exceeded: context deadline exceeded")
+	// SCHED-GAP-17089: the short floor this test pins governs once the
+	// infra-retry cap is exhausted (below it the lane requeues at the next
+	// eval — see the SCHED-GAP-17089 suite). Seed cap-exceeded.
+	if _, err := db.Exec(`UPDATE projects SET infra_streak = ? WHERE name = ?`, InfraRetryCap, project); err != nil {
+		t.Fatalf("seed cap-exceeded infra_streak on %s: %v", project, err)
+	}
 
 	l.evaluate()
 	if got := gap214CountTicks(t, db, project); got != 0 {
@@ -164,6 +178,14 @@ func TestSchedGap17036_ADMITReasonNamesHostCaused(t *testing.T) {
 	wd := gap214BoardWithWork(t)
 	gap17036SeedLane(t, db, project, nsID, wd, now, FailureReasonGatewayTransport,
 		"gateway unreachable and exec fallback disabled: dial tcp: connection refused")
+	// SCHED-GAP-17089: below the 3-retry cap an infra-class failure
+	// consumes NO cadence (the lane requeues at the next eval, reason=ok —
+	// the SCHED-GAP-17089 suite pins that shape). The failed_cooldown_host
+	// ADMIT diagnosis this test pins is the cap-exceeded pacing, so seed
+	// the lane cap-exceeded.
+	if _, err := db.Exec(`UPDATE projects SET infra_streak = ? WHERE name = ?`, InfraRetryCap, project); err != nil {
+		t.Fatalf("seed cap-exceeded infra_streak on %s: %v", project, err)
+	}
 	cap := admitCaptureLog(t)
 
 	l.evaluate()
