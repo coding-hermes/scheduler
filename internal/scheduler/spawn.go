@@ -1642,6 +1642,11 @@ func (s *Spawner) Spawn(project PackedProject, tickID string) (*SpawnedTick, err
 		return nil, fmt.Errorf("max concurrency %d reached", s.maxConcurrent)
 	}
 
+	// Declare the lane's memory identity before either spawn branch starts.
+	// The independent bound keeps this best-effort side effect from inheriting
+	// a long tick deadline; failure leaves the session untagged, never blocked.
+	memoryFabricBound := WriteLaneBinding(context.Background(), project.Name, tickID)
+
 	// SCHED-GAP-111 (S12 §4.3): resolve the effective tick deadline ONCE for
 	// this spawn — the single resolution site. The gateway session ctx, the
 	// exec stdout-scanner ctx, and the exec kill timer below all consume this
@@ -1689,6 +1694,9 @@ func (s *Spawner) Spawn(project PackedProject, tickID string) (*SpawnedTick, err
 			"CODING_HERMES_SOURCE=scheduler",
 			"CODING_HERMES_PROJECT="+project.Name,
 		)
+		if memoryFabricBound {
+			cmd.Env = append(cmd.Env, "MEMORY_FABRIC_TAGS="+MemoryFabricTags(project.Name))
+		}
 	} else {
 		// SCHED-GAP-064: resolve the spawn model/provider through the
 		// fallback CHAIN: project primary → project fallback → global
