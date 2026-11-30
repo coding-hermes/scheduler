@@ -1125,6 +1125,15 @@ func (s *Server) toolNamespacesCreate(ctx context.Context, args map[string]inter
 	if err := decodeArgsInto(&ns, args); err != nil {
 		return "", err
 	}
+	// Owner ruling 2026-11-30: waves are DEFAULT-ON — mirrors the REST
+	// createNamespace default. An explicit wave_enabled=false still wins,
+	// and an explicit cap is kept verbatim.
+	if _, explicit := args["wave_enabled"]; !explicit {
+		ns.WaveEnabled = true
+		if _, explicitCap := args["wave_workers_cap"]; !explicitCap && ns.WaveWorkersCap == 0 {
+			ns.WaveWorkersCap = 4
+		}
+	}
 	if ns.ID == "" {
 		return "", fmt.Errorf("id is required")
 	}
