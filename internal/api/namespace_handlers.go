@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 
@@ -46,10 +47,30 @@ func (s *Server) listNamespaces(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) createNamespace(w http.ResponseWriter, r *http.Request) {
-	var ns database.Namespace
-	if err := json.NewDecoder(r.Body).Decode(&ns); err != nil {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		writeError(w, 400, "read body: "+err.Error())
+		return
+	}
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(body, &raw); err != nil {
 		writeError(w, 400, "invalid JSON: "+err.Error())
 		return
+	}
+	var ns database.Namespace
+	if err := json.Unmarshal(body, &ns); err != nil {
+		writeError(w, 400, "invalid JSON: "+err.Error())
+		return
+	}
+	// Owner ruling 2026-11-30: waves are DEFAULT-ON. A namespace created
+	// without an explicit wave_enabled gets true + a cap of 4; an explicit
+	// false still wins (an opt-out must say so). WaveWorkersCap 0 means
+	// unlimited and is left alone when the caller sets it explicitly.
+	if _, explicit := raw["wave_enabled"]; !explicit {
+		ns.WaveEnabled = true
+		if _, explicitCap := raw["wave_workers_cap"]; !explicitCap && ns.WaveWorkersCap == 0 {
+			ns.WaveWorkersCap = 4
+		}
 	}
 	if ns.ID == "" {
 		writeError(w, 400, "id is required")

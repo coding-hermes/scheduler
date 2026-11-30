@@ -5,94 +5,44 @@ import (
 	"database/sql"
 	"fmt"
 	"log"
-	"math"
 	"strings"
-	"sync"
 
 	"github.com/coding-hermes/scheduler/internal/database"
 )
 
-// ── SCHED-GAP-170 — load-scaled WAVE_BUDGET (Bane 2026-09-19) ────────────
+// ── WAVE_BUDGET — namespace cap minus live depth (owner ruling 2026-11-30) ──
 //
-//	"We tell the foreman for each load average point below 12 we can launch
-//	 1 worker min 1 upto 12. the other thing is it needs to read the board
-//	 and understand what work is not unblocked"
+// The load dimension NEVER decides wave depth. The load gate exists to bound
+// how many FOREMEN run at once (admission, SCHED-GAP-125); it must not shrink
+// the fan-out inside one foreman's tick.
 //
-// The load-aware budget formula, applied AFTER the namespace cap and live
-// depth (never above them):
+//	Owner ruling, 2026-11-30: "Don't let the load stuff decide how far we
+//	scale out — it is only there to limit the number of foreman, not what
+//	the foreman does."
 //
-//	headroom = load_gate_threshold(12) − current_1m_loadavg
-//	loadCap  = min(wave_workers_cap, headroom)   // 1 worker per spare load point
-//	if loadCap < 1 → loadCap = 1                  // owner: "min 1"
-//	budget    = min(loadCap, wave_workers_cap − live_depth)
+// This REPEALS SCHED-GAP-170's load-scaled budget (the 2026-09-19
+// 1-worker-per-spare-load-point rule). Measured cost of that clamp: on
+// 2026-11-30 a host at load ~15/16 shrank a cap-12 namespace to WAVE_BUDGET
+// 1–3 on every spawn, which made waves structurally impossible while the
+// foreman prompts mandated them — zero waves for the whole post-restart
+// window.
 //
-// So on an idle box (load 0, threshold 12) a capped-12 namespace admits the
-// full 12; at load 8 the budget is 4; at load ≥12 the load gate itself
-// defers the whole spawn (SCHED-GAP-125), so the "min 1" floor only binds
-// when telemetry is missing or load sits in [threshold−1, threshold).
-// A missing loadavg reading leaves the budget at the depth arithmetic alone
-// (fail open, same doctrine as the gate). When the load gate is DISABLED
-// (threshold 0) the load dimension is skipped entirely — the budget is the
-// pre-170 depth arithmetic, byte-identical behavior.
+// The budget is now exactly:
 //
-// The board half of the quote is composition-layer doctrine, not arithmetic:
-// the foreman must only wave MUTUALLY INDEPENDENT rows (no depends_on edges,
-// disjoint file sets) — enforced by the foreman skill + namespace prompt,
-// and the WAVE_BUDGET line carries an explicit "independent rows only"
-// reminder so the two halves of the ruling travel together.
+//	budget = wave_workers_cap − live_depth   (clamped at 0, never negative)
+//
+// with the packer-shed (project.WaveSerial, a live wave in flight at pack
+// time) still forcing 0. The board half of the old ruling survives as
+// composition doctrine: the foreman must only wave MUTUALLY INDEPENDENT
+// rows (no depends_on edges, disjoint file sets) — enforced by the foreman
+// skill + namespace prompt, and the WAVE_BUDGET line carries the explicit
+// "independent rows only" reminder.
 
-var (
-	waveLoadMu       sync.RWMutex
-	waveLoadCeiling  = float64(0) // 0 = no load scaling (pre-170 behavior)
-	waveLoadFloorOne = true       // "min 1" — a serial tick is always allowed
-)
-
-// SetWaveLoadCeiling installs the load-aware budget ceiling (the same
-// threshold as the load gate, 12 here). 0 disables load scaling.
-func SetWaveLoadCeiling(threshold float64) {
-	waveLoadMu.Lock()
-	defer waveLoadMu.Unlock()
-	waveLoadCeiling = threshold
-}
-
-// waveLoadCeilingValue returns the active ceiling (0 = disabled).
-func waveLoadCeilingValue() float64 {
-	waveLoadMu.RLock()
-	defer waveLoadMu.RUnlock()
-	return waveLoadCeiling
-}
-
-// waveLoadCap applies the owner's 1-worker-per-spare-load-point rule on top
-// of the namespace cap. Returns (cap, scaled) where scaled reports whether
-// the load dimension participated (telemetry present + ceiling > 0).
-func waveLoadCap(wcap int) (int, bool) {
-	ceiling := waveLoadCeilingValue()
-	if ceiling <= 0 {
-		return wcap, false
-	}
-	l1, ok := currentLoad1m()
-	if !ok {
-		return wcap, false // no telemetry → fail open, depth math only
-	}
-	headroom := ceiling - l1
-	if headroom >= float64(wcap) {
-		return wcap, true // idle box: full cap
-	}
-	if headroom < 1 {
-		if waveLoadFloorOne {
-			return 1, true // "min 1" — serial-tick floor never blocks a wave
-		}
-		return 0, true
-	}
-	n := int(math.Floor(headroom))
-	if n < 1 {
-		n = 1
-	}
-	if n > wcap {
-		n = wcap
-	}
-	return n, true
-}
+// SetWaveLoadCeiling is retained as an inert compatibility shim: the load
+// dimension no longer participates in wave depth (owner ruling 2026-11-30).
+// Kept so schedulerd's load-gate wiring compiles unchanged; the value is
+// stored but never consulted by the budget arithmetic.
+func SetWaveLoadCeiling(threshold float64) {}
 
 // waveBudgetLine renders the single line the composition layer appends to
 // the foreman prompt. The EXACT injected line is:
@@ -110,17 +60,14 @@ func waveLoadCap(wcap int) (int, bool) {
 // end of the prompt, after the dynamic workdir/worker-model footer, so a
 // prompt_mode="replace" project prompt cannot lose it.
 //
-// SCHED-GAP-170: when the load-aware ceiling is armed, n is additionally
-// min'd with 1-per-spare-load-point (floor 1). The line text is unchanged —
-// the foreman needs no new vocabulary.
+// SCHED-GAP-170 REPEALED (owner ruling 2026-11-30): the load-aware ceiling
+// no longer participates — n is exactly cap − depth (or 0 on shed).
 func waveBudgetLine(n int) string {
 	return fmt.Sprintf("WAVE_BUDGET: %d — max concurrent wave workers this tick (0 = serial tick, do not compose a wave).", n)
 }
 
-// waveBudgetReminder is appended when a load-scaled budget binds BELOW the
-// namespace cap, so the foreman knows the number is load-derived, not a cap
-// change (and that independent-rows-only still governs composition).
-const waveBudgetReminder = "Load-aware budget: 1 worker per spare load point (ceiling 12); compose from MUTUALLY INDEPENDENT board rows only (no depends_on edges, disjoint files)."
+// waveBudgetReminder is appended with the budget line: composition doctrine.
+const waveBudgetReminder = "Compose from MUTUALLY INDEPENDENT board rows only (no depends_on edges, disjoint files)."
 
 // namespaceWaveWorkersCap loads wave_workers_cap for one namespace. Single
 // PK lookup per spawn — the same perf class as SCHED-GAP-111's waveNamespace
@@ -189,12 +136,9 @@ func (s *Spawner) waveBudget(project PackedProject) (n int, inject bool) {
 	if n < 0 {
 		n = 0 // clamp: never a negative budget
 	}
-	// SCHED-GAP-170: load-scaled budget (1 worker per spare load point).
-	if scaled, participated := waveLoadCap(wcap); participated && scaled < n {
-		n = scaled
-		log.Printf("WAVE-LOAD: %s namespace=%s load-scaling bound budget to %d (cap=%d depth=%d)",
-			project.Name, project.NamespaceID, n, wcap, depth)
-	}
+	// Owner ruling 2026-11-30: NO load scaling. The load gate bounds how many
+	// foremen run (admission); it never bounds how wide one foreman's tick
+	// fans out. Budget is cap − depth, full stop.
 	if n == 0 {
 		log.Printf("WAVE-SHED: %s namespace=%s cap=%d live_depth=%d — cap forces a serial tick",
 			project.Name, project.NamespaceID, wcap, depth)

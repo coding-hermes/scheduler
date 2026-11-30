@@ -1,12 +1,23 @@
 package scheduler
 
 import (
+	"context"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/coding-hermes/scheduler/internal/database"
 )
 
-// SCHED-GAP-170 — load-scaled WAVE_BUDGET (Bane 2026-09-19):
-// "for each load average point below 12 we can launch 1 worker min 1 upto 12".
+// ── Owner ruling 2026-11-30: the LOAD dimension never decides how far a
+// foreman scales out. The load gate exists to bound how many FOREMEN run at
+// once (admission), not the wave depth INSIDE one foreman's tick ("Don't let
+// the load stuff decide how far we scale out — it is only there to limit the
+// number of foreman, not what the foreman does").
+//
+// SCHED-GAP-170's 1-worker-per-spare-load-point clamp is REMOVED by this
+// ruling: WAVE_BUDGET is cap − live depth, full stop, whatever the host load
+// reads. These tests pin both directions.
 
 func setLoadForTest(t *testing.T, v float64, ok bool) {
 	t.Helper()
@@ -15,53 +26,68 @@ func setLoadForTest(t *testing.T, v float64, ok bool) {
 	t.Cleanup(func() { currentLoad1m = prev })
 }
 
-func TestWaveLoadCapIdleBoxFullCap(t *testing.T) {
-	setLoadForTest(t, 0.0, true)
+// TestWaveBudgetIgnoresHostLoad — the ruling, at the composition boundary:
+// a namespace capped at 12 must inject WAVE_BUDGET: 12 even when the 1m load
+// average is at/above the load-gate threshold. Pre-ruling this clamped to 1.
+func TestWaveBudgetIgnoresHostLoad(t *testing.T) {
+	db := newTestDB(t)
+	ctx := context.Background()
+	ns := "ruling-capped"
+	if err := database.CreateNamespace(ctx, db, &database.Namespace{
+		ID: ns, Weight: 10, Reserved: 1, HardCap: 100,
+		Enabled: true, WaveWorkersCap: 12,
+	}); err != nil {
+		t.Fatalf("CreateNamespace: %v", err)
+	}
+	// Host under heavy load: far above the load-gate threshold (12).
+	setLoadForTest(t, 16.0, true)
+	// Legacy wiring may still install a ceiling — it must be inert.
 	SetWaveLoadCeiling(12)
 	t.Cleanup(func() { SetWaveLoadCeiling(0) })
-	got, scaled := waveLoadCap(12)
-	if !scaled || got != 12 {
-		t.Fatalf("idle box: want full cap 12 scaled, got %d scaled=%v", got, scaled)
+
+	s := NewSpawner(db, 5)
+	p := PackedProject{Name: "demo", Workdir: "/home/kara/demo", NamespaceID: ns}
+	out := s.buildSpawnPrompt(p, "demo-tick")
+	if !strings.Contains(out, waveBudgetLine(12)) {
+		t.Fatalf("load 16 must NOT shrink the wave budget: want %q in prompt, got:\n%s",
+			waveBudgetLine(12), out)
 	}
 }
 
-func TestWaveLoadCapOnePerSparePoint(t *testing.T) {
-	SetWaveLoadCeiling(12)
-	t.Cleanup(func() { SetWaveLoadCeiling(0) })
-	cases := []struct {
-		load float64
-		want int
-	}{
-		{8.0, 4},  // 12−8 = 4 workers
-		{11.0, 1}, // 12−11 = 1
-		{11.5, 1}, // floor(headroom)=0 → min-1 floor
-		{13.0, 1}, // at/above ceiling → min-1 floor (the GATE defers the spawn itself)
+// TestWaveBudgetStillCapMinusDepth — the depth arithmetic survives the
+// ruling: cap=5 with a live 2-worker wave injects 3 regardless of load.
+func TestWaveBudgetStillCapMinusDepth(t *testing.T) {
+	db := newTestDB(t)
+	ctx := context.Background()
+	ns := "ruling-depth"
+	if err := database.CreateNamespace(ctx, db, &database.Namespace{
+		ID: ns, Weight: 10, Reserved: 1, HardCap: 100,
+		Enabled: true, WaveWorkersCap: 5,
+	}); err != nil {
+		t.Fatalf("CreateNamespace: %v", err)
 	}
-	for _, c := range cases {
-		setLoadForTest(t, c.load, true)
-		got, scaled := waveLoadCap(12)
-		if !scaled || got != c.want {
-			t.Fatalf("load %.1f: want %d scaled, got %d scaled=%v", c.load, c.want, got, scaled)
-		}
+	waveProj := database.Project{
+		Name: "wave-host", RepoURL: "https://example.com/w", Workdir: "/tmp/w2",
+		Weight: 1, Priority: 5, CooldownS: 0, DecayRate: 1.0,
+		Model: "m", Provider: "p", Enabled: true, NamespaceID: &ns,
 	}
-}
+	if err := database.CreateProject(ctx, db, &waveProj); err != nil {
+		t.Fatalf("CreateProject: %v", err)
+	}
+	if err := database.CreateTick(ctx, db, &database.Tick{
+		ID: "wave-host-t9", ProjectName: "wave-host",
+		Status: database.StatusRunning, WorkerCount: 2,
+		SpawnedAt: time.Now().UTC().Format(time.RFC3339),
+	}); err != nil {
+		t.Fatalf("CreateTick: %v", err)
+	}
+	setLoadForTest(t, 16.0, true)
 
-func TestWaveLoadCapNoTelemetryFailsOpen(t *testing.T) {
-	SetWaveLoadCeiling(12)
-	t.Cleanup(func() { SetWaveLoadCeiling(0) })
-	setLoadForTest(t, 0, false) // no reading
-	got, scaled := waveLoadCap(12)
-	if scaled || got != 12 {
-		t.Fatalf("no telemetry: want depth-only cap 12 unscaled, got %d scaled=%v", got, scaled)
-	}
-}
-
-func TestWaveLoadCapDisabledGateSkipsScaling(t *testing.T) {
-	SetWaveLoadCeiling(0) // gate disabled
-	setLoadForTest(t, 11.9, true)
-	got, scaled := waveLoadCap(12)
-	if scaled || got != 12 {
-		t.Fatalf("ceiling 0: want pre-170 behavior (12, unscaled), got %d scaled=%v", got, scaled)
+	s := NewSpawner(db, 5)
+	p := PackedProject{Name: "demo", Workdir: "/home/kara/demo", NamespaceID: ns}
+	out := s.buildSpawnPrompt(p, "demo-tick")
+	if !strings.Contains(out, waveBudgetLine(3)) {
+		t.Fatalf("cap 5 − depth 2 must inject %q under load, got:\n%s", waveBudgetLine(3), out)
 	}
 }
 
