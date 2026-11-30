@@ -2141,3 +2141,4 @@
 {"id":1795553617728757127,"timestamp":"2026-11-30 08:07:45","event_type":"task_created","task_id":"INT-CI-4201","actor":"foreman","detail":"{\"id\":\"INT-CI-4201\",\"status\":\"pending\"}","tick_number":null}
 {"id":1795553617728757128,"timestamp":"2026-11-30 08:48:01","event_type":"task_completed","task_id":"SCHED-GAP-17089","actor":"foreman","detail":"{\"status\":\"complete\"}","tick_number":null}
 {"id":1795553617728757129,"timestamp":"2026-11-30 08:52:05","event_type":"task_created","task_id":"SCHED-GAP-17093","actor":"foreman","detail":"{\"id\":\"SCHED-GAP-17093\",\"status\":\"pending\"}","tick_number":null}
+{"id":1795553617728757130,"timestamp":"2026-11-30 09:25:13","event_type":"task_completed","task_id":"SCHED-GAP-17014","actor":"foreman","detail":"{\"status\":\"complete\"}","tick_number":null}
