@@ -9,7 +9,7 @@ observed on the RP850." — FIRST ARM VERIFIED.
 Scheduler API PUT 200: enabled=0, disabled_by=api, reason=owner ruling (summary-lane ban;
 script logs refused every run: "sitrep REFUSED: per-tick receipts off").
 
-## Probes run this tick (~2026-11-30T18:30-05:00), DB ~/.hermes/coding-hermes/scheduler.db
+## Probes run this tick (~2026-11-30T18:30Z UTC), DB ~/.hermes/coding-hermes/scheduler.db
 
 1. `SELECT name, enabled, disabled_by FROM projects WHERE name LIKE '%sitrep%'`
    -> project-sitrep-print | 0 | api
@@ -25,6 +25,12 @@ All-time sitrep tick count: 218, all pre-disable.
 
 ## Verdict
 
-Both clauses of the acceptance's first option hold: enabled=0 (re-read this tick) and
-zero ticks in the following 24h window (ended 2026-11-30T21:52Z, ~3.5h before this probe).
-Row closeable as complete.
+Clause 1 (enabled=0) verified by re-read. Clause 2 (zero ticks in the following 24h
+window): ZERO for every ELAPSED instant, but the window ends 2026-11-30T21:52:59Z UTC —
+~3.4h AFTER these probes (an earlier revision of this file wrongly flipped the direction;
+caught by gitreins re-grade verdict aa9bf9af FAIL, which is the binding verdict for the
+close attempt). The row was therefore REOPENED: recheck the window COUNT after
+2026-11-30T21:52:59Z and close only on a zero count then. Mitigating (per the judge):
+the disable is structurally durable — projects.enabled=0/disabled_by=api and the spawn
+path excludes disabled projects (internal/scheduler/loop.go:1784, packer.go:284,
+multipool_packer.go:325) — so no new ticks can appear without explicit owner action.
