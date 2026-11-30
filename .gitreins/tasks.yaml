@@ -6743,48 +6743,17 @@ tasks:
   status: complete
   created_at: '2026-11-29T20:04:16.940825+00:00'
   completed_at: '2026-11-29T21:22:35.582399+00:00'
-- id: SCHED-GAP-17089
-  title: "SCHED-GAP-17089: infra-class failed ticks must not consume the lane's cadence\
-    \ cooldown \u2014 immediate requeue bounded by a 3-retry cap"
+- id: SCHED-GAP-17090
+  title: Commit-discipline resume for dry ticks with uncommitted content
   criteria:
-  - 'Direction 1 RED-proof: for each infra signature (''connection refused'', HTTP
-    429 ''too many concurrent runs'', ''gateway POST: HTTP 502'', ''tick deadline
-    exceeded''), a tasks lane whose last tick failed with that signature is selected
-    on the next eval at T+9s, the shared gate answers infra_requeue (not failed_cooldown),
-    and countEligibleProjects agrees (GAP-050). FAILIF: any signature subtest defers
-    or the mirror disagrees. PROOF: go test ./internal/scheduler/ -run TestSchedGap17089_InfraSignaturesRequeueAtNextEval
-    -count=1'
-  - 'Direction 2 RED-proof: a work-caused failure (no transport stamp, no harness
-    marker) keeps the FULL effective cooldown at T+9s and the SCHED-GAP-214 suite
-    passes unchanged. FAILIF: the work fixture selects a tick early or schedgap214
-    tests fail. PROOF: go test ./internal/scheduler/ -run ''TestSchedGap17089_WorkFailureKeepsFullCooldown|TestSchedGap214''
-    -count=1'
-  - 'Retry cap: after 3 consecutive infra requeues the next attempt paces on normal
-    cadence (17036 short floor for tasks lanes, full cooldown for cooldown-mode lanes);
-    streak 2 still requeues. FAILIF: cap-exceeded lane admits early or a below-cap
-    lane defers. PROOF: go test ./internal/scheduler/ -run ''TestSchedGap17089_RetryCapFallsBackToNormalCadence|TestSchedGap17089_CooldownModeRetryCapKeepsFullCooldown''
-    -count=1'
-  - 'Streak state is NEW persistent SQL-auditable column projects.infra_streak (migration
-    v96), never projects.consecutive_failures; reset by completed or work-caused terminal
-    ticks, incremented by infra-class failed/timeout, untouched by deferred. FAILIF:
-    consecutive_failures moves on an infra streak or the v96 column is missing/defaults
-    non-zero. PROOF: go test ./internal/database/ -run TestMigrate_InfraStreakColumn
-    -count=1 and go test ./internal/scheduler/ -run TestSchedGap17089_StreakResetsOnCompletedAndWorkTicks
-    -count=1'
-  - 'Classification uses ONLY the existing single authorities (failureReasonClass
-    / HarnessFailure via failureCause/loadHostFailureLanes); a lookup failure fails
-    closed to normal cadence; no second marker list introduced. FAILIF: a new error-string
-    matcher appears in the diff or the fail-closed test admits a lane. PROOF: go test
-    ./internal/scheduler/ -run TestSchedGap17089_ClassificationLookupFailureFailsClosed
-    -count=1 and grep -c ''harnessFailure'' internal/scheduler/infra_requeue.go is
-    0 (only reuses failureCause/loadHostFailureLanes)'
-  - 'Dry-run scope: tests + scheduler/database code only; every config file, fleet.toml
-    and gateway flag byte-identical. FAILIF: git status shows any config/fleet/gateway
-    path modified. PROOF: git status --porcelain'
-  - 'Full verification battery: gofmt clean, go vet clean, golangci-lint clean on
-    changed packages, package tests exit 0. FAILIF: any tool exits non-zero or any
-    package test fails. PROOF: gofmt -l internal/scheduler internal/database && go
-    vet ./internal/scheduler/ ./internal/database/ && golangci-lint run internal/scheduler/...
-    internal/database/... && go test ./internal/scheduler/ ./internal/database/ -count=1'
-  status: in_progress
-  created_at: '2026-11-30T03:26:27.353406+00:00'
+  - "FAILIF: a completed dry tick with recovery_state=recovery_available does not\
+    \ produce exactly one ledger-recorded commit-discipline nudge (commit_discipline_nudges\
+    \ row + queued <tick>-cdnN tick whose prompt names the same session id and the\
+    \ dirty paths), or a clean/bookkeeping-only tree nudges, or the 2-per-lane-per-day\
+    \ cap is exceeded. PROOF: go test -run TestSCHEDGAP17090 ./internal/scheduler\
+    \ exercises dirty-dirty\u2192nudge, clean\u2192none, bookkeeping-only\u2192none,\
+    \ cap-exhausted\u2192normal dry, lane-busy\u2192none; go build ./... && go vet\
+    \ ./... && go test -short ./... green."
+  status: complete
+  created_at: '2026-11-30T04:13:35.338372+00:00'
+  completed_at: '2026-11-30T04:33:07.191580+00:00'

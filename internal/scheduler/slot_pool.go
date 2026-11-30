@@ -912,6 +912,16 @@ func (p *SlotPool) spawn(proj PackedProject, tickID string, now time.Time, noDel
 			p.runPostHooks(proj, tickID, hookPlan)
 		}
 
+		// SCHED-GAP-17090: the commit-discipline resume composes HERE — after
+		// the finalization (row + recovery verdict durable) and the POST hook
+		// path, the same composition point S13 uses. A COMPLETED DRY tick
+		// whose worktree holds uncommitted CONTENT gets one bounded,
+		// ledger-recorded nudge for the same lane that resumes the session
+		// with a commit-or-hand-off prompt. Fail-closed by construction: the
+		// normal dry handling already ran above, so this call can only add a
+		// nudge or walk away — it can never loop or change the outcome.
+		p.maybeScheduleCommitDisciplineResume(proj, outcome, noDeliver, db)
+
 		// SCHED-GAP-110: ingest the foreman's wave manifest (S12 §9.3) now
 		// that the tick row is terminal — ticks.worker_count + tick_workers
 		// rows in one transaction. Runs for completed AND timed-out ticks

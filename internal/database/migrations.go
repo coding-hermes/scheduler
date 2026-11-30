@@ -27,7 +27,7 @@ import (
 // metricsEscalations block of /api/v1/metrics.
 // SCHED-GAP-17022 lands v94 (ticks.resumed_after_abort / resumed_from_tick)
 // for the fresh attempt's durable resume marker.
-const latestMigration = 96 // SCHED-GAP-17089: projects.infra_streak column
+const latestMigration = 97 // v96 SCHED-GAP-17089 infra_streak; v97 SCHED-GAP-17090 commit_discipline_nudges // v96 SCHED-GAP-17089: projects.infra_streak; v97 SCHED-GAP-17090: commit_discipline_nudges
 
 // migration describes a single forward-only schema change.
 type migration struct {
@@ -2234,7 +2234,37 @@ ALTER TABLE projects ADD COLUMN event_watermark_seen TEXT;
 		version: 96,
 		desc:    "SCHED-GAP-17089: projects.infra_streak — consecutive infra-class (host-caused) terminal failures; the lane requeues at the head of the line while the streak is below the 3-retry cap and paces on normal cadence at/after it (streak never reuses consecutive_failures, SCHED-GAP-143)",
 		stmt: `
-ALTER TABLE projects ADD COLUMN infra_streak INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE projects ADD COLUMN infra_streak INTEGER NOT NULL DEFAULT 0;`,
+	},
+	{
+		// SCHED-GAP-17090: the commit-discipline resume ledger. When a tick
+		// finalizes COMPLETED and DRY (no commit, no file delta, no memory key)
+		// and its recovery probe says recovery_available (uncommitted CONTENT
+		// in the worktree — bookkeeping under .coding-hermes/ never counts),
+		// the scheduler re-queues ONE nudge tick for the SAME lane that
+		// resumes the session: commit what you already produced, or hand it
+		// off — never start new work. The nudge is bounded: at most
+		// MaxCommitDisciplineNudgesPerLanePerDay (2) per lane per UTC day,
+		// enforced by COUNT on this table, so the enforcement and the audit
+		// trail are the SAME rows — a SQL query answers "how many nudges did
+		// this lane spend and on what evidence". Every fired nudge is a row
+		// here BEFORE the spawn: no row, no nudge; a row whose nudge spawn
+		// failed is still visible (the caller logs and walks on — fail-closed,
+		// the normal dry handling already ran and is never re-done).
+		version: 97,
+		desc:    "SCHED-GAP-17090: commit_discipline_nudges — the capped, SQL-auditable ledger for dry-tick commit-discipline resume nudges",
+		stmt: `
+CREATE TABLE IF NOT EXISTS commit_discipline_nudges (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_name  TEXT NOT NULL,
+    from_tick_id  TEXT NOT NULL,
+    nudge_tick_id TEXT NOT NULL,
+    session_id    TEXT NOT NULL DEFAULT '',
+    dirty_paths   TEXT NOT NULL DEFAULT '',
+    created_at    TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_cdn_project_created ON commit_discipline_nudges(project_name, created_at);
+
 `,
 	},
 }
