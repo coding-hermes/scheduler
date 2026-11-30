@@ -6842,3 +6842,17 @@ tasks:
   status: complete
   created_at: '2026-11-30T15:21:49.461928+00:00'
   completed_at: '2026-11-30T16:24:19.442967+00:00'
+- id: SCHED-GAP-17098
+  title: 'guard-log-enforce: direct product pushes fail when commit lacks Guard-Run
+    trailer (hook never injects)'
+  criteria:
+  - 'RED-PROOF: scripts/guard-log-enforce.sh fails a push range whose only non-merge
+    commit is a product commit without Guard-Run/Evidence-Run trailer (CI run 46468454259,
+    commit 0faaccc2). GREEN: EITHER (a) commit-time guard hook appends Guard-Run trailer
+    on commit AND --amend paths, pinned by RED/GREEN battery in scripts/check-invariants.sh
+    stage 3; OR (b) guard-log-enforce accepts an evidence file binding commit -> run
+    id under .gitreins/history/ (judge runs 1f8b6fe0/22a534db exist for 0faaccc2),
+    same battery pins it. No relaxation of SCHED-GAP-17021: --no-verify push must
+    still FAIL.'
+  status: in_progress
+  created_at: '2026-11-30T18:22:07.591408+00:00'

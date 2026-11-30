@@ -1,0 +1,29 @@
+{
+  "wave_id": "coding-hermes-scheduler-foreman-2026-11-30-18-11-54",
+  "tick_id": "coding-hermes-scheduler-foreman-2026-11-30-18-11-54",
+  "project": "coding-herms-scheduler",
+  "canonical_root": "/home/kara/coding-hermes-scheduler/coding-herms-scheduler",
+  "selection": {
+    "mode": "resume-first",
+    "block": "SCHED-GAP-17098 (head row of the P0 block_drive block; row filed by previous tick at 17:21Z)",
+    "reason": "last tick's board event names this row; block has ready rows; CFG-LIVESVC-1 owner-gated; CFG-SITREP-1 deferred config-verify; TRIAGE rows route to other projects' lanes"
+  },
+  "slots_computed": 1,
+  "slots_math": "nproc=16 load1=42.05 -> max(1, min(6, 16-ceil(42.05))) = max(1, min(6, -27)) = 1",
+  "path": "serial-fallback",
+  "serial_reason": "host load 42 on 16 cores (loaded box = 1 worker, never idle per tick contract)",
+  "wave_budget": 12,
+  "workers": [
+    {
+      "row": "SCHED-GAP-17098",
+      "worktree": "/home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17098",
+      "branch": "wt/SCHED-GAP-17098",
+      "base_sha": "536fcaeb",
+      "brief": "/tmp/brief-SCHED-GAP-17098-181154.md",
+      "model": "glm-5.3-flash",
+      "provider": "opencode-go",
+      "gitreins_task": "SCHED-GAP-17098",
+      "status": "dispatched"
+    }
+  ]
+}
