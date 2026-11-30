@@ -6817,3 +6817,28 @@ tasks:
     \ git show --name-status 60a2566e lists no config/, fleet.toml or gateway paths."
   status: in_progress
   created_at: '2026-11-30T07:58:57.138991+00:00'
+- id: SCHED-TAG-001
+  title: 'born-tagged lane wake-ups: inject MEMORY_FABRIC_TAGS + write fabric binding
+    row at every scheduler lane spawn'
+  criteria:
+  - 'Spawn() writes a fabric binding row BEFORE the lane-kind branch for every scheduler-spawned
+    lane (gateway prompt, command, cron); POST /api/fabric/v1/binding with X-Fabric-Version:
+    1 first, on 404 ROUTE_NOT_FOUND falls back once to PUT /api/ns/fabric/tables/fabric_binding/<tickID>'
+  - "Binding row shape: session_id=tickID, profile=coding, platform=scheduler, chat_id=api_server,\
+    \ thread_id=tickID, project=<project>, mode=lane, grade=declared, last_receipt_turn=0,\
+    \ last_activity_at=RFC3339 now, task_id=null \u2014 the only shape the reader\
+    \ serves back as grade=declared integrity=ok (live-proven)"
+  - MEMORY_FABRIC_TAGS='project=<project>,mode=lane,grade=declared' is appended to
+    cmd.Env for command lanes ONLY when the binding write returned 2xx
+  - "Fail-closed arms: missing DUCKBRAIN_FABRIC_BINDING_TOKEN, tickID violating SESSION_ID_PATTERN,\
+    \ 401, 403, non-route 404, 5xx, transport error, 5s timeout \u2014 each logs one\
+    \ FABRIC-BINDING line, injects no tags, never fails or blocks the tick"
+  - 'No scheduler behavior change beyond tag injection + binding write: SCHEDULER_OFF,
+    admission gates, cooldown, packing untouched; ad-hoc sessions (no scheduler spawn)
+    stay untagged'
+  - 'Tests: httptest arms for POST shape/headers/fallback/fail-closed/timeout/exact-key-set,
+    command-lane env gating, go:build live probe asserting live write + readback grade=declared
+    integrity=ok; full suite green'
+  status: complete
+  created_at: '2026-11-30T15:21:49.461928+00:00'
+  completed_at: '2026-11-30T16:24:19.442967+00:00'
