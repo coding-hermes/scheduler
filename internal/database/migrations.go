@@ -27,7 +27,9 @@ import (
 // metricsEscalations block of /api/v1/metrics.
 // SCHED-GAP-17022 lands v94 (ticks.resumed_after_abort / resumed_from_tick)
 // for the fresh attempt's durable resume marker.
-const latestMigration = 95 // SCHED-GAP-17007 M2: event_source/event_watermark/event_watermark_seen columns
+// SCHED-GAP-17090 lands v96 (commit_discipline_nudges — the SQL-auditable
+// ledger behind the per-lane-per-day cap on commit-discipline resume nudges).
+const latestMigration = 96 // SCHED-GAP-17090: commit_discipline_nudges ledger (capped dry-tick commit-discipline resume)
 
 // migration describes a single forward-only schema change.
 type migration struct {
@@ -2203,6 +2205,36 @@ ALTER TABLE ticks ADD COLUMN resumed_from_tick TEXT NOT NULL DEFAULT '';
 ALTER TABLE projects ADD COLUMN event_source TEXT NOT NULL DEFAULT '';
 ALTER TABLE projects ADD COLUMN event_watermark TEXT NOT NULL DEFAULT '';
 ALTER TABLE projects ADD COLUMN event_watermark_seen TEXT;
+`,
+	},
+	{
+		// SCHED-GAP-17090: the commit-discipline resume ledger. When a tick
+		// finalizes COMPLETED and DRY (no commit, no file delta, no memory key)
+		// and its recovery probe says recovery_available (uncommitted CONTENT
+		// in the worktree — bookkeeping under .coding-hermes/ never counts),
+		// the scheduler re-queues ONE nudge tick for the SAME lane that
+		// resumes the session: commit what you already produced, or hand it
+		// off — never start new work. The nudge is bounded: at most
+		// MaxCommitDisciplineNudgesPerLanePerDay (2) per lane per UTC day,
+		// enforced by COUNT on this table, so the enforcement and the audit
+		// trail are the SAME rows — a SQL query answers "how many nudges did
+		// this lane spend and on what evidence". Every fired nudge is a row
+		// here BEFORE the spawn: no row, no nudge; a row whose nudge spawn
+		// failed is still visible (the caller logs and walks on — fail-closed,
+		// the normal dry handling already ran and is never re-done).
+		version: 96,
+		desc:    "SCHED-GAP-17090: commit_discipline_nudges — the capped, SQL-auditable ledger for dry-tick commit-discipline resume nudges",
+		stmt: `
+CREATE TABLE IF NOT EXISTS commit_discipline_nudges (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_name  TEXT NOT NULL,
+    from_tick_id  TEXT NOT NULL,
+    nudge_tick_id TEXT NOT NULL,
+    session_id    TEXT NOT NULL DEFAULT '',
+    dirty_paths   TEXT NOT NULL DEFAULT '',
+    created_at    TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_cdn_project_created ON commit_discipline_nudges(project_name, created_at);
 `,
 	},
 }
