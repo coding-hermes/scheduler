@@ -29,6 +29,18 @@
 #       scanning is scoped to the commit's final paragraph (git trailer
 #       semantics), so prose-only messages fail as MISSING while prose
 #       plus a real trailer still pass.
+#   16. RED (SCHED-GAP-17098): a merge push whose only non-merge commit is
+#       an unguarded product commit FAILS and names it (reproduces CI run
+#       46468454259 / commit 0faaccc2, which landed only via merge-skip).
+#   17. GREEN (SCHED-GAP-17098 contract (b)): the same shape passes when a
+#       verdict file under .gitreins/history/<date>/<run-id>/verdict.json
+#       binds the product commit's sha to the run ("commit": "<sha>") —
+#       judge-run evidence committed in-tree instead of a hand-edited
+#       message trailer.
+#   18. Contract (b) is fail-closed: a MALFORMED Guard-Run: trailer is NOT
+#       rescued by a verdict file binding the same commit.
+#   19. Contract (b) binds the EXACT sha: a verdict file naming a different
+#       commit does not rescue an unguarded product commit.
 #
 # Hermetic by construction: the scratch repo is NOT the scheduler repo, so
 # there are no side effects on the real tree and no interaction with the
@@ -252,6 +264,66 @@ expect_rc "prose arm: prose-only mention fails" 1 "$?"
 # semantics), so the honest verdict is MALFORMED naming the bogus value —
 # not "missing". Either way the push is rejected and the commit named.
 expect_out "prose arm: trailer-shaped line reported malformed" "$OUT" "malformed"
+
+# ── Arm 16: RED (SCHED-GAP-17098) — merge push, only non-merge commit is an
+# unguarded product commit: reproduces merge-push 46468454259 (commit
+# 0faaccc2). Merge commits are skipped, so without a trailer the push FAILS.
+git checkout -q -b gap17098-red main
+RED2_SHA="$(add_commit internal/gr.go 'package internal' 'feat: born-tag scheduler lanes (SCHED-TAG-001 shape)')"
+git checkout -q main
+B3_SHA="$(add_commit .coding-hermes/board/tasks.jsonl '{"rows":["b3"]}' 'board: tick while side works')"
+git checkout -q gap17098-red
+git merge -q --no-ff -m "merge: branch 'align-20261130' into main" main
+RED2_MERGE="$(git rev-parse HEAD)"
+bash "$SCRIPT" "$BASE" "$RED2_MERGE" >"$OUT" 2>&1
+expect_rc "gap17098 red arm: merge push with unguarded product commit rejected" 1 "$?"
+expect_out "gap17098 red arm: product commit named"     "$OUT" "$RED2_SHA"
+expect_out "gap17098 red arm: merge commit skipped"     "$OUT" "(merge commit)"
+expect_out "gap17098 red arm: names the missing evidence" "$OUT" "without guard-log evidence"
+
+# ── Arm 17: GREEN (SCHED-GAP-17098 contract (b)) — same shape, but the
+# judge run's verdict.json is committed in-tree and binds the product sha
+# to the run id; the push passes without hand-editing the message.
+git checkout -q -b gap17098-green main
+GG_RUN="17098aaa0001"
+GG_SHA="$(add_commit internal/gg.go 'package internal' 'feat: unguarded message, judge-graded commit')"
+mkdir -p ".gitreins/history/2026-11-30/$GG_RUN"
+printf '{\n  "task_id": "SCHED-TAG-001",\n  "commit": "%s",\n  "passed": true\n}\n' "$GG_SHA" \
+    > ".gitreins/history/2026-11-30/$GG_RUN/verdict.json"
+git add ".gitreins/history/2026-11-30/$GG_RUN/verdict.json"
+git commit -q -m "verdict: fixture run graded at the product commit"
+git checkout -q main
+git checkout -q gap17098-green
+git merge -q --no-ff -m "merge: branch 'align-20261130' into main" main
+GG_MERGE="$(git rev-parse HEAD)"
+bash "$SCRIPT" "$BASE" "$GG_MERGE" >"$OUT" 2>&1
+expect_rc "gap17098 green arm: verdict-file binding passes the merge push" 0 "$?"
+expect_out "gap17098 green arm: evidence file reported with the run id" "$OUT" \
+    "evidence file: verdict binds run $GG_RUN to this commit"
+expect_out "gap17098 green arm: PASS printed" "$OUT" ": PASS"
+
+# ── Arm 18: contract (b) is fail-closed — a MALFORMED trailer is not
+# rescued even when a verdict file binds the same commit.
+git checkout -q -b gap17098-malformed main
+MM_SHA="$(add_commit internal/mm.go 'package internal' 'feat: malformed trailer plus verdict binding' 'Guard-Run: not-a-run-id')"
+mkdir -p ".gitreins/history/2026-11-30/17098aaa0002"
+printf '{\n  "commit": "%s",\n  "passed": true\n}\n' "$MM_SHA" \
+    > ".gitreins/history/2026-11-30/17098aaa0002/verdict.json"
+bash "$SCRIPT" "$BASE" "$MM_SHA" >"$OUT" 2>&1
+expect_rc "gap17098 malformed arm: malformed trailer not rescued by verdict file" 1 "$?"
+expect_out "gap17098 malformed arm: malformed marker named" "$OUT" "malformed"
+
+# ── Arm 19: contract (b) binds the EXACT sha — a verdict file naming a
+# different commit does not rescue an unguarded product commit.
+git checkout -q -b gap17098-wrongsha main
+WS_SHA="$(add_commit internal/ws.go 'package internal' 'feat: unguarded, verdict names another commit')"
+mkdir -p ".gitreins/history/2026-11-30/17098aaa0003"
+printf '{\n  "commit": "%s",\n  "passed": true\n}\n' "$RED2_SHA" \
+    > ".gitreins/history/2026-11-30/17098aaa0003/verdict.json"
+bash "$SCRIPT" "$BASE" "$WS_SHA" >"$OUT" 2>&1
+expect_rc "gap17098 wrong-sha arm: binding to another commit does not rescue" 1 "$?"
+expect_out "gap17098 wrong-sha arm: no-binding failure named" "$OUT" \
+    "no .gitreins/history verdict file binds this commit"
 
 git checkout -q -b prosegreen main
 printf 'feat: prose plus real trailer\n\nGuard-Run:/Evidence-Run: trailer mention in prose.\n\nGuard-Run: 0be9bcccddee09\n' \
