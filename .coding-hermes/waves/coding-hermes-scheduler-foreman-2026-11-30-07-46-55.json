@@ -1,0 +1,29 @@
+{
+  "tick_id": "coding-hermes-scheduler-foreman-2026-11-30-07-46-55",
+  "block": "SCHED-GAP-17089",
+  "mode": "serial",
+  "wave_budget": 3,
+  "slots": 1,
+  "loadavg_at_selection": "16.43/16; slots=max(1,min(6,16-ceil(16.43)))=1 -> SERIAL PATH (box loaded, load is never an idle reason)",
+  "resumed_from": "coding-hermes-scheduler-foreman-2026-11-30-00-02-49 (wave dispatch failed: no session.create)",
+  "rows": [
+    {
+      "id": "SCHED-GAP-17014",
+      "worktree": "/home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17014",
+      "branch": "wt/SCHED-GAP-17014",
+      "base_sha": "f97fc9ea2ea4909f9ea83c4d19aec511bac06229",
+      "model": "glm-5.3-flash",
+      "provider": "opencode-go",
+      "brief": "/home/kara/.hermes/cache/scratch/foreman-20261130-074655/brief-SCHED-GAP-17014.txt"
+    }
+  ],
+  "recovery": [
+    {
+      "id": "SCHED-GAP-17089",
+      "state": "implementation landed in origin/main as 60a2566e (non-merge commit), row still pending with commit_hash null",
+      "action": "landed-implementation recovery: verify AC in tree, gitreins judge at graded tip, boardctl complete with run id, task complete",
+      "no_redispatch": true
+    }
+  ],
+  "selection": "Resumed last tick's block SCHED-GAP-17089: 17089 implementation already in main (needs verify+close, not re-dispatch); 17014 failed dispatch at 00:02:49 and is re-dispatched here as the single serial worker."
+}

@@ -37,7 +37,7 @@ func printSchema() {
         "num_levels":     { "type": "integer", "default": 10, "minimum": 1, "env": "SCHEDULER_NUM_LEVELS", "cli": "--num-levels" },
         "weight_budget":  { "type": "integer", "default": 100, "minimum": 1, "env": "SCHEDULER_BUDGET", "cli": "--budget" },
         "max_concurrent": { "type": "integer", "default": 10, "minimum": 1, "env": "SCHEDULER_MAX_CONCURRENT", "cli": "--max-concurrent" },
-        "tick_timeout":   { "type": "string", "default": "2h", "env": "SCHEDULER_TICK_TIMEOUT", "cli": "--tick-timeout" },
+        "tick_timeout":   { "type": "string", "default": "6h", "env": "SCHEDULER_TICK_TIMEOUT", "cli": "--tick-timeout" },
         "foreman_routing_mode": { "type": "string", "default": "router", "enum": ["router", "fixed"], "description": "SCHED-HARNESS-001: fixed bypasses task-router only for canonical foreman lanes, using exactly the explicit project model/provider pair with no model fallback. Satellites and unknown lane classes retain router behavior. Invalid values fail at boot; resolved once, not per tick.", "env": "SCHEDULER_FOREMAN_ROUTING_MODE" },
         "gateway_response_timeout": { "type": "string", "default": "30m0s", "description": "Per-turn deadline for a gateway /v1/responses POST (SCHED-GAP-117). A POST that makes no progress for this long fails the tick as 'stalled' BEFORE --tick-timeout; '0s' disables (POST runs on the tick deadline alone). Effective POST deadline = min(this, tick_timeout).", "env": "SCHEDULER_GATEWAY_RESPONSE_TIMEOUT", "cli": "--gateway-response-timeout" },
         "gateway_transient_retries": { "type": "integer", "default": 3, "minimum": 0, "description": "Bounded transient-gateway retry count for the GAP-080 loop (SCHED-GAP-1681): a transient POST failure (HTTP 5xx, refused dial, SSE stream ended without a terminal event, body read/unmarshal) is retried up to N times on the same model/provider pair with the SAME session key (X-Hermes-Session-Key: tick id — session continuation), so the agent resumes where the stream died. Every POST lands on gateway_trace.Attempts and ticks.attempts. 0 = single attempt (retry off); negative values are rejected (WARN, default stands).", "env": "SCHEDULER_GATEWAY_TRANSIENT_RETRIES", "cli": "--gateway-transient-retries" },
@@ -115,7 +115,7 @@ func printSchema() {
           "enabled": { "type": "boolean", "default": true },
           "description": { "type": "string" },
           "wave_enabled": { "type": "boolean", "default": false, "description": "S12 concurrent wave scheduling; false/absent = waves off (byte-identical pre-v27 behavior)." },
-          "wave_tick_timeout": { "type": "string", "default": "", "description": "Tick deadline override for wave-enabled namespaces. Recommended 3h (1.5x base); hard ceiling 4h enforced at config validation (S12 §4.3). Empty = inherit scheduler.tick_timeout. Env override at the spawn site: SCHEDULER_WAVE_TICK_TIMEOUT." },
+          "wave_tick_timeout": { "type": "string", "default": "", "description": "Tick deadline override for wave-enabled namespaces. Recommended 6h; hard ceiling 6h enforced at config validation (S12 §4.3; raised 4h->6h 2026-11-30 per owner directive). Empty = inherit scheduler.tick_timeout. Env override at the spawn site: SCHEDULER_WAVE_TICK_TIMEOUT." },
           "wave_workers_cap": { "type": "integer", "default": 0, "description": "Max concurrent worker processes across the namespace's running ticks; 0 = unlimited (S12 §6)." }
         }
       }

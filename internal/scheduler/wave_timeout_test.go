@@ -139,22 +139,22 @@ func TestEffectiveTickTimeout_EnvIgnoredWithoutDeadlineConfig(t *testing.T) {
 	}
 }
 
-// TestEffectiveTickTimeout_CeilingClamp: a resolved WAVE override above 4h
-// (here via env — config validation rejects the file form) is clamped to 4h
+// TestEffectiveTickTimeout_CeilingClamp: a resolved WAVE override above 6h
+// (here via env — config validation rejects the file form) is clamped to 6h
 // at the resolver, the second line of defense behind config validation.
 func TestEffectiveTickTimeout_CeilingClamp(t *testing.T) {
 	base := 2 * time.Hour
 	s := newWaveTestSpawner(t, base)
 	insertWaveNamespace(t, s, "h3", true, "3h")
 
-	t.Setenv("SCHEDULER_WAVE_TICK_TIMEOUT", "6h")
+	t.Setenv("SCHEDULER_WAVE_TICK_TIMEOUT", "8h")
 	got := s.effectiveTickTimeout(PackedProject{Name: "p", NamespaceID: "h3"})
-	if got != 4*time.Hour {
-		t.Errorf("effectiveTickTimeout = %v, want 4h (ceiling clamp)", got)
+	if got != 6*time.Hour {
+		t.Errorf("effectiveTickTimeout = %v, want 6h (ceiling clamp)", got)
 	}
 }
 
-// TestEffectiveTickTimeout_BaseNeverClamped: a base --tick-timeout above 4h
+// TestEffectiveTickTimeout_BaseNeverClamped: a base --tick-timeout above 6h
 // (out of scope per the brief) passes through the resolver untouched.
 func TestEffectiveTickTimeout_BaseNeverClamped(t *testing.T) {
 	s := newWaveTestSpawner(t, 6*time.Hour)
@@ -228,17 +228,17 @@ func TestEffectiveTickTimeout_EnvAppliesToWaveOffWithTimeout(t *testing.T) {
 	}
 }
 
-// TestEffectiveTickTimeout_CeilingClampWaveOff (SCHED-GAP-1691): the 4h
+// TestEffectiveTickTimeout_CeilingClampWaveOff (SCHED-GAP-1691): the 6h
 // ceiling clamps a wave_enabled=0 namespace's resolved override too (here
-// via env; a hand-edited 5h row takes the same path through clampWaveTimeout).
+// via env; a hand-edited 8h row takes the same path through clampWaveTimeout).
 func TestEffectiveTickTimeout_CeilingClampWaveOff(t *testing.T) {
 	base := 2 * time.Hour
 	s := newWaveTestSpawner(t, base)
 	insertWaveNamespace(t, s, "qa", false, "3h")
 
-	t.Setenv("SCHEDULER_WAVE_TICK_TIMEOUT", "6h")
-	if got := s.effectiveTickTimeout(PackedProject{Name: "qa-lane", NamespaceID: "qa"}); got != 4*time.Hour {
-		t.Errorf("effectiveTickTimeout = %v, want 4h (ceiling clamp, wave_enabled=0 namespace)", got)
+	t.Setenv("SCHEDULER_WAVE_TICK_TIMEOUT", "8h")
+	if got := s.effectiveTickTimeout(PackedProject{Name: "qa-lane", NamespaceID: "qa"}); got != 6*time.Hour {
+		t.Errorf("effectiveTickTimeout = %v, want 6h (ceiling clamp, wave_enabled=0 namespace)", got)
 	}
 }
 

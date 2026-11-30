@@ -42,15 +42,16 @@ import (
 // way: WARN + inherit.
 //
 // Recommended value 3h (1.5x base: workers run concurrently, only merges are
-// serial); hard ceiling 4h enforced at config validation (S12 §4.3 item 2).
+// serial); hard ceiling 6h enforced at config validation (S12 §4.3 item 2;
+// raised 4h->6h 2026-11-30 per owner directive).
 
-// waveTickTimeoutCeiling mirrors the config-layer 4h ceiling
+// waveTickTimeoutCeiling mirrors the config-layer 6h ceiling
 // (validateWaveTickTimeout in internal/config). It is a SECOND line of
 // defense here, not the primary gate: config is the authority, this bound
 // keeps a hand-edited DB row or an operator env override from granting a
 // tick-immortality knob (S12 §13). NOT enforced against s.timeout itself —
-// --tick-timeout > 4h is explicitly out of scope (the brief and §4.3).
-const waveTickTimeoutCeiling = 4 * time.Hour
+// --tick-timeout > 6h is explicitly out of scope (the brief and §4.3).
+const waveTickTimeoutCeiling = 6 * time.Hour
 
 // envWaveTickTimeout is the env override for wave-enabled namespaces. Read
 // per-call (not cached at spawner construction) so tests can flip it with
@@ -119,8 +120,8 @@ func (s *Spawner) waveNamespace(ctx context.Context, namespaceID string) (nsWave
 // SCHED-GAP-1691) — not only wave-enabled namespaces.
 //
 // The returned duration is already clamped to waveTickTimeoutCeiling: a
-// namespace whose resolved override exceeds 4h (possible only
-// via env or a hand-edited row — config validation rejects it) gets 4h, not
+// namespace whose resolved override exceeds 6h (possible only
+// via env or a hand-edited row — config validation rejects it) gets 6h, not
 // an immortal tick. A plain resolution (base --tick-timeout) is returned
 // untouched.
 func (s *Spawner) effectiveTickTimeout(project PackedProject) time.Duration {
@@ -161,11 +162,11 @@ func (s *Spawner) effectiveTickTimeout(project PackedProject) time.Duration {
 	return s.timeout
 }
 
-// clampWaveTimeout bounds a resolved WAVE override to the 4h ceiling. Base
+// clampWaveTimeout bounds a resolved WAVE override to the 6h ceiling. Base
 // --tick-timeout is never passed here and never clamped.
 func clampWaveTimeout(d time.Duration, source string) time.Duration {
 	if d > waveTickTimeoutCeiling {
-		log.Printf("WARN: wave tick timeout %v from %s exceeds the 4h ceiling — clamped to %v (S12 §4.3)", d, source, waveTickTimeoutCeiling)
+		log.Printf("WARN: wave tick timeout %v from %s exceeds the 6h ceiling — clamped to %v (S12 §4.3)", d, source, waveTickTimeoutCeiling)
 		return waveTickTimeoutCeiling
 	}
 	return d
@@ -186,7 +187,7 @@ func nsIDOf(p database.Project) string {
 // HISTORY. tick_process.go's per-evaluation CleanupStaleProjects call passed a
 // hardcoded 90 * time.Minute. That pre-dated SCHED-GAP-111 (S12 §4.3), which
 // let wave-enabled namespaces extend --tick-timeout to 3h (env > ns > flag,
-// ceiling 4h; since SCHED-GAP-1691 any namespace carrying a wave_tick_timeout
+// ceiling 6h; since SCHED-GAP-1691 any namespace carrying a wave_tick_timeout
 // regardless of wave_enabled). A 90m backstop on a 3h tick is a 2x-earlier kill: live ticks
 // were reaped with error="stale - timeout at 1h30m0s" while the in-process
 // deadline ctx (spawn.go:1193) was still 1.5h away. The phantom timeouts fed

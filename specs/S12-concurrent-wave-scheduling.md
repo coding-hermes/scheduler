@@ -135,9 +135,11 @@ common case, over it when a worker is slow or the merged-tree gates are heavy.
    `wave_tick_timeout`, otherwise `--tick-timeout` as today.
 2. Resolution happens in one place — the same place `s.timeout` is set today
    (`internal/scheduler/spawn.go:854` call path, fed from `ApplyRootConfig`).
-   Recommended value for wave-enabled namespaces: **`3h`** (1.5x base). Hard
-   ceiling: **`4h`**, enforced at config validation; a larger value is rejected with
-   a field-named error, never silently clamped.
+   Recommended value for wave-enabled namespaces: **`6h`** (owner directive
+   2026-11-30: more work per tick — the 3h wall killed three spawns mid-judge that
+   week). Hard ceiling: **`6h`** (raised from 4h 2026-11-30), enforced at config
+   validation; a larger value is rejected with a field-named error, never
+   silently clamped.
 3. The deadline is **never extended at runtime**. No heartbeat-driven lease, no
    mid-tick renegotiation.
 4. On overrun the tick is terminal `timeout` (unchanged, S05 §4.5). The wave's work
@@ -161,9 +163,12 @@ extension* inverts its meaning.
 3x is deliberately **not** the multiplier. Workers run concurrently, so the worker
 phase scales as `max(worker)`, not the sum; only merges are serial and each is one
 gate run. 1.5x covers a 3-wave whose gates are heavy without handing a serial tick
-a 2x budget it does not need. The 4h ceiling exists because the scheduler's
+a 2x budget it does not need. The ceiling exists because the scheduler's
 `CleanupStale`/reaper staleness windows and the fleet's operational expectation
-("a stuck project is visible within a few hours") are calibrated below it.
+("a stuck project is visible within a few hours") are calibrated below it — raised
+4h -> 6h on 2026-11-30 by owner directive after the 3h wall was measured killing
+spawns with landings complete and judges pending; the reaper's 2x-base threshold
+moves with it.
 
 Overrun is a **recovery** event, not a loss event: the workers' branches are
 committed artifacts, and S05's timeout path kills the *foreman* — it does not and
@@ -677,7 +682,7 @@ report.
 | Worker abandoned after rework bound | `judge = fail`, `merge = preserved`; board row failed WITH reason | Branch kept as evidence |
 | `wave_workers_cap` exceeded at composition | Foreman caps/refuses the wave; scheduler sheds at the tick boundary (§6.2) | Next tick, lower depth |
 | Bumped project blocked by budget cap | Tick not packed; `MEDIUM` event naming bump + budget (§7.2 item 4) | Operator raises the cap or lets the bump expire |
-| `wave_tick_timeout` > 4h | Config validation error at startup, field-named | Fix the value |
+| `wave_tick_timeout` > 6h | Config validation error at startup, field-named | Fix the value |
 | Worktree dir missing at recovery | Skip that branch, note it in the manifest/report | Branch may still be mergeable from `git branch` |
 
 ---
@@ -690,7 +695,7 @@ report.
 // Timeout resolution (§4)
 func TestEffectiveTickTimeout_WaveNamespace(t *testing.T)        // wave_enabled + wave_tick_timeout → that value
 func TestEffectiveTickTimeout_SerialNamespaceInherits(t *testing.T)
-func TestConfig_RejectsWaveTickTimeoutAboveCeiling(t *testing.T) // > 4h → field-named error
+func TestConfig_RejectsWaveTickTimeoutAboveCeiling(t *testing.T) // > 6h → field-named error
 
 // Manifest ingestion (§9.3)
 func TestParseWaveManifest_Valid(t *testing.T)                   // 3 workers, all fields
@@ -744,7 +749,7 @@ func TestWaveRecoveryFlag_OnlyForTerminalUnfinishedManifest(t *testing.T)
 |---|---|
 | Manifest as an injection surface | Manifest is read-only data: bounded size (64 KiB), bounded rows (8), unknown keys ignored, `tick_id` must match the completing tick; never executed, never interpolated into SQL (parameterized inserts). |
 | Manifest faking progress | Lives under `.coding-hermes/` → its commits classify as *board* commits (SCHED-GAP-104) and cannot inflate `code_commits`. |
-| `wave_tick_timeout` as a tick-immortality knob | Hard 4h ceiling at config validation; no runtime extension (§4.3). |
+| `wave_tick_timeout` as a tick-immortality knob | Hard 6h ceiling at config validation; no runtime extension (§4.3). |
 | Resource exhaustion via deep waves | `wave_workers_cap` (namespace) + foreman wave cap 3 + `WAVE_BUDGET` injection; budget caps bound spend. |
 | Worktree path injection from a manifest | Paths are recorded, never used as argv. The scheduler never runs `git worktree`/`os.RemoveAll` on manifest data (W6). |
 | Worker rows leaking cost/secret data | Only ids, branch names, shas, verdicts, and numeric cost/token columns — no prompts, no stdout, no session content. |
@@ -801,7 +806,7 @@ by dependency: 1 → 2 → (3,4) → (5,6).
 |---|---|---|---|
 | 1 | `SCHED-GAP-109` — migration v27 + model plumbing | `ticks.worker_count`/`wave_recovery`, `namespaces.wave_*`, `tick_workers` table, `TickWorker` model + CRUD, namespace patch fields, `NamespacePatch` surface | — |
 | 2 | `SCHED-GAP-110` — wave manifest ingest | `.coding-hermes/waves/<tick_id>.json` parse (bounded/tolerant), completion-path ingestion at `spawn.go:1676`-adjacent hook, `worker_count` + rows in one transaction, WARN events | 109 |
-| 3 | `SCHED-GAP-111` — effective tick deadline | `wave_tick_timeout` resolution in the spawn path (`spawn.go:854`), 4h ceiling in `config.Validate`, `SCHEDULER_WAVE_TICK_TIMEOUT` env override | 109 |
+| 3 | `SCHED-GAP-111` — effective tick deadline | `wave_tick_timeout` resolution in the spawn path (`spawn.go:854`), 6h ceiling in `config.Validate`, `SCHEDULER_WAVE_TICK_TIMEOUT` env override | 109 |
 | 4 | `SCHED-GAP-112` — `/api/v1/status` wave surface | `waves[]`, `wave_depth_total`, per-tick `tick_workers[]` on `/api/v1/ticks/{id}`, DuckBrain snapshot fields | 110 |
 | 5 | `SCHED-GAP-113` — namespace worker cap + `WAVE_BUDGET` | `wave_workers_cap` enforcement: prompt injection at spawn, tick-boundary shed in `packer_select.go` | 109, 110 |
 | 6 | `SCHED-GAP-114` — reaper + recovery trigger | `tick_workers` → `abandoned` in `cleanDanglingOnStartup`/`reapZombies`, `wave_recovery` flag from the manifest scan, "recover before dispatch" prompt preamble | 110 |

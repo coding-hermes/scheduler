@@ -121,7 +121,7 @@ func main() {
 	weightBudget := flag.Int("budget", 100, "Weight budget")
 	maxConcurrent := flag.Int("max-concurrent", 10, "Max concurrent foremen")
 	namespaceMode := flag.Bool("namespace-mode", false, "Enable multi-namespace scheduling")
-	tickTimeout := flag.Duration("tick-timeout", 7200*time.Second, "Maximum tick duration before timeout (2h)")
+	tickTimeout := flag.Duration("tick-timeout", 21600*time.Second, "Maximum tick duration before timeout (6h)")
 	// SCHED-GAP-1575-B: per-request deadline for the heavy DB-backed read
 	// surfaces of the HTTP API (/api/v1/status, /projects, /namespaces,
 	// /ticks). The daemon opens ONE serialized SQLite connection, so a single

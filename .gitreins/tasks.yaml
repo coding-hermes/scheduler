@@ -6757,3 +6757,62 @@ tasks:
   status: complete
   created_at: '2026-11-30T04:13:35.338372+00:00'
   completed_at: '2026-11-30T04:33:07.191580+00:00'
+- id: SCHED-GAP-17014
+  title: Boot with no DuckBrain credential logs ONE line naming the missing setting
+    and disables sync
+  criteria:
+  - 'On a machine with no DuckBrain credential (DUCKBRAIN_API_KEY unset or empty,
+    config without [duckbrain] api_key), a fresh daemon boot emits at most 1 log line
+    mentioning DuckBrain auth, and that line names the missing setting (DUCKBRAIN_API_KEY
+    or [duckbrain] api_key). The per-project 401 log flood must not occur (grep -c
+    ''key rejected'' daemon.log <= 1). Existing pre-auth contract preserved: with
+    empty key there is NO validateKey probe request and write headers carry no X-API-Key
+    (TestValidateKey_EmptyEnv_NoProbeNoHeader still passes). FAILIF: fresh-boot log
+    contains >1 line mentioning DuckBrain auth, or no emitted line names DUCKBRAIN_API_KEY/[duckbrain]
+    api_key, or internal/sync suite fails. PROOF: new focused test in internal/sync
+    asserting the single-line behavior on unset key; go build ./... ; go vet ./...
+    ; go test ./internal/sync/... ./internal/... -count=1 all exit 0.'
+  status: in_progress
+  created_at: '2026-11-30T07:57:12.824998+00:00'
+- id: SCHED-GAP-17089
+  title: '[P1] Lever-4: infra-error ticks must not consume the lane''s cadence cooldown
+    (immediate requeue, max 3 retries)'
+  criteria:
+  - "RED-PROOF direction 1 (infra error goes back to the head of the line): a new\
+    \ test under internal/scheduler asserts, for EACH of the exact infra signatures\
+    \ \u2014 'connection refused', HTTP 429 'Too many concurrent runs', 'gateway POST:\
+    \ HTTP 502', and the tick-timeout wall text carrying 'tick deadline exceeded'\
+    \ \u2014 that a lane whose last tick failed with that signature is selected again\
+    \ on the NEXT evaluation pass (cadence cooldown not consumed), the shared gate\
+    \ answer names the infra requeue instead of failed_cooldown, and the eligibility\
+    \ mirror agrees: countEligibleProjects must count the lane eligible exactly when\
+    \ the packer selects it (GAP-050). RED-PROOF direction 2 (code failure keeps normal\
+    \ cooldown): the same fixture with a work-caused failure (failure_reason empty\
+    \ and error text matching no harness marker, e.g. a test-failure or model_noop\
+    \ verdict) must still wait the FULL effective cooldown, and the SCHED-GAP-214\
+    \ suite internal/scheduler/schedgap214_failed_tick_cooldown_test.go must keep\
+    \ passing unchanged. RETRY CAP: after 3 consecutive infra-class requeues the next\
+    \ attempt paces on normal cadence (the 17036 host floor or the full effective\
+    \ cooldown); the streak is NEW persistent per-lane state (a new projects column\
+    \ with migration, SQL-auditable like the v38 last_tick_status precedent) \u2014\
+    \ reusing projects.consecutive_failures is a FAIL (SCHED-GAP-143 contract); any\
+    \ completed or work-caused terminal tick resets the streak; a classification-lookup\
+    \ failure fails CLOSED to normal cadence. CLASSIFICATION: reuse the single-authority\
+    \ classifiers failureReasonClass / HarnessFailure (failureclass.go, alert_escalation.go)\
+    \ over the stored failure_reason and error signature exactly as failure_cause.go\
+    \ already does \u2014 a second error-string match list anywhere is a FAIL (SCHED-GAP-173).\
+    \ SCOPE AND DRY-RUN: tests plus scheduler code only \u2014 no config change, no\
+    \ gateway change; the owner-held gateway max-concurrent cap (44 to 64) must not\
+    \ be touched; go test ./internal/scheduler/... -count=1 must exit 0 and the change\
+    \ must leave every config file, fleet.toml and gateway flag byte-identical (git\
+    \ status must show none of those paths modified). FAILIF: any acceptance arm above\
+    \ is unimplemented or unproven on the merged tree (missing test for one of the\
+    \ four infra signatures, retry cap not persistent per-lane, classification duplicated\
+    \ instead of reusing failureReasonClass/HarnessFailure, or config/fleet.toml/gateway\
+    \ paths modified). PROOF: the named suites exist and pass on the graded tip: env\
+    \ -u SCHEDULER_OPERATOR_RESTART_APPROVED go test ./internal/scheduler/... ./internal/database/...\
+    \ -count=1 exit 0; schedgap17089_infra_requeue_test.go covers connection refused\
+    \ / HTTP 429 / HTTP 502 / tick deadline exceeded plus retry-cap and reset arms;\
+    \ git show --name-status 60a2566e lists no config/, fleet.toml or gateway paths."
+  status: in_progress
+  created_at: '2026-11-30T07:58:57.138991+00:00'

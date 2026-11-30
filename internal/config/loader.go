@@ -526,11 +526,11 @@ func parseDurationErr(s, field string) (time.Duration, error) {
 // wave-enabled namespaces is 3h (1.5x the 2h base: workers run concurrently,
 // only merges are serial — 3x would hand a serial tick budget it does not
 // need). --tick-timeout itself is NOT bounded by this ceiling.
-const WaveTickTimeoutCeiling = 4 * time.Hour
+const WaveTickTimeoutCeiling = 6 * time.Hour
 
 // validateWaveTickTimeout enforces the S12 §4.3 contract on one namespace
 // definition's wave_tick_timeout: empty (inherit) is always fine; a non-empty
-// value must parse AND stay <= 4h. Errors are field-named after the TOML
+// value must parse AND stay <= the ceiling (6h). Errors are field-named after the TOML
 // path (namespaces[id].wave_tick_timeout) so an operator can find the line.
 func validateWaveTickTimeout(nsID, raw string) error {
 	if raw == "" {
@@ -541,7 +541,7 @@ func validateWaveTickTimeout(nsID, raw string) error {
 		return fmt.Errorf("namespaces[%s].wave_tick_timeout: parse duration %q: %w", nsID, raw, err)
 	}
 	if d > WaveTickTimeoutCeiling {
-		return fmt.Errorf("namespaces[%s].wave_tick_timeout: %s exceeds the 4h ceiling (S12 §4.3)", nsID, d)
+		return fmt.Errorf("namespaces[%s].wave_tick_timeout: %s exceeds the %v ceiling (S12 §4.3)", nsID, d, WaveTickTimeoutCeiling)
 	}
 	return nil
 }
@@ -620,7 +620,7 @@ func LoadFleetConfig(path string) (*FleetConfig, error) {
 			errs = append(errs, err)
 		}
 		// S12 §4.3 (SCHED-GAP-111): wave_tick_timeout must parse and stay
-		// <= 4h — field-named rejection, never a silent clamp.
+		// <= 6h — field-named rejection, never a silent clamp.
 		if err := validateWaveTickTimeout(n.ID, n.WaveTickTimeout); err != nil {
 			errs = append(errs, err)
 		}
@@ -686,7 +686,7 @@ func LoadRootConfig(path string) (*RootConfig, error) {
 // resolves cleanly.
 func ApplyFleetConfig(ctx context.Context, db *sql.DB, cfg *FleetConfig) error {
 	for _, nd := range cfg.Namespaces {
-		// S12 §4.3 (SCHED-GAP-111): the 4h ceiling guards the DB write too —
+		// S12 §4.3 (SCHED-GAP-111): the 6h ceiling guards the DB write too —
 		// FleetConfigs can be built in code (tests, tooling) or from
 		// already-loaded files, so the create path re-checks the wave
 		// timeout instead of trusting the caller's validation.

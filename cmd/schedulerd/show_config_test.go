@@ -221,7 +221,7 @@ func TestPrintConfig(t *testing.T) {
 		"num_levels = 10",
 		"weight_budget = 100",
 		"max_concurrent = 10",
-		"tick_timeout = \"2h0m0s\"",
+		"tick_timeout = \"6h0m0s\"",
 		// SCHED-GAP-117: the per-turn gateway deadline must surface in
 		// --show-config output.
 		"gateway_response_timeout = \"30m0s\"",

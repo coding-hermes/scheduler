@@ -36,16 +36,16 @@ namespace_id = "h3"
 }
 
 // TestConfig_RejectsWaveTickTimeoutAboveCeiling (§12): "5h" → field-named
-// error naming the namespace and the field; "4h" is accepted (the ceiling is
+// error naming the namespace and the field; "6h" is accepted (the ceiling is
 // inclusive); "garbage" is rejected as a config error.
 func TestConfig_RejectsWaveTickTimeoutAboveCeiling(t *testing.T) {
-	// > 4h → rejected, field-named, never clamped.
-	path := writeFleetToml(t, "5h")
+	// > 6h → rejected, field-named, never clamped.
+	path := writeFleetToml(t, "7h")
 	_, err := LoadFleetConfig(path)
 	if err == nil {
-		t.Fatal("LoadFleetConfig accepted wave_tick_timeout=5h — the 4h ceiling is not enforced")
+		t.Fatal("LoadFleetConfig accepted wave_tick_timeout=7h — the 6h ceiling is not enforced")
 	}
-	for _, want := range []string{"namespaces[h3].wave_tick_timeout", "exceeds the 4h ceiling", "5h"} {
+	for _, want := range []string{"namespaces[h3].wave_tick_timeout", "exceeds the 6h0m0s ceiling", "7h"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("error %q missing %q (field-named ceiling error)", err.Error(), want)
 		}
@@ -72,7 +72,7 @@ func TestConfig_RejectsWaveTickTimeoutAboveCeiling(t *testing.T) {
 // above the ceiling are rejected too (4h1s, 1440000000001ns...), and the
 // recommended 3h passes.
 func TestConfig_RejectsWaveTickTimeoutAboveCeiling_LongUnits(t *testing.T) {
-	for _, raw := range []string{"4h1s", "4h0m1s", "5h0m0s", "14400000000001ns"} {
+	for _, raw := range []string{"6h1s", "6h0m1s", "7h0m0s", "21600000000001ns"} {
 		path := writeFleetToml(t, raw)
 		if _, err := LoadFleetConfig(path); err == nil {
 			t.Errorf("LoadFleetConfig accepted wave_tick_timeout=%s", raw)
@@ -87,17 +87,17 @@ func TestConfig_RejectsWaveTickTimeoutAboveCeiling_LongUnits(t *testing.T) {
 // TestRootConfigValidate_RejectsWaveTickTimeoutAboveCeiling: the root TOML
 // path (LoadRootConfig + Validate) enforces the identical contract.
 func TestRootConfigValidate_RejectsWaveTickTimeoutAboveCeiling(t *testing.T) {
-	path := writeFleetToml(t, "5h")
+	path := writeFleetToml(t, "7h")
 	root, err := LoadRootConfig(path)
 	if err != nil {
 		t.Fatalf("LoadRootConfig (decode-only): %v", err)
 	}
 	err = root.Validate()
 	if err == nil {
-		t.Fatal("RootConfig.Validate accepted wave_tick_timeout=5h")
+		t.Fatal("RootConfig.Validate accepted wave_tick_timeout=7h")
 	}
 	if !strings.Contains(err.Error(), "namespaces[h3].wave_tick_timeout") ||
-		!strings.Contains(err.Error(), "exceeds the 4h ceiling") {
+		!strings.Contains(err.Error(), "exceeds the 6h0m0s ceiling") {
 		t.Errorf("error %q missing field name or ceiling text", err.Error())
 	}
 }
@@ -135,7 +135,7 @@ func TestValidateWaveTickTimeout_EmptyInherits(t *testing.T) {
 	if err := validateWaveTickTimeout("h3", ""); err != nil {
 		t.Errorf("empty wave_tick_timeout rejected: %v", err)
 	}
-	if WaveTickTimeoutCeiling != 4*time.Hour {
-		t.Errorf("WaveTickTimeoutCeiling = %v, want 4h", WaveTickTimeoutCeiling)
+	if WaveTickTimeoutCeiling != 6*time.Hour {
+		t.Errorf("WaveTickTimeoutCeiling = %v, want 6h", WaveTickTimeoutCeiling)
 	}
 }
