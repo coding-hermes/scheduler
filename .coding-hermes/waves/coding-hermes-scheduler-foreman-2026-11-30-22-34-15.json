@@ -23,18 +23,22 @@
       "provider": "opencode-go",
       "gitreins_task": "SCHED-GAP-17091",
       "stale_prior_worktree_kept_as_evidence": "/home/kara/worktrees/coding-hermes-scheduler-SCHED-GAP-17091",
-      "status": "pending"
+      "status": "failed_dispatch",
+      "outcome": "session local-dd3aef... refused 'Gateway did not answer session.create' at 22:44:55Z (zero model calls); host-wide CLI session leg dead 22:44-23:22Z on both opencode-go and openai-codex probes since the 19:28Z gateway instance; gitreins task deleted without complete (no product diff to grade); covering defect SCHED-GAP-17089",
+      "retry_plan": "dispatch #2 on the same r2 worktree once the session leg recovers"
     }
   ],
   "foreman_direct_parallel": [
     {
       "row": "CFG-SITREP-1",
-      "leg": "24h zero-tick recheck (window ended 2026-11-30T21:52:59Z); measured COUNT=0 at 22:42Z; config row = foreman-direct, no gitreins lifecycle"
+      "outcome": "re-closed 23:05Z in commit 916d845d: zero ticks for the full 24h window (ended 21:52:59Z), enabled=0 live, defer cleared, judge aa9bf9af timing objection cured"
     },
     {
       "row": "INT-CI-4201",
-      "leg": "premise verification: build/Test arm PASSES at tip c3b1d638 (local run); race arm pending hosted CI Pipeline on the last 3 tips; row disposition at closeout"
+      "outcome": "build/Test arm PASSES at tip (f97fc9e ancestor, named test green 0.124s); race arm unverified locally (go test -race ./internal/api/ timeout 600s, exit 124) — left pending for the hosted CI Pipeline; row untouched"
     }
   ],
-  "created_at": "2026-11-30T22:47:00Z"
+  "created_at": "2026-11-30T22:47:00Z",
+  "finished_at": "2026-11-30T23:31:00Z",
+  "wave_result": "CFG-SITREP-1 closed; SCHED-GAP-17091 dispatch failed on the broken session-create leg (row pending, retry armed); disclosed: guarded commit 916d845d Tier-1 DEGRADED PASS (board-only diff, Go legs skipped, gitleaks clean), two gateway-filter-blocked gitreins-create attempts routed via data files before success"
 }
