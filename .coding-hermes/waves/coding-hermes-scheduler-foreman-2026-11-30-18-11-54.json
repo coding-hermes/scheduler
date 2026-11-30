@@ -23,7 +23,13 @@
       "model": "glm-5.3-flash",
       "provider": "opencode-go",
       "gitreins_task": "SCHED-GAP-17098",
-      "status": "dispatched"
+      "status": "finished",
+      "outcome": "closed",
+      "commit": "d6c81980e9d2ff802ce82c41ec990204ebdebcfa",
+      "merge_commit": "a7fe9cb9",
+      "judge": "final run a41e1dee judged PASS at d6c81980 (preliminary 70c5d5c1 superseded as binding)",
+      "residual": "none; CI on a7fe9cb9 in_progress at manifest close"
     }
-  ]
+  ],
+  "finished_at": "2026-11-30T19:20:00Z"
 }

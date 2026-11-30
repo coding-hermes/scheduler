@@ -6854,5 +6854,19 @@ tasks:
     id under .gitreins/history/ (judge runs 1f8b6fe0/22a534db exist for 0faaccc2),
     same battery pins it. No relaxation of SCHED-GAP-17021: --no-verify push must
     still FAIL.'
-  status: in_progress
+  status: complete
   created_at: '2026-11-30T18:22:07.591408+00:00'
+  completed_at: '2026-11-30T19:15:30+00:00'
+- id: CFG-SITREP-1
+  title: 'CFG-SITREP-1 close verification: project-sitrep-print disabled + zero ticks
+    in 24h window'
+  criteria:
+  - 'Verification probe (evidence in .coding-hermes/evidence/2026-11-30-cfg-sitrep-1-verify.md):
+    sqlite3 scheduler.db SELECT enabled FROM projects WHERE name LIKE ''%sitrep%''
+    returns 0 with disabled_by=api; SELECT COUNT(*) FROM ticks WHERE project_name
+    LIKE ''%sitrep%'' AND created_at BETWEEN 2026-11-29T21:52:00 and 2026-11-30T21:52:59
+    returns 0; last sitrep tick ever is 2026-11-29T05:12:45-05:00 (pre-disable). Both
+    clauses of the row''s first acceptance option hold; row closeable complete.'
+  status: complete
+  created_at: '2026-11-30T18:28:24.973762+00:00'
+  completed_at: '2026-11-30T18:39:51.648932+00:00'
