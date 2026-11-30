@@ -27,7 +27,7 @@ import (
 // metricsEscalations block of /api/v1/metrics.
 // SCHED-GAP-17022 lands v94 (ticks.resumed_after_abort / resumed_from_tick)
 // for the fresh attempt's durable resume marker.
-const latestMigration = 97 // v96 SCHED-GAP-17089 infra_streak; v97 SCHED-GAP-17090 commit_discipline_nudges // v96 SCHED-GAP-17089: projects.infra_streak; v97 SCHED-GAP-17090: commit_discipline_nudges
+const latestMigration = 98 // v96 SCHED-GAP-17089 infra_streak; v97 SCHED-GAP-17090 commit_discipline_nudges; v98 SCHED-GAP-17092 noop_retries
 
 // migration describes a single forward-only schema change.
 type migration struct {
@@ -2264,6 +2264,42 @@ CREATE TABLE IF NOT EXISTS commit_discipline_nudges (
     created_at    TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_cdn_project_created ON commit_discipline_nudges(project_name, created_at);
+
+`,
+	},
+	{
+		// SCHED-GAP-17092: the noop-retry ledger. When a tick finalizes
+		// COMPLETED and DRY (no commit, no file delta, no memory key) with
+		// recovery_state = no_changes (the auger class — the model ran, did
+		// nothing, clean tree) and the lane board still holds >= 2 ready
+		// independent rows (the ONE shared scanner boardWorkableRows), the
+		// scheduler re-dispatches the NEXT ready row within the same tick
+		// budget — at most ONE retry per finalizing tick, never chained (a
+		// tick that is itself a noop-retry never re-arms the lever; the
+		// refusal below is keyed on retry_tick_id, not id spelling). The cap
+		// is a COUNT on this table keyed by from_tick_id, so enforcement and
+		// audit trail are the SAME rows — one SQL query answers which ready
+		// row a dry tick re-dispatched, with which evidence. Every fired
+		// retry is a row here BEFORE the spawn: no row, no retry; a row whose
+		// spawn failed is still visible (the caller logs and walks on —
+		// fail-closed, the normal dry handling already ran and is never
+		// re-done).
+		version: 98,
+		desc:    "SCHED-GAP-17092: noop_retries — the per-tick-capped, SQL-auditable ledger for dry-tick (no_changes) noop re-dispatch of the next ready row",
+		stmt: `
+CREATE TABLE IF NOT EXISTS noop_retries (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_name      TEXT NOT NULL,
+    from_tick_id      TEXT NOT NULL,
+    retry_tick_id     TEXT NOT NULL,
+    ready_rows        INTEGER NOT NULL DEFAULT 0,
+    dispatched_row_id TEXT NOT NULL DEFAULT '',
+    evidence          TEXT NOT NULL DEFAULT '',
+    created_at        TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_nrt_project_created ON noop_retries(project_name, created_at);
+CREATE INDEX IF NOT EXISTS idx_nrt_from_tick ON noop_retries(from_tick_id);
+CREATE INDEX IF NOT EXISTS idx_nrt_retry_tick ON noop_retries(retry_tick_id);
 
 `,
 	},
