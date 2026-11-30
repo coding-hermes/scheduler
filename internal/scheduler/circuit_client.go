@@ -103,7 +103,20 @@ func (cc *CircuitClient) run(ctx context.Context, args ...string) bool {
 // router_circuit.py record-failure. reason is optional (passed through when
 // non-empty). Fire-and-forget: returns false on any failure so callers can
 // log provenance — never an error.
+//
+// SCHED-GAP-17091 belt: a reason matching the routerRefusalMarkers vocabulary
+// (the single-authority router-refusal table, gateway_client.go) is a ROUTING
+// outcome — gateway state, never provider-health evidence — and is refused
+// WITHOUT invoking the script. The spawn-path gates are the primary defense;
+// this belt closes the body-blind caller: no shared circuit state may ever
+// again carry a no-hops / unservable-rating reason with class api_down (the
+// 2026-11-30 storm's exact shape).
 func (cc *CircuitClient) RecordFailure(ctx context.Context, provider, model, reason string) bool {
+	if routerRefusalMatches(strings.ToLower(reason)) {
+		log.Printf("CIRCUIT REFUSED: record-failure %s/%s — reason matches the router-refusal vocabulary (routing outcome, not provider health); no pair opened: %q",
+			provider, model, reason)
+		return false
+	}
 	args := []string{"record-failure", provider, model}
 	if reason != "" {
 		args = append(args, reason)

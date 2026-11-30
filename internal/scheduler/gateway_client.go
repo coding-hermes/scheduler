@@ -97,6 +97,21 @@ var routerRefusalMarkers = []string{
 	"no eligible model",
 }
 
+// routerRefusalMatches scans body (already lowercased by callers) for the
+// router-refusal vocabulary. THE single text-level authority for "this text
+// is the router declining to route": isRouterRefusal uses it on the
+// *GatewayStatusError body, gatewayTextIsRoutingOutcome uses it on a bare
+// error message (the failed-session envelope), and circuit_client.go's belt
+// uses it on a record-failure reason. No second marker table may exist.
+func routerRefusalMatches(body string) bool {
+	for _, marker := range routerRefusalMarkers {
+		if strings.Contains(body, marker) {
+			return true
+		}
+	}
+	return false
+}
+
 func isRouterRefusal(err error) bool {
 	var gse *GatewayStatusError
 	if !errors.As(err, &gse) {
@@ -105,13 +120,79 @@ func isRouterRefusal(err error) bool {
 	if gse.StatusCode != http.StatusServiceUnavailable {
 		return false
 	}
-	body := strings.ToLower(gse.msg)
-	for _, marker := range routerRefusalMarkers {
+	return routerRefusalMatches(strings.ToLower(gse.msg))
+}
+
+// gatewayInternalMarkers are the texts the GATEWAY produces about ITS OWN
+// state — never about a (provider, model) pair. The drain response and an
+// OOM-kill mass-failure are gateway/host events; charging a pair for them is
+// what opened 102 pairs during the 2026-11-30 no-hops storm's sibling shapes
+// (SCHED-GAP-17091). Kept deliberately narrow: "oom-killed"/"oomkilled" and
+// "out of memory" are the host OOM verdicts; "gateway is draining"/"draining
+// existing work" is the drain response's own text. A plain 5xx with none of
+// these stays outside this class.
+var gatewayInternalMarkers = []string{
+	"gateway is draining",
+	"draining existing work",
+	"out of memory",
+	"oom-killed",
+	"oomkilled",
+	"oom kill",
+	"oom killed",
+}
+
+// gatewayInternalTextMatches scans body (already lowercased by callers) for
+// the gateway-internal vocabulary above — the single authority for "this
+// text is the gateway reporting its own state".
+func gatewayInternalTextMatches(body string) bool {
+	for _, marker := range gatewayInternalMarkers {
 		if strings.Contains(body, marker) {
 			return true
 		}
 	}
 	return false
+}
+
+// gatewayTextRoutingClass maps a bare gateway error TEXT — no
+// *GatewayStatusError wrapper — to its routing/gateway-internal class:
+// the failed-session envelope (resp.Error.Message) and the non-stream
+// client's "gateway error: <type> — <message>" rendering both arrive as
+// plain text, and they must classify EXACTLY like their *GatewayStatusError
+// siblings or the body-blind leg re-opens the storm. "" when the text names
+// no routing/gateway-internal outcome.
+func gatewayTextRoutingClass(text string) string {
+	if text == "" {
+		return ""
+	}
+	b := strings.ToLower(text)
+	if routerRefusalMatches(b) {
+		return GatewayErrClassRouterRefusal
+	}
+	if gatewayInternalTextMatches(b) {
+		return GatewayErrClassGatewayInternal
+	}
+	return ""
+}
+
+// gatewayTextIsRoutingOutcome reports whether a bare gateway error TEXT names
+// a ROUTING or gateway-internal outcome (no-hops refusal, drain, OOM-kill).
+func gatewayTextIsRoutingOutcome(text string) bool {
+	return gatewayTextRoutingClass(text) != ""
+}
+
+// gatewayErrorClassChargesPair reports whether a ClassifyGatewayError verdict
+// is genuine provider-health evidence worth a circuit pair (TASK-ROUTER-002).
+// Three classes are NOT: rate_limited_429 (pacing, never reached a model),
+// router_refusal and gateway_internal (gateway state — SCHED-GAP-17091: the
+// 2026-11-30 storm opened 102 pairs because everything-but-429 was charged).
+// Every other verdict — including "" (a provider timeout, a plain 5xx) and
+// connection_refused — charges, exactly as before this row.
+func gatewayErrorClassChargesPair(class string) bool {
+	switch class {
+	case GatewayErrClassRateLimited429, GatewayErrClassRouterRefusal, GatewayErrClassGatewayInternal:
+		return false
+	}
+	return true
 }
 
 // IsTransientGatewayErr reports whether err is a transient gateway failure
@@ -223,24 +304,43 @@ func gatewayTransientBlip(err error) bool {
 //	                   the class is derived from the error chain, not from a
 //	                   status code.
 //
+// SCHED-GAP-17091 adds the two GATEWAY-STATE classes — gateway state is never
+// provider-health evidence, and (unlike the three above) never charges a
+// circuit pair:
+//
+//	router_refusal   — HTTP 503 whose body carries a routerRefusalMarkers
+//	                   verdict (no-hops, unservable-rating, …): the ROUTING
+//	                   layer declined to serve — an empty-ladder outcome the
+//	                   chain walk itself produced, not a dead pair.
+//	gateway_internal — the gateway answering about ITS OWN state (the drain
+//	                   503, an OOM-kill mass-failure): one gateway-wide event,
+//	                   zero pairs.
+//
 // Anything else — auth rejections (GAP-035), 5xx that is not 503, deadline
 // expiries, unparseable bodies — is deliberately NOT an availability class:
 // those already have their own classification and must not be laundered into
 // "the gateway was down".
 const (
-	GatewayErrClassUnavailable503 = "unavailable_503"
-	GatewayErrClassRateLimited429 = "rate_limited_429"
-	GatewayErrClassConnRefused    = "connection_refused"
+	GatewayErrClassUnavailable503  = "unavailable_503"
+	GatewayErrClassRateLimited429  = "rate_limited_429"
+	GatewayErrClassConnRefused     = "connection_refused"
+	GatewayErrClassRouterRefusal   = "router_refusal"
+	GatewayErrClassGatewayInternal = "gateway_internal"
 )
 
 // GatewayErrorClassOrder is the reporting order of the closed vocabulary
 // above. Surfaces that emit or count per class iterate this slice so every
 // class is present in output even at zero (never a null the reader has to
-// interpret).
+// interpret). SCHED-GAP-17091 appends the two gateway-state classes: a
+// router_refusal / gateway_internal verdict is gateway ROUTING state, never
+// provider-health evidence, and the availability report must render both
+// classes explicitly rather than dropping their rows.
 var GatewayErrorClassOrder = []string{
 	GatewayErrClassUnavailable503,
 	GatewayErrClassRateLimited429,
 	GatewayErrClassConnRefused,
+	GatewayErrClassRouterRefusal,
+	GatewayErrClassGatewayInternal,
 }
 
 // ClassifyGatewayError returns the gateway availability class of err, or ""
@@ -264,6 +364,21 @@ func ClassifyGatewayError(err error) string {
 	}
 	var gse *GatewayStatusError
 	if errors.As(err, &gse) {
+		// SCHED-GAP-17091: a router refusal is a ROUTING verdict — the
+		// empty-ladder 503 the chain walk itself produced — and reuses the
+		// single-authority isRouterRefusal/routerRefusalMarkers vocabulary
+		// (TR-340/TR-172). Classified BEFORE the status mapping: both it and
+		// the drain 503 below are 503s, and the marker is the narrower,
+		// deliberate verdict.
+		if isRouterRefusal(err) {
+			return GatewayErrClassRouterRefusal
+		}
+		// The gateway answering about its own state (drain, OOM-kill) is
+		// gateway-internal at any 5xx status: one gateway-wide event, never
+		// provider-health evidence.
+		if gse.StatusCode >= http.StatusInternalServerError && gatewayInternalTextMatches(strings.ToLower(gse.msg)) {
+			return GatewayErrClassGatewayInternal
+		}
 		switch gse.StatusCode {
 		case http.StatusServiceUnavailable:
 			return GatewayErrClassUnavailable503
@@ -271,6 +386,20 @@ func ClassifyGatewayError(err error) string {
 			return GatewayErrClassRateLimited429
 		}
 		return ""
+	}
+	// SCHED-GAP-17091: the non-stream client renders a 2xx session error
+	// envelope as a PLAIN error — "gateway error: <type> — <message>" — and
+	// no status survives the trip. Scan ONLY the gateway-rendered part (after
+	// the client's own prefix) for the routing vocabulary: a no-hops envelope
+	// must classify exactly like its 503 sibling at the terminal site, or the
+	// envelope leg re-opens the storm through the ""-class default charge.
+	// Raw provider/network error text never carries this prefix and is never
+	// scanned here.
+	if s := err.Error(); strings.Contains(s, "gateway error: ") {
+		rendered := s[strings.Index(s, "gateway error: ")+len("gateway error: "):]
+		if class := gatewayTextRoutingClass(rendered); class != "" {
+			return class
+		}
 	}
 	if errors.Is(err, syscall.ECONNREFUSED) {
 		return GatewayErrClassConnRefused

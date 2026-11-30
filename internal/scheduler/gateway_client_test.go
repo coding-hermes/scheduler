@@ -577,10 +577,16 @@ func TestSCHEDGAP1654_ClassifyGatewayError_NonAvailability(t *testing.T) {
 // endpoint seeds its by_class map from this order, so a class dropped from it
 // would silently vanish from the API output instead of reading 0.
 func TestSCHEDGAP1654_ClassOrderIsClosed(t *testing.T) {
+	// SCHED-GAP-17091: the vocabulary grew by the two gateway-state classes —
+	// router_refusal (the no-hops empty-ladder verdict) and gateway_internal
+	// (drain / OOM-kill). Gateway state, never provider-health evidence; the
+	// endpoint must still render both explicitly at zero.
 	want := map[string]bool{
-		scheduler.GatewayErrClassUnavailable503: true,
-		scheduler.GatewayErrClassRateLimited429: true,
-		scheduler.GatewayErrClassConnRefused:    true,
+		scheduler.GatewayErrClassUnavailable503:  true,
+		scheduler.GatewayErrClassRateLimited429:  true,
+		scheduler.GatewayErrClassConnRefused:     true,
+		scheduler.GatewayErrClassRouterRefusal:   true,
+		scheduler.GatewayErrClassGatewayInternal: true,
 	}
 	got := map[string]bool{}
 	for _, class := range scheduler.GatewayErrorClassOrder {

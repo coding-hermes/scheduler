@@ -80,8 +80,11 @@ func TestSCHEDGAP1654_MCPGatewayErrors_CountsSpawnLosses(t *testing.T) {
 	if report.Total != 1 {
 		t.Errorf("total = %d, want 1 (output: %s)", report.Total, text)
 	}
-	if got := report.ByClass[scheduler.GatewayErrClassUnavailable503]; got != 1 {
-		t.Errorf("by_class[unavailable_503] = %d, want 1", got)
+	// SCHED-GAP-17091: the fixture is the gateway's own drain response —
+	// gateway state, its own gateway_internal class since 17091. The
+	// report-shape semantics under test are class-agnostic.
+	if got := report.ByClass[scheduler.GatewayErrClassGatewayInternal]; got != 1 {
+		t.Errorf("by_class[gateway_internal] = %d, want 1", got)
 	}
 	for _, class := range []string{scheduler.GatewayErrClassRateLimited429, scheduler.GatewayErrClassConnRefused} {
 		if got, ok := report.ByClass[class]; !ok || got != 0 {
