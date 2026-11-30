@@ -224,8 +224,12 @@ func TestSCHEDGAP1654_OneEventPerTickAcrossRetries(t *testing.T) {
 	if ev.count != 1 {
 		t.Fatalf("gateway_availability events = %d across %d POSTs, want exactly 1 per lost tick", ev.count, requests)
 	}
-	if ev.class != GatewayErrClassUnavailable503 {
-		t.Errorf("event error_class = %q, want %q", ev.class, GatewayErrClassUnavailable503)
+	// SCHED-GAP-17091: the fixture body is the gateway's own drain response —
+	// since 17091 that shape is gateway_internal (gateway state, its own
+	// class), not unavailable_503. The event-once-per-lost-tick semantics
+	// this test pins are class-agnostic and unchanged.
+	if ev.class != GatewayErrClassGatewayInternal {
+		t.Errorf("event error_class = %q, want %q", ev.class, GatewayErrClassGatewayInternal)
 	}
 }
 
@@ -296,8 +300,10 @@ func TestSCHEDGAP1654_ConcurrentTickLossesAggregateExactly(t *testing.T) {
 				j.project, j.tickID, ev.count)
 			continue
 		}
-		if ev.class != GatewayErrClassUnavailable503 {
-			t.Errorf("%s: event class = %q, want %q", j.project, ev.class, GatewayErrClassUnavailable503)
+		if ev.class != GatewayErrClassGatewayInternal {
+			// SCHED-GAP-17091: the fixture is the drain response — gateway
+			// state, its own gateway_internal class since 17091.
+			t.Errorf("%s: event class = %q, want %q", j.project, ev.class, GatewayErrClassGatewayInternal)
 		}
 		byClass[ev.class]++
 		total++
@@ -305,8 +311,8 @@ func TestSCHEDGAP1654_ConcurrentTickLossesAggregateExactly(t *testing.T) {
 	if total != goroutines {
 		t.Errorf("aggregate total = %d, want %d — an event write was lost under concurrency", total, goroutines)
 	}
-	if byClass[GatewayErrClassUnavailable503] != goroutines {
-		t.Errorf("by_class[unavailable_503] = %d, want %d", byClass[GatewayErrClassUnavailable503], goroutines)
+	if byClass[GatewayErrClassGatewayInternal] != goroutines {
+		t.Errorf("by_class[gateway_internal] = %d, want %d", byClass[GatewayErrClassGatewayInternal], goroutines)
 	}
 }
 

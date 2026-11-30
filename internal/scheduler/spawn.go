@@ -863,6 +863,42 @@ func (s *Spawner) recordCircuitFailure(provider, model, reason string) {
 	s.circuit.RecordFailure(context.Background(), provider, model, reason)
 }
 
+// LadderEmptyEventType is the events.details machine marker of every
+// SCHED-GAP-17091 ladder-empty diagnostic, mirroring the gateway_error /
+// board_closure convention: queryable with
+// json_extract(details,'$.event_type') without matching on message prose.
+const LadderEmptyEventType = "ladder_empty"
+
+// noteLadderEmptyRefusal is the SCHED-GAP-17091 diagnostic for a gateway
+// response that is a ROUTING/gateway-internal outcome — a no-hops empty-ladder
+// 503, a drain, an OOM-kill mass-failure — that the guarded record path
+// therefore REFUSES to turn into circuit pairs. The 2026-11-30 storm opened
+// 102 pairs / 139 failed ticks invisibly: the circuit state file blackened
+// without any per-event signal. Both write sites (the terminal gateway-error
+// path and the failed-session path) emit exactly ONE structured log line plus
+// ONE HIGH event here — naming tick id, project, provider, model and the
+// refusal body — and NEVER a circuit write. Best-effort observability, same
+// contract as noteGatewayAvailabilityError: a nil EventLogger (tests,
+// exec-only hosts) logs the line and emits nothing, and a failed event write
+// is logged by EventLogger.Emit, never propagated.
+func (s *Spawner) noteLadderEmptyRefusal(project, tickID, provider, model, refusalBody string) {
+	log.Printf("LADDER-EMPTY: %s tick=%s provider=%q model=%q — gateway routing/gateway-internal refusal is NOT provider-health evidence; ZERO circuit pairs opened: %s",
+		project, tickID, provider, model, refusalBody)
+	if s.events == nil {
+		return
+	}
+	s.events.Emit(context.Background(), SeverityHigh, "spawn",
+		"ladder-empty: gateway refused the pair (routing outcome) — no circuit pair opened",
+		map[string]any{
+			"event_type": LadderEmptyEventType,
+			"project":    project,
+			"tick_id":    tickID,
+			"provider":   provider,
+			"model":      model,
+			"reason":     refusalBody,
+		})
+}
+
 // recordCircuitSuccess closes the circuit for the pair that just succeeded,
 // via router_circuit.py record-success (TASK-ROUTER-002). No-op for pairs
 // without recorded failures. Fire-and-forget, same fail-open contract as
@@ -2466,7 +2502,24 @@ func (s *Spawner) Spawn(project PackedProject, tickID string) (*SpawnedTick, err
 					log.Printf("GATEWAY FAIL: %s tick=%s status=%s — recorded failed: %s", project.Name, tickID, resp.Status, errText)
 					// TASK-ROUTER-002: the pair produced a failed session —
 					// cool it so the breaker stops routing it to heads.
-					s.recordCircuitFailure(provider, model, "gateway response "+resp.Status)
+					// SCHED-GAP-17091: this envelope carries only the error
+					// TEXT (no *GatewayStatusError), and the pre-fix reason
+					// "gateway response <status>" was body-blind — a no-hops
+					// session failure charged the pair for the gateway's own
+					// routing verdict. Route the detail through the same
+					// predicate as the terminal site: a routing/gateway-
+					// internal outcome opens ZERO pairs and gets the
+					// ladder-empty diagnostic instead; anything else charges
+					// exactly as before.
+					respErrDetail := ""
+					if resp.Error != nil {
+						respErrDetail = resp.Error.Message
+					}
+					if gatewayTextIsRoutingOutcome(respErrDetail) {
+						s.noteLadderEmptyRefusal(project.Name, tickID, provider, model, respErrDetail)
+					} else {
+						s.recordCircuitFailure(provider, model, "gateway response "+resp.Status)
+					}
 					s.noteSpawnFailure(project.Name)
 					// Corruption / session-persistence failures are fleet-wide
 					// signals (gateway state.db broken, sessions not landing):
@@ -2771,8 +2824,22 @@ func (s *Spawner) Spawn(project PackedProject, tickID string) (*SpawnedTick, err
 			// across ticks. The 401/403 path already recorded the primary
 			// pair before its retry hop, so skip it here (a double
 			// record-failure would double the cooldown).
-			if !circuitFailureRecorded && ClassifyGatewayError(gwErr) != GatewayErrClassRateLimited429 {
+			// SCHED-GAP-17091: the charge decision goes through the classifier
+			// — a router_refusal (the 503 no-hops empty-ladder verdict the
+			// chain walk itself produced) and a gateway_internal shape (drain,
+			// OOM-kill) are GATEWAY state, never provider-health evidence: the
+			// 2026-11-30 storm opened 102 pairs / 139 failed ticks because
+			// everything-but-429 was charged body-blind. Those classes open
+			// ZERO pairs and emit one ladder-empty diagnostic instead.
+			class := ClassifyGatewayError(gwErr)
+			if !circuitFailureRecorded && gatewayErrorClassChargesPair(class) {
 				s.recordCircuitFailure(provider, model, "gateway failure: "+gwErr.Error())
+			} else if !circuitFailureRecorded && class != GatewayErrClassRateLimited429 {
+				// 429 keeps its silent skip (pacing has its own event at the
+				// drop site); a refusal / gateway-internal verdict gets the
+				// ladder-empty diagnostic so a fresh empty-ladder condition is
+				// visible without grepping the shared circuit state file.
+				s.noteLadderEmptyRefusal(project.Name, tickID, provider, model, gwErr.Error())
 			}
 			// SCHED-GAP-079: when the gateway wraps a session failure in the
 			// response error envelope, gateway_client.go (read-only) classifies
