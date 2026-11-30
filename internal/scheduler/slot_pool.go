@@ -922,6 +922,19 @@ func (p *SlotPool) spawn(proj PackedProject, tickID string, now time.Time, noDel
 		// nudge or walk away — it can never loop or change the outcome.
 		p.maybeScheduleCommitDisciplineResume(proj, outcome, noDeliver, db)
 
+		// SCHED-GAP-17092: the noop-retry composes HERE — the same S13 POST
+		// composition point, after the finalization and after the 17090 hook
+		// (row + recovery verdict durable). A COMPLETED DRY tick whose
+		// persisted verdict is no_changes (the auger class: the model ran,
+		// did nothing, clean tree) whose lane board still holds >= 2 ready
+		// independent rows (the ONE shared scanner boardWorkableRows) gets
+		// ONE bounded, ledger-recorded (v98) re-dispatch of the next ready
+		// row within the same tick budget. Fail-closed by construction: the
+		// normal dry handling already ran above, so this call can only add a
+		// dispatch or walk away — never loop, never chain (cap 1 per
+		// finalize, a retry tick never re-arms), never change the outcome.
+		p.maybeScheduleNoopRetry(proj, outcome, noDeliver, db)
+
 		// SCHED-GAP-110: ingest the foreman's wave manifest (S12 §9.3) now
 		// that the tick row is terminal — ticks.worker_count + tick_workers
 		// rows in one transaction. Runs for completed AND timed-out ticks
