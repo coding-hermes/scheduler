@@ -824,6 +824,11 @@ func TestSyncOnce_ContinuesOnError(t *testing.T) {
 }
 
 func TestRun_StartsAndStops(t *testing.T) {
+	// SCHED-GAP-17014: sync now requires a credential — without one Run is
+	// disabled and posts nothing. This test exercises the RUNNING path, so
+	// set a key (the server below answers 200 to the auth probe too).
+	t.Setenv("DUCKBRAIN_API_KEY", "test-key")
+
 	db, err := database.InitDB(":memory:")
 	if err != nil {
 		t.Fatalf("InitDB: %v", err)

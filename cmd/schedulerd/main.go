@@ -1460,6 +1460,7 @@ func main() {
 			"last_ok_at":           h.LastOKAt,
 			"spooled_pending":      h.Spooled,
 			"duplicates_skipped":   h.DuplicatesSkipped,
+			"disabled":             h.Disabled,
 			"base_url":             h.BaseURL,
 			"interval":             h.Interval,
 		}

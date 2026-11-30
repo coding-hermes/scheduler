@@ -110,6 +110,9 @@ type HealthSnapshot struct {
 	DuplicatesSkipped int    `json:"duplicates_skipped"`
 	BaseURL           string `json:"base_url"`
 	Interval          string `json:"interval"`
+	// Disabled: sync is OFF entirely (SCHED-GAP-17014) — no API key
+	// configured, so nothing is probed, POSTed, or spooled.
+	Disabled bool `json:"disabled"`
 }
 
 // NewDuckBrainSync creates a DuckBrain syncer.
@@ -146,6 +149,7 @@ func (d *DuckBrainSync) Health() HealthSnapshot {
 		DuplicatesSkipped: d.duplicatesSkipped,
 		BaseURL:           d.baseURL,
 		Interval:          d.interval.String(),
+		Disabled:          !duckbrainCredentialConfigured(),
 	}
 }
 
@@ -157,8 +161,30 @@ func (d *DuckBrainSync) DuplicatesSkipped() int {
 	return d.duplicatesSkipped
 }
 
+// duckbrainCredentialConfigured reports whether a DuckBrain API key is
+// configured. Sync REQUIRES a credential (SCHED-GAP-17014): without one
+// every write 401s against an auth-enabled DuckBrain.
+func duckbrainCredentialConfigured() bool {
+	return os.Getenv("DUCKBRAIN_API_KEY") != ""
+}
+
 // Run starts the periodic sync loop. Blocks until ctx is cancelled.
 func (d *DuckBrainSync) Run(ctx context.Context) {
+	// No credential (SCHED-GAP-17014): sync is auth-only. With an empty
+	// DUCKBRAIN_API_KEY every write 401s once DuckBrain runs with
+	// --auth=apikey, which flooded fresh-boot logs with one "duckbrain key
+	// rejected (HTTP 401)" line per fleet object (~56 lines, 42% of the
+	// boot log). Name the missing setting ONCE and keep sync OFF: no
+	// startup cycle, no periodic loop, nothing POSTed or spooled. Run
+	// still blocks until ctx is cancelled so the daemon goroutine
+	// lifecycle is unchanged.
+	if !duckbrainCredentialConfigured() {
+		log.Printf("SYNC: DuckBrain sync disabled: no API key configured (set DUCKBRAIN_API_KEY)")
+		<-ctx.Done()
+		log.Println("SYNC: stopping")
+		return
+	}
+
 	ticker := d.clock().NewTicker(d.interval)
 	defer ticker.Stop()
 
