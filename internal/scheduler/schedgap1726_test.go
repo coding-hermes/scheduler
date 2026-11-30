@@ -20,7 +20,22 @@ import (
 // the moment Stop returns) and adds a suite-exit census so any future leak
 // is reported with a count at the very end of the run, not buried in a
 // timeout dump.
+// liveFabricToken stashes the real DUCKBRAIN_FABRIC_BINDING_TOKEN during
+// TestMain hermeticity clearing (SCHED-TAG-001); the //go:build live battery
+// restores it when SCHEDTAG_ALLOW_LIVE_FABRIC=1.
+var liveFabricToken string
+
 func TestMain(m *testing.M) {
+	// SCHED-TAG-001 hermeticity: WriteLaneBinding reads a real token from the
+	// environment, so a battery run under a token-bearing shell would leak a
+	// live binding row to DuckBrain for EVERY spawn test. Stash the token and
+	// clear it for the whole package unless the run explicitly opts in
+	// (SCHEDTAG_ALLOW_LIVE_FABRIC=1 — the //go:build live battery sets this
+	// and restores the stashed token itself).
+	liveFabricToken = os.Getenv("DUCKBRAIN_FABRIC_BINDING_TOKEN")
+	if os.Getenv("SCHEDTAG_ALLOW_LIVE_FABRIC") != "1" {
+		os.Unsetenv("DUCKBRAIN_FABRIC_BINDING_TOKEN")
+	}
 	code := m.Run()
 	buf := make([]byte, 1<<20)
 	n := runtime.Stack(buf, true)
