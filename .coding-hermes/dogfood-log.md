@@ -823,3 +823,28 @@ Memory leg: namespace resolved from the scheduler project row (`namespace_id = d
 Residue: no daemon started, no port bound, no bunker agent spawned by this fire; the live fleet daemon on :9090 was only read. Untouched sibling dirt in the checkout: `.coding-hermes/evidence/2026-11-30-cfg-sitrep-1-verify.md` remains modified and is deliberately NOT staged.
 
 Artifacts: DuckBrain key `a4e4e1b1-ac3e-445c-9810-da4d5a4985fe` plus this entry in its own path-limited commit. Zero rows filed — an unchanged product surface earns no finding.
+## 2026-11-30 duplicate-fire 4 — records-only receipt | coding-hermes-scheduler | product tree unchanged, four pending rows re-anchored
+
+Tick id (body only): coding-hermes-scheduler-dogfood-2026-11-30-21-26-24.
+
+Dispatch census: 4 distinct `agent.turn_context` lines carry this exact tick id, all `history=0`, all in session `1a3ca564-4460-4464-a8cd-09a10e4383c6` — `2026-11-30 16:26:30,855` (fire 1, model cline-pass/kimi-k3), `17:14:59,867` (fire 2, kimi-k3), `17:20:19,880` (fire 3, ~moonshotai/kimi-latest) and `17:25:47,404` (fire 4, this delivery, cline-pass/kimi-k3). Fire 3's entry named the 17:20:19 turn as its delivery; the 17:25:47 turn arrived after fire 3's 17:25:05 commit and is the fourth delivery recorded here. One session for all four means no foreign concurrent owner. The label refiring a fourth time after fire 1 completed is a scheduler/gateway dispatch defect, not a product defect; nothing is filed on this product board.
+
+Prior-delivery verification: `git fetch --prune` no-op; HEAD == origin/main == `1ea44afcf7de5758d174c2fc84be193346136d7e`; `git rev-list --left-right --count HEAD...origin/main` = `0 0`. Fire 1's board commit `9143635b` carries DOGFOOD-039/040/041/042 in the committed `tasks.jsonl` and four matching task-created events (`1795553617728757138`–`141`). Product delta since `9143635b` with record paths excluded: `git diff --name-only 9143635b..HEAD -- . ':(exclude).coding-hermes'` = **empty**. The only commits in that range touching the log are `29a6aef4`, `7792aace` and `1ea44afc`; all are records-only. "Tree unchanged" is a claim about the pre-committed product surface, not the whole tree.
+
+AC-pin decay check over every pending row fire 1 filed, at HEAD `1ea44afc`:
+- DOGFOOD-039 — live: no OpenAPI spec source exists to carry the destination surface. `git ls-files '*openapi*'` returns only `docs/reference/openapi.md`, and `grep -nEi destination docs/reference/openapi.md` returns **0 hits**. The served-spec omission premise holds.
+- DOGFOOD-040 — live: `internal/api/destination_migrate.go:109` still emits `"already_applied": result.Already`.
+- DOGFOOD-041 — live: `internal/scheduler/board_closure.go:56` still reads `continue // malformed line — skip, never crash`, i.e. `--verify-board` still cannot refuse torn/malformed JSONL.
+- DOGFOOD-042 — live: `TestJSONL_ReadOnlyParentDir` (`internal/blocks/jsonl_corruption_test.go:116`), `TestTimeoutKillsProcessGroup` (`internal/lanehook/runner_test.go:102`) and `TestSpawnTimeoutKillsProcessGroup` (`internal/scheduler/spawn_test.go:87`) are all still present.
+
+No row drifted; all four remain pending and gradeable, and none was re-filed or re-scoped.
+
+Arms deliberately NOT re-run: the product walk and install battery belong to fire 1 on a byte-identical product tree. Fire 1's battery evidence is committed at `.coding-hermes/evidence/dogfood-20261130T212624/` (`README.md`, `install-battery.md`); its install leg actually ran, with 14 pass and the red cells already owned by DOGFOOD-041/042, so no SKIPPED-install row is owed. Relaunching a ~31-minute battery to mint a second number for an unchanged tree is the wasted-tick failure mode. Perf was not re-measured for the same reason: an unchanged tree re-driven measures the host, not the product; fire 1's numbers stand (`/api/v1/status` cold 3.212 ms / warm 1.53–3.89 ms, dashboard cold 6.012 ms / warm 0.97–2.34 ms), so no PERF row is justified. The carried cold-cache measurement limitation is unchanged.
+
+Board state: `tasks.jsonl` has **1000** rows (841 complete / 148 pending / 11 blocked), 0 duplicate ids, and DOGFOOD-039/040/041/042 are present and pending. `events.jsonl` has **2155** records. `boardctl validate` → `RESULT: OK (963 warning(s))`, the same legacy warnings prior fires recorded; nothing was added by this fire. No board row, event, project, policy, repo visibility or permission was mutated by this delivery.
+
+Memory leg: namespace resolved from the scheduler project row (`namespace_id = dogfood`) and passed explicitly. Key `/dogfood/ticks/coding-hermes-scheduler/coding-hermes-scheduler-dogfood-2026-11-30-21-26-24/fire4`, domain event, author totalwindupflightsystems@gmail.com, record id `e1a82fad-1885-4a42-960d-a6069cd6caf6`; returned namespace `dogfood`. Readback: exact-key recall count **1** AND on-disk grep of `namespaces/dogfood/event/2026-11/current.jsonl` count **1**. Attributes carry `run_by` (fire 1) vs `recorded_by` (fire 4) and the 4-dispatch census.
+
+Residue: no daemon started, no port bound, no bunker agent spawned by this fire; the live fleet daemon on :9090 was only read. Untouched sibling dirt in the checkout: `.coding-hermes/evidence/2026-11-30-cfg-sitrep-1-verify.md` remains modified and is deliberately NOT staged.
+
+Artifacts: DuckBrain key `e1a82fad-1885-4a42-960d-a6069cd6caf6` plus this entry in its own path-limited commit. Zero rows filed — an unchanged product surface earns no finding.
