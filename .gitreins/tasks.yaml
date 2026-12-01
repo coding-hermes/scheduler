@@ -6950,3 +6950,16 @@ tasks:
   status: complete
   created_at: '2026-12-01T13:09:53.788738+00:00'
   completed_at: '2026-12-01T13:47:24.342030+00:00'
+- id: TRIAGE-003
+  title: '[TRIAGE-003] Re-triage 36 owner-flavored rows on duckbrain against docs/lane-authority.md'
+  criteria:
+  - 'Every owner-flavored open row in duckbrain board carries a triage disposition
+    note naming its class; the row reports counts lane-authority/owner-gated/blocked-elsewhere/chain
+    summing to the flavor count printed by the AC VERIFY selector on open rows; no
+    row is re-statused without its acceptance criteria being dispatchable; board file
+    edited line-wise only; work committed in batches of <=20 rows. FAILIF: any row
+    is re-statused to pending without dispatchable criteria, or an owner-gated row
+    is closed without a decision card.'
+  status: complete
+  created_at: '2026-12-01T14:37:14.691991+00:00'
+  completed_at: '2026-12-01T15:18:56.349938+00:00'

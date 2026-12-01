@@ -1,0 +1,40 @@
+{
+  "tick_id": "coding-hermes-scheduler-foreman-2026-12-01-14-06-05",
+  "created_at": "2026-12-01T14:20:00Z",
+  "mode": "serial",
+  "slots": 1,
+  "slots_reason": "load 17.74 / 16 cores -> max(1, min(6, 16 - ceil(17.74))) = 1; WAVE_BUDGET 12 not binding",
+  "wave_budget": 12,
+  "block": "TRIAGE-006",
+  "block_reason": "top DRIVE line with ready rows after CFG-LIVESVC-1 excluded (canonical boardctl lists it deferred); resume-first did not apply (prior tick closed DOGFOOD-046 block fully)",
+  "foreman_session": "b90eea0b-68d9-4287-8f4b-2b973af5cdf7",
+  "rows": [
+    {
+      "id": "TRIAGE-003",
+      "status": "in_progress",
+      "worktree": "/home/kara/worktrees/duckbrain-TRIAGE-003",
+      "branch": "wt/TRIAGE-003",
+      "base": "origin/main",
+      "base_sha": "156748545d64631b45d0399ba7500864b9d99a07",
+      "brief": "/home/kara/.hermes/cache/scratch/tick-2026-12-01-14-06-05/attempt1/brief-TRIAGE-003.md",
+      "worker_model": "glm-5.3-flash",
+      "worker_provider": "ollama-cloud",
+      "target_repo": "/home/kara/duckbrain",
+      "target_board": "/home/kara/duckbrain/.coding-hermes/board/tasks.jsonl",
+      "worktree_board": "/home/kara/worktrees/duckbrain-TRIAGE-003/.coding-hermes/board/tasks.jsonl",
+      "gitreins_task": "TRIAGE-003",
+      "dispatch": {
+        "attempt": "a1",
+        "launcher": "/home/kara/.hermes/cache/scratch/tick-2026-12-01-14-06-05/attempt1/launch-TRIAGE-003-a1.sh",
+        "outcome": "failed-fast gateway session.create (log: Hermes could not start the model connection), rc=1 at 2026-12-01T14:41:47Z",
+        "probes": "2x `hermes -z` seat probes also answered Gateway connection failed - transport class SCHED-GAP-17120, host-wide",
+        "recovery": "foreman-direct execution of the single-file row, disclosed (same recovery both prior ticks today used after 3 attempts)"
+      },
+      "execution": "foreman-direct: 17 selector-matching rows dispositioned line-wise (owner-gated 9 / blocked-elsewhere 5 / lane-authority 2 / chain 1), 0 re-statuses",
+      "product_commit": "597bc89e2ea0d4b0ad9ecb09ad36b0e0ba02ea4d",
+      "row_choice_reason": "premise re-derived live under the row's own VERIFY selector: duckbrain 16 open matches (non-vacuous) vs task-router 0, code-factory 0, bunker 2; task-router main also service-owned (task-router-proxy.service) with 5 unpushed local commits",
+      "finished_at": "2026-12-01T15:24:00Z"
+    }
+  ],
+  "finished_at": "2026-12-01T15:24:00Z"
+}
