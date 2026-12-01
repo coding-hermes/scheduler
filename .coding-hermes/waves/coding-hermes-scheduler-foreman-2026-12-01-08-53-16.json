@@ -1,0 +1,50 @@
+{
+  "wave_id": "coding-hermes-scheduler-foreman-2026-12-01-08-53-16",
+  "tick_id": "coding-hermes-scheduler-foreman-2026-12-01-08-53-16",
+  "block": "DOGFOOD-046",
+  "created_at_utc": "2026-12-01T08:53:16Z",
+  "box": {"nproc": 16, "loadavg_1m_at_plan": 13.45, "slots_formula": "max(1, min(6, nproc - ceil(loadavg)))", "slots": 2, "wave_budget_injected": 12},
+  "selection": {
+    "method": "resume-first: last tick event names block DOGFOOD-046 (ready=118); block_drive rank P0",
+    "note": "Premise reconciliation demoted three candidate rows to landed-implementation recovery (SCHED-GAP-17092 e3a73b1d, SCHED-GAP-17094 72b337d0, SCHED-GAP-17029 satisfied by SCHED-GAP-17044) — recoveries are foreman-direct, not wave members."
+  },
+  "workers": [
+    {
+      "row": "SCHED-GAP-17096",
+      "priority": "P1",
+      "worktree": "/home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17096",
+      "branch": "wt/SCHED-GAP-17096",
+      "base": "origin/main",
+      "base_sha": "b888d5fea113440705100e42c9b64a97c3947084",
+      "brief_file": "/tmp/brief-SCHED-GAP-17096-w6f3.txt",
+      "model": "glm-5.3-flash",
+      "provider": "opencode-go",
+      "depends_on": [],
+      "files_seam": "internal/scheduler (deferral retry scheduling + new test file)",
+      "gitreins_task": "created+started"
+    },
+    {
+      "row": "DOC-31",
+      "priority": "P4",
+      "worktree": "/home/kara/worktrees/coding-herms-scheduler-DOC-31",
+      "branch": "wt/DOC-31",
+      "base": "origin/main",
+      "base_sha": "b888d5fea113440705100e42c9b64a97c3947084",
+      "brief_file": "/tmp/brief-DOC-31-k8m2.txt",
+      "model": "glm-5.3-flash",
+      "provider": "opencode-go",
+      "depends_on": [],
+      "files_seam": "docs/reference/cli-tools.md only",
+      "gitreins_task": "created+started"
+    }
+  ],
+  "independence_check": "no depends_on edges between members; disjoint seams (internal/scheduler deferral path vs docs/reference/cli-tools.md); both unclaimed before this tick",
+  "foreman_direct_track": [
+    "SCHED-GAP-17092 landed-implementation recovery (e3a73b1d in origin/main; noop_retry.go + migration v98 + tests on main)",
+    "SCHED-GAP-17094 landed-implementation recovery (72b337d0 in origin/main; wave_load_budget_test.go on main)",
+    "SCHED-GAP-17029 premise-satisfied by SCHED-GAP-17044 (measureGatewayWindow + TestSCHEDGAP17044_* on main); live arm (b) checked against scheduler.db",
+    "INT-CI-4201 stale-failure note: dad4118e Race Detector flake superseded by green runs 46606946705/46606947866 at b888d5fe"
+  ],
+  "status": "dispatching",
+  "finished_at": null
+}

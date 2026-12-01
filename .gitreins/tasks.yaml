@@ -6907,3 +6907,34 @@ tasks:
   status: complete
   created_at: '2026-12-01T07:03:38.170743+00:00'
   completed_at: '2026-12-01T07:56:19.166781+00:00'
+- id: SCHED-GAP-17096
+  title: Retry-soon for gateway_rate_limited deferrals (owner directive 2026-11-30)
+  criteria:
+  - "FAILIF: a tick deferred with error containing 'Too many concurrent runs' waits\
+    \ >= 1h for its retry while the lane's cadence is longer; PROOF: scheduler test\
+    \ simulating a gateway_rate_limited failure schedules the retry within ~15min\
+    \ (with jitter), and a provider-429 failure still takes the long cooldown path\
+    \ \u2014 both arms red-provable."
+  status: in_progress
+  created_at: '2026-12-01T09:51:14.148985+00:00'
+- id: DOC-31
+  title: P4 - CLI reference omits two shipped cmd/ tools (reconcile-ticks, cooldown-residue)
+  criteria:
+  - 'DONE = each tool has a section (purpose, every flag with default, exit-code contract,
+    one invocation reproducible in a fresh checkout), line 19 enumerates all six non-bin
+    cmd/ tools so the page stops implying completeness, and every documented exit
+    code is verified against a BUILT binary (see DOC-33: go run masks nonzero child
+    status). Measured base: docs/reference/cli-tools.md claims to be the reference
+    for tools that ship in cmd/, but its table lists 3 of the 8 cmd/ tools: backfill-commit-signals
+    cooldown-residue migrate queueprobe reconcile-ticks scheduler-dispatch scheduler-query
+    schedulerd. reconcile-ticks appears in NO README.md and NO docs/reference/*.md;
+    cooldown-residue only incidentally at docs/reference/muster-consumer.md:73 and
+    docs/api.md:1637. BOTH build and run: go build -o /tmp/x ./cmd/reconcile-ticks/
+    exit 0, /tmp/x --help exit 0 with flags -apply (write opt-in, default dry-run),
+    -db (default ~/.hermes/coding-hermes/scheduler.db), -lookback (default 12h0m0s),
+    -project, -recheck-after (default 15m0s); go build ./cmd/cooldown-residue/ exit
+    0, --help exit 0 with -db (read-only), -fleet-toml (default ~/.hermes/fleet.toml),
+    -json, -quiet, -version and exit contract 0 clean / 1 residue found / 2 could
+    not read state.'
+  status: in_progress
+  created_at: '2026-12-01T09:51:25.063675+00:00'
