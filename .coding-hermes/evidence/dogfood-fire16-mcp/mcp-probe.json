@@ -1,0 +1,163 @@
+{
+  "arms": {
+    "health": {
+      "http": 200,
+      "ms": 32.64,
+      "body_head": "<!DOCTYPE html>\n<html lang=\"en\" style=\"color-scheme:dark\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1.0\">\n<meta name=\"theme-color\" content=\"#0a0c11\">\n<title>System Health \u00b7 Coding Hermes Fleet</title>\n<script src=\"/static/htmx.min.js\"></script>\n<"
+    },
+    "warm_health": {
+      "http": 200,
+      "ms": 52.79,
+      "body_head": "<!DOCTYPE html>\n<html lang=\"en\" style=\"color-scheme:dark\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1.0\">\n<meta name=\"theme-color\" content=\"#0a0c11\">\n<title>System Health \u00b7 Coding Hermes Fleet</title>\n<script src=\"/static/htmx.min.js\"></script>\n<"
+    },
+    "initialize": {
+      "http": 200,
+      "ctype": "application/json",
+      "ms": 4.1,
+      "bytes": 159,
+      "json": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "capabilities": {
+            "tools": {}
+          },
+          "protocolVersion": "2024-11-05",
+          "serverInfo": {
+            "name": "coding-hermes-scheduler",
+            "version": "dev"
+          }
+        }
+      },
+      "raw_head": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"capabilities\":{\"tools\":{}},\"protocolVersion\":\"2024-11-05\",\"serverInfo\":{\"name\":\"coding-hermes-scheduler\",\"version\":\"dev\"}}}\n"
+    },
+    "initialized_notification": {
+      "http": 200,
+      "ctype": "application/json",
+      "ms": 4.6,
+      "bytes": 98,
+      "json": {
+        "jsonrpc": "2.0",
+        "error": {
+          "code": -32601,
+          "message": "Method not found: notifications/initialized"
+        }
+      },
+      "raw_head": "{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32601,\"message\":\"Method not found: notifications/initialized\"}}\n"
+    },
+    "tools_list": {
+      "http": 200,
+      "ctype": "application/json",
+      "ms": 10.46,
+      "bytes": 41222,
+      "raw_head": "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"tools\":[{\"name\":\"fleet_status\",\"description\":\"Return fleet-wide status: total projects, active ticks, budget\",\"inputSchema\":{\"properties\":{},\"type\":\"object\"}},{\"name\":\"fleet_projects\",\"description\":\"List all managed projects with weight, priority, and last tick info\",\"inputSchema\":{\"properties\":{},\"type\":\"object\"}},{\"name\":\"fleet_lane_tree\",\"description\":\"Lane hi",
+      "tool_count": 81,
+      "first_10": [
+        "fleet_status",
+        "fleet_projects",
+        "fleet_lane_tree",
+        "fleet_project_detail",
+        "fleet_set_weight",
+        "fleet_set_priority",
+        "fleet_set_cooldown",
+        "fleet_set_decay",
+        "fleet_set_model",
+        "fleet_set_budget"
+      ]
+    },
+    "call_readonly": {
+      "http": 200,
+      "ctype": "application/json",
+      "ms": 13.88,
+      "bytes": 130,
+      "json": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "result": {
+          "content": [
+            {
+              "text": "{\"active_ticks\":0,\"budget\":100,\"total_projects\":0}",
+              "type": "text"
+            }
+          ]
+        }
+      },
+      "raw_head": "{\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"content\":[{\"text\":\"{\\\"active_ticks\\\":0,\\\"budget\\\":100,\\\"total_projects\\\":0}\",\"type\":\"text\"}]}}\n"
+    },
+    "call_missing_required": {
+      "http": 200,
+      "ctype": "application/json",
+      "ms": 8.92,
+      "bytes": 78,
+      "json": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "error": {
+          "code": -32000,
+          "message": "name is required"
+        }
+      },
+      "raw_head": "{\"jsonrpc\":\"2.0\",\"id\":4,\"error\":{\"code\":-32000,\"message\":\"name is required\"}}\n"
+    },
+    "call_unknown_tool": {
+      "http": 200,
+      "ctype": "application/json",
+      "ms": 0.65,
+      "bytes": 96,
+      "json": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "error": {
+          "code": -32000,
+          "message": "unknown tool: dogfood_no_such_tool"
+        }
+      },
+      "raw_head": "{\"jsonrpc\":\"2.0\",\"id\":5,\"error\":{\"code\":-32000,\"message\":\"unknown tool: dogfood_no_such_tool\"}}\n"
+    },
+    "unknown_method": {
+      "http": 200,
+      "ctype": "application/json",
+      "ms": 0.53,
+      "bytes": 102,
+      "json": {
+        "jsonrpc": "2.0",
+        "id": 6,
+        "error": {
+          "code": -32601,
+          "message": "Method not found: dogfood/no_such_method"
+        }
+      },
+      "raw_head": "{\"jsonrpc\":\"2.0\",\"id\":6,\"error\":{\"code\":-32601,\"message\":\"Method not found: dogfood/no_such_method\"}}\n"
+    },
+    "tools_list_warm": {
+      "http": 200,
+      "ctype": "application/json",
+      "ms": 1.28,
+      "bytes": 41222,
+      "raw_head": "{\"jsonrpc\":\"2.0\",\"id\":7,\"result\":{\"tools\":[{\"name\":\"fleet_status\",\"description\":\"Return fleet-wide status: total projects, active ticks, budget\",\"inputSchema\":{\"properties\":{},\"type\":\"object\"}},{\"name\":\"fleet_projects\",\"description\":\"List all managed projects with weight, priority, and last tick info\",\"inputSchema\":{\"properties\":{},\"type\":\"object\"}},{\"name\":\"fleet_lane_tree\",\"description\":\"Lane hi"
+    }
+  },
+  "timings_ms": {
+    "cold_start_to_health": 1023.8
+  },
+  "binary": "/home/kara/.hermes/cache/scratch/dogfood-fire16-mcp/schedulerd-fresh",
+  "port": 54843,
+  "proc_alive": true,
+  "tool_count": 81,
+  "readonly_tool": "fleet_status",
+  "readonly_payload_chars": 50,
+  "readonly_isError": null,
+  "readonly_payload_keys": [
+    "active_ticks",
+    "budget",
+    "total_projects"
+  ],
+  "negative_tool": {
+    "name": "fleet_project_detail",
+    "required": [
+      "name"
+    ]
+  },
+  "port_quiet_after_teardown": true,
+  "rc": 0
+}

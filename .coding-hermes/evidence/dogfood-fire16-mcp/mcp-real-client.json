@@ -1,0 +1,42 @@
+{
+  "url": "http://127.0.0.1:54437/mcp",
+  "client": "python-mcp-sdk",
+  "steps": [
+    {
+      "step": "initialize",
+      "ok": true,
+      "detail": {
+        "ms": 12.1,
+        "serverInfo": "name='coding-hermes-scheduler' title=None version='dev' description=None website_url=None icons=None",
+        "protocolVersion": "2024-11-05",
+        "capabilities": "experimental=None logging=None prompts=None resources=None tools=ToolsCapability(list_changed=None) completions=None extensions=None tasks=None"
+      }
+    },
+    {
+      "step": "list_tools",
+      "ok": true,
+      "detail": {
+        "ms": 16.3,
+        "count": 81,
+        "nextCursor": null
+      }
+    },
+    {
+      "step": "call_tool fleet_status",
+      "ok": true,
+      "detail": {
+        "ms": 9.3,
+        "isError": false,
+        "payload": "{\"active_ticks\":0,\"budget\":100,\"total_projects\":0}",
+        "payload_keys": [
+          "active_ticks",
+          "budget",
+          "total_projects"
+        ]
+      }
+    }
+  ],
+  "cold_start_to_health_ms": 673.7,
+  "sdk_version": "unknown",
+  "port_quiet_after_teardown": true
+}

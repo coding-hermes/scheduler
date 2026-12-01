@@ -1144,3 +1144,126 @@ Scheduler-lane census at delivery: the read-only `GET /api/v1/projects?limit=100
 Memory leg: namespace `dogfood` passed explicitly. Key `/dogfood/ticks/coding-hermes-scheduler/coding-hermes-scheduler-dogfood-2026-11-30-21-26-24/fire15`, domain event, author totalwindupflightsystems@gmail.com, record id `ab01f735-e862-49b4-a12d-213c6840a833` (timestamp 2026-12-01T00:27:55.170Z); returned namespace `dogfood` (matches the resolved one), partition `event/2026-11/`. Readback: exact-key recall count **1** AND on-disk grep of `namespaces/dogfood/event/2026-11/current.jsonl` count **1** for the key and **1** for the record id. Attributes carry `run_by` (fire 1) vs `recorded_by` (fire 15), the fifteen-dispatch census, the six re-verified pending rows, the measured tip and the unresolved duplicate-id debt. The memory key was written BEFORE this log entry, so this entry cites a landed record id.
 
 Artifacts: evidence `.coding-hermes/evidence/dogfood-fire15-records-only/receipt.md`, DuckBrain record `ab01f735-e862-49b4-a12d-213c6840a833`, and this entry in its own path-limited commit. Zero rows filed — an unchanged product surface earns no finding.
+## 2026-11-30 fire 16 — MCP endpoint walked with a real client | coding-hermes-scheduler | 2 rows filed
+
+Scheduler tick: coding-hermes-scheduler-dogfood-2026-11-30-21-26-24. Fire 16 of 16
+same-tick dispatches. Census: 16 `agent.turn_context` lines across
+`~/.hermes/logs/agent.log` (one per delivery, every one `history=0`, all in session
+`1a3ca564-4460-4464-a8cd-09a10e4383c6`; stamps 16:26:30,855 through 19:31:31,032; the
+16th is this fire at 19:31:31 and postdates fire 15's receipt commit `d03779e5`).
+`gateway-hang-*.log` detector files were excluded. The re-fire driver is the tick row
+itself: `GET /api/v1/ticks` still reports tick `coding-hermes-scheduler-dogfood-2026-11-30-21-26-24`
+as `status=running`, `spawned_at=2026-11-30T16:26:24`, `ended_at=NULL` — a tick that
+never closes, so the dispatcher keeps re-delivering it. That belongs to the scheduler
+lane, not to the product; it is recorded here, not filed as a UI finding.
+
+Prior-delivery verification from committed blobs: `git fetch --prune origin` no-op;
+HEAD == origin/main == `d03779e5` (`rev-list --left-right --count` = `0 0`); working
+tree clean before this entry. Product delta since fire 1's board commit `9143635b`
+under the allowlist `git diff --name-only 9143635b..HEAD -- . ':(exclude).coding-hermes'
+':(exclude).gitreins'` is **empty**, so neither the product walk nor the install
+battery was relaunched (the battery record stands at
+`.coding-hermes/evidence/dogfood-20261130T212624/install-battery.md`; the install leg
+ran for real in fire 1, so no SKIPPED-install row is owed).
+
+## The arm — POST /mcp, fresh HEAD build, official MCP client
+
+Surfaces already driven by this tick: fire 1 walked the HTTP API, `/health`, the
+dashboard and the install battery; fire 13 drove the `scheduler-dispatch` CLI from
+`docs/reference/cli-tools.md`. The documented MCP endpoint (`docs/integration.md:25`
+and §7: `POST /mcp`, 81 tools per `docs/reference/endpoints.md:97`) had not been
+touched by any fire of this tick, so this fire walked it — the cheapest surface with a
+real consumer contract.
+
+Method: `git archive HEAD` into a scratch tree, `go build ./cmd/schedulerd`
+(go1.26.11, rc=0), boot on an ephemeral loopback port with a scratch DB and its own
+process group, assert no LISTEN socket after teardown. Then two clients: raw curl
+arms, and the official Python MCP SDK (mcp 2.3.0, streamable-HTTP transport) doing a
+real task.
+
+What a real integrator gets on this tree:
+
+- `initialize` 1–12 ms → `protocolVersion: 2024-11-05`, `capabilities.tools`, `serverInfo`
+  name `coding-hermes-scheduler`.
+- `tools/list` 10.5 ms cold / 1.3 ms warm, 41 222 B, **81 tools** — matches the
+  documented count, all 81 carry descriptions, all schemas are `type: object`.
+- `tools/call fleet_status` 9–14 ms, payload `{"active_ticks":0,"budget":100,"total_projects":0}`.
+- Cold boot to first healthy answer 0.5–1.0 s.
+- Fresh install with no operator credential: every mutating tool refuses with
+  `-32001 "mutations disabled: no operator credential configured"` while reads answer —
+  the deny-all posture (SCHED-GAP-1619 / SCHED-GAP-1739) still holds at HEAD.
+
+Nothing here is slow enough for a user to feel, so this fire files **no PERF row**.
+
+## Rows filed
+
+- **DOGFOOD-045 (P2)** — `POST /mcp` with `Origin: https://evil.example` is served
+  HTTP 200 and the full tool catalogue, on the live daemon and on a fresh build. MCP
+  2025-03-26 Streamable HTTP: "Servers MUST validate the `Origin` header on all
+  incoming connections to prevent DNS rebinding attacks." The daemon binds loopback
+  only — the exact shape DNS rebinding targets, where CORS protects nothing because
+  the browser treats the rebound host as same-origin. Reads are open (projects, ticks,
+  events); mutations stay credential-gated, so this is read exposure plus rebinding
+  posture, not a mutation hole. `specs/S06-rest-api.md:351` reasons from CORS, which
+  does not cover the class.
+- **DOGFOOD-046 (P3)** — three base-protocol MUSTs missed by the same dispatcher:
+  `notifications/initialized` and `notifications/cancelled` are answered with a
+  JSON-RPC error that carries **no `id`** (JSON-RPC 2.0 §4.1: the server MUST NOT
+  reply to a notification; MCP: a notifications-only POST MUST answer HTTP 202 with
+  no body); `ping` answers `-32601 Method not found` although the MCP Ping utility
+  says the receiver MUST answer `result: {}`; `GET /mcp` answers **HTTP 200** with a
+  `-32600` body instead of the required **405**. The official SDK tolerates all three,
+  so this is conformance friction (ping-based health checks, strict clients,
+  status-code probing), not a broken happy path.
+
+Each row cites the committed evidence bundle
+`.coding-hermes/evidence/dogfood-fire16-mcp/` (README with commands and quoted
+outputs, plus `mcp-probe.json`, `mcp-real-client.json`, `mcp-edge.json`,
+`mcp-auth.json`), fingerprint `5ddb8c99…f8003`, run id = this tick label.
+
+## Board state and the standing debt
+
+Committed `tasks.jsonl` now has **1005 physical rows** (842 complete / 152 pending /
+11 blocked — counting the two rows this fire filed as pending; **1004 unique ids**) and
+`events.jsonl` **2161 records**, the last two being this fire's `task_created` events
+(ids 1795553617728757146 for DOGFOOD-045 and 1795553617728757147 for DOGFOOD-046, one
+per row, no other event minted). AC-pin decay check re-derived at the tip, not inherited:
+
+- DOGFOOD-039 — `git grep -c -i destination HEAD -- docs/reference/openapi.md` = 0 (rc 1). Holds.
+- DOGFOOD-040 — `HEAD:internal/api/destination_migrate.go` still emits `"already_applied": result.Already,`. Holds.
+- DOGFOOD-041 — `HEAD:internal/scheduler/board_closure.go` still carries `continue // malformed line — skip, never crash`. Holds.
+- DOGFOOD-042 — `TestJSONL_ReadOnlyParentDir`, `TestTimeoutKillsProcessGroup`, `TestSpawnTimeoutKillsProcessGroup` all present at HEAD. Holds.
+- DOGFOOD-043 / 044 — `docs/reference/cli-tools.md:644` ("the payload has no directive member at all") and `:869` ("No `--wall-s` and no `--reply-to` flag") unchanged. Holds.
+
+Row re-location: DOGFOOD-039/040/041/042/043/044 are all still `pending` in the
+committed board; none claimed, re-scoped or re-filed. The pre-existing debt is
+unchanged and untouched by this fire: two live pending rows share the id
+`SCHED-GAP-17096` (lines 994 and 1001); `boardctl validate -C .coding-hermes/board`
+reports `RESULT: FAIL (1 error(s), 963 warning(s))` — the same single error and the same
+warning count as fire 15, so this fire's two rows added no new error. That duplicate
+belongs to the owning foreman lane.
+
+## Memory leg
+
+Namespace `dogfood`, passed explicitly on both write and recall. Key
+`/dogfood/ticks/coding-hermes-scheduler/coding-hermes-scheduler-dogfood-2026-11-30-21-26-24/fire16`,
+domain `event`, author `totalwindupflightsystems@gmail.com`, record id
+`0b9ee955-cb9a-44b8-87e2-7126d07a86cc` (timestamp 2026-12-01T00:40:09.364Z), returned
+namespace `dogfood` (matches), partition `event/2026-11/`. Readback: exact-key recall
+count 1 AND on-disk grep of `namespaces/dogfood/event/2026-11/current.jsonl` count 1 for
+the key and 1 for the record id. Written before this entry, so the entry cites a landed
+record id.
+
+## Residue
+
+Scratch only: `/home/kara/.hermes/cache/scratch/dogfood-fire16-mcp/` (tree, binary,
+four probe drivers, scratch DBs, spec HTML). No daemon left running, no port bound, no
+bunker agent spawned, no live mutation — the only live-daemon contact was read-only
+`tools/list` / `initialize` / `ping`. Project repo is clean apart from this entry's own
+path-limited commit.
+
+## Artifacts
+
+Evidence `.coding-hermes/evidence/dogfood-fire16-mcp/`, DuckBrain record
+`0b9ee955-cb9a-44b8-87e2-7126d07a86cc`, board rows DOGFOOD-045 / DOGFOOD-046, and this
+entry.

@@ -1,0 +1,14 @@
+{
+  "mutate_no_creds": [
+    200,
+    "{\"jsonrpc\":\"2.0\",\"id\":7,\"error\":{\"code\":-32001,\"message\":\"mutations disabled: no operator credential configured (set SCHEDULER_OPERATOR_TOKEN / [api] operator_token)\"}}\n"
+  ],
+  "mutate_set_weight": [
+    200,
+    "{\"jsonrpc\":\"2.0\",\"id\":7,\"error\":{\"code\":-32001,\"message\":\"mutations disabled: no operator credential configured (set SCHEDULER_OPERATOR_TOKEN / [api] operator_token)\"}}\n"
+  ],
+  "read_ok": [
+    200,
+    "{\"jsonrpc\":\"2.0\",\"id\":7,\"result\":{\"content\":[{\"text\":\"{\\\"active_ticks\\\":0,\\\"budget\\\":100,\\\"total_projects\\\":0}\",\"type\":\"text\"}]}}\n"
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "port": 46871,
+  "probes": {
+    "initialize": {
+      "http": 200,
+      "ms": 0.93,
+      "hdrs": {
+        "Content-Type": "application/json"
+      },
+      "bytes": 159,
+      "body_head": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"capabilities\":{\"tools\":{}},\"protocolVersion\":\"2024-11-05\",\"serverInfo\":{\"name\":\"coding-hermes-scheduler\",\"version\":\"dev\"}}}\n"
+    },
+    "notif_initialized": {
+      "http": 200,
+      "ms": 0.68,
+      "hdrs": {
+        "Content-Type": "application/json"
+      },
+      "bytes": 98,
+      "body_head": "{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32601,\"message\":\"Method not found: notifications/initialized\"}}\n"
+    },
+    "notif_cancelled": {
+      "http": 200,
+      "ms": 0.65,
+      "hdrs": {
+        "Content-Type": "application/json"
+      },
+      "bytes": 96,
+      "body_head": "{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32601,\"message\":\"Method not found: notifications/cancelled\"}}\n"
+    },
+    "notif_unknown": {
+      "http": 200,
+      "ms": 0.51,
+      "hdrs": {
+        "Content-Type": "application/json"
+      },
+      "bytes": 100,
+      "body_head": "{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32601,\"message\":\"Method not found: notifications/dogfood_probe\"}}\n"
+    },
+    "get_mcp_sse": {
+      "http": 200,
+      "ms": 0.44,
+      "hdrs": {
+        "Content-Type": "application/json"
+      },
+      "bytes": 73,
+      "body_head": "{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32600,\"message\":\"Method Not Allowed\"}}\n"
+    },
+    "malformed_json": {
+      "http": 200,
+      "bytes": 132
+    },
+    "batch": {
+      "http": 200,
+      "ms": 0.69,
+      "hdrs": {
+        "Content-Type": "application/json"
+      },
+      "bytes": 133,
+      "body_head": "{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32700,\"message\":\"Parse error: json: cannot unmarshal array into Go value of type mcp.MCPRequest\"}}\n"
+    },
+    "bad_version": {
+      "http": 200,
+      "ms": 1.04,
+      "hdrs": {
+        "Content-Type": "application/json"
+      },
+      "bytes": 41223,
+      "body_head": "{\"jsonrpc\":\"2.0\",\"id\":12,\"result\":{\"tools\":[{\"name\":\"fleet_status\",\"description\":\"Return fleet-wide status: total projects, active ticks, budget\",\"inputSchema\":{\"properties\":{},\"type\":\"object\"}},{\"name\":\"fleet_projects\",\"description\":\"List all managed projects with weight, priority, and last tick in"
+    },
+    "missing_method": {
+      "http": 200,
+      "ms": 2.86,
+      "hdrs": {
+        "Content-Type": "application/json"
+      },
+      "bytes": 81,
+      "body_head": "{\"jsonrpc\":\"2.0\",\"id\":13,\"error\":{\"code\":-32601,\"message\":\"Method not found: \"}}\n"
+    },
+    "ping": {
+      "http": 200,
+      "ms": 0.62,
+      "hdrs": {
+        "Content-Type": "application/json"
+      },
+      "bytes": 85,
+      "body_head": "{\"jsonrpc\":\"2.0\",\"id\":14,\"error\":{\"code\":-32601,\"message\":\"Method not found: ping\"}}\n"
+    },
+    "origin_cross": {
+      "http": 200,
+      "ms": 5.07,
+      "hdrs": {
+        "Content-Type": "application/json"
+      },
+      "bytes": 41223,
+      "body_head": "{\"jsonrpc\":\"2.0\",\"id\":15,\"result\":{\"tools\":[{\"name\":\"fleet_status\",\"description\":\"Return fleet-wide status: total projects, active ticks, budget\",\"inputSchema\":{\"properties\":{},\"type\":\"object\"}},{\"name\":\"fleet_projects\",\"description\":\"List all managed projects with weight, priority, and last tick in"
+    }
+  },
+  "port_quiet_after_teardown": true
+}
