@@ -1760,3 +1760,72 @@ record id. The memory key was written before this log entry, so this entry cites
 Artifacts: DuckBrain record `046aa4b3-310b-47db-9b90-7e129d59f925`, the pin-check receipt under
 `.coding-hermes/evidence/dogfood-fire21-records-only/receipt.md`, and this entry in one path-limited
 commit. Zero rows filed — an unchanged product surface earns no finding.
+## 2026-11-30 fire 22 — records-only provenance check | coding-hermes-scheduler | zero rows filed
+
+Tick: `coding-hermes-scheduler-dogfood-2026-11-30-21-26-24` — delivery 22, stamp
+`2026-11-30 20:04:52` (the 22nd `turn_context`, all `history=0`, session
+`1a3ca564-4460-4464-a8cd-09a10e4383c6`).
+
+Verdict: records-only duplicate delivery; product unchanged; zero rows filed.
+
+Census: 22 distinct `agent.turn_context` dispatch lines for this label across `agent.log*`, all
+`history=0`; prior fire 21 counted 21, so this is a new delivery with its own receipt. No inbound
+`gateway.log` line for the label. Seat-label drift continues: this delivery headers as
+`morph-dsv41flash-1017` / provider `morph`, while preceding ids include `cline-pass/kimi-k3`.
+
+Product delta: **EMPTY** under the record allowlist
+`git diff --name-only 347f8485..HEAD -- . ':(exclude).coding-hermes'`. HEAD is
+`ac07ae4c28cc6fc8f32b4464d6ddf61b90b592ff`, equal to `origin/main`;
+`git rev-list --left-right --count HEAD...origin/main` is `0 0` and
+`git status --porcelain` is empty. Fire 21 proceeds from the byte-identical subject that fire 1
+tested and fire 16 measured, so no use arm, install battery or perf measurement was repeated.
+
+Reproducibility anchors: MCP walk
+`.coding-hermes/evidence/dogfood-fire16-mcp/README.md`; install battery
+`.coding-hermes/evidence/dogfood-20261130T212624/install-battery.md` (7 OK + 1 PASS + 1 UNVERIFIED
++ 1 N/A + 1 SKIPPED + 2 INFO); pin-check receipt for this delivery
+`.coding-hermes/evidence/dogfood-fire22-records-only/receipt.md`.
+
+Prior delivery: fire 21 marker is committed at
+`HEAD:.coding-hermes/dogfood-log.md:1672`; board and events blobs are byte-identical to
+`origin/main` (`git diff --quiet` exit 0 both). The unpushed records-only detail from earlier fires
+does not apply at this tip — HEAD and origin/main are equal.
+
+Record integrity: `tasks.jsonl` has 1005 physical rows — 842 complete, 152 pending, 11 blocked,
+1004 unique ids. The single duplicate is the pre-existing `SCHED-GAP-17096` (lines 994/1001,
+foreman-owned); it was not touched. `events.jsonl` has 2161 records and each DOGFOOD-041..046 has
+exactly one `task_created`. No row was already satisfied in-tree, so none was rewritten and no
+sibling was minted.
+
+AC-pin decay check over all six pending rows — every pin HOLDs at `ac07ae4c`:
+DOGFOOD-041 malformed-line continue at `internal/scheduler/board_closure.go:56`.
+DOGFOOD-042 three tests at `internal/blocks/jsonl_corruption_test.go:116`,
+`internal/lanehook/runner_test.go:102`, `internal/scheduler/spawn_test.go:87`.
+DOGFOOD-043/044 doc contradiction stands: `docs/reference/cli-tools.md:644` and `:869` say no
+`--reply-to`, while `cmd/scheduler-dispatch/main.go:137` defines it.
+DOGFOOD-045 zero `Allow-Origin` matches under `internal/`.
+DOGFOOD-046 MCP dispatch unchanged: `internal/mcp/server.go:881/883` (non-POST -> -32600),
+`:894/896/898/901` (initialize/tools-list/tools-call; everything else -32601). Both evidence paths
+cited above resolve from HEAD (`git cat-file -e` exit 0).
+
+Re-fire engine: `GET /api/v1/ticks` still shows this tick `status=running`, spawned
+`2026-11-30T16:26:24-05:00`, `completed_at` empty 9h38m later. The dispatcher keeps re-delivering a
+tick that never closes. Scheduler-lane ownership, not a target-product finding.
+
+Lane census: read-only `GET /api/v1/projects?limit=1000` reports `total=732`, `limit=500` with a
+500-row page; the endpoint caps the page below the requested limit. All 11
+`coding-hermes-scheduler*` lanes on that page are `enabled=true` with empty
+`disabled_at`/`disabled_by` — no park. Records correction: earlier fires' "500 total" is the page
+length/effective cap, not the fleet total; the 11 family lanes are unaffected.
+
+Memory leg: namespace `dogfood` explicit. Key
+`/dogfood/ticks/coding-hermes-scheduler/coding-hermes-scheduler-dogfood-2026-11-30-21-26-24/fire22`,
+domain `event`, author `totalwindupflightsystems@gmail.com`, record id
+`2caae088-a9f2-438a-9f0e-1c63362eb666` (timestamp `2026-12-01T01:09:11.876Z`), returned
+namespace `dogfood` (matches), partition `event/2026-11/`. Readback: exact-key recall count 1 AND
+on-disk grep count 1 for both the key and the record id. The key was written before this entry, so
+this entry cites a landed record id.
+
+Artifacts: DuckBrain record `2caae088-a9f2-438a-9f0e-1c63362eb666`; pin-check receipt
+`.coding-hermes/evidence/dogfood-fire22-records-only/receipt.md`; and this log entry in one
+path-limited records commit. Zero rows filed — an unchanged product surface earns no finding.
