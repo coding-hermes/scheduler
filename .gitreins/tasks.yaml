@@ -7013,3 +7013,64 @@ tasks:
   status: complete
   created_at: '2026-12-01T16:16:21.295172+00:00'
   completed_at: '2026-12-01T21:52:41.643930+00:00'
+- id: RELEASE-063
+  title: Changelog coverage for [1.17.0] over v1.16.0..22e9b26f
+  criteria:
+  - 'Every material feat/fix/perf commit in v1.16.0..22e9b26f is cited by its short
+    SHA inside the CHANGELOG.md [1.17.0] section or explicitly declared in that section
+    boundary note, and the three named feats 0faaccc2, e88588d6 and the destination-policy
+    commits 736a3a27, 4f74d276, ced29be6 are cited by SHA. FAILIF: any material product
+    commit in that range remains uncited and undeclared in the [1.17.0] section, or
+    any file other than CHANGELOG.md is modified. PROOF: the re-run short-SHA census
+    documented in the board row prints zero uncited product-path material commits
+    and git diff --name-only origin/main..HEAD lists only CHANGELOG.md.'
+  status: in_progress
+  created_at: '2026-12-01T23:29:36.134176+00:00'
+- id: INT-CI-4202
+  title: Fix internal/api sql database is closed teardown race behind TestPERF001R2StatusPassAB
+  criteria:
+  - 'The internal/api teardown race that surfaces as sql database is closed during
+    FEDERATION AUDIT WRITE in TestPERF001R2StatusPassAB is named and fixed, the test
+    passes 20 consecutive runs under env -u SCHEDULER_OPERATOR_RESTART_APPROVED, and
+    go build and go vet are clean. FAILIF: any of the 20 runs fails, a DATA RACE is
+    reported, or the change touches packages other than internal/api. PROOF: env -u
+    SCHEDULER_OPERATOR_RESTART_APPROVED go test ./internal/api -run TestPERF001R2StatusPassAB
+    -count=20 exits 0, and go build ./... plus go vet ./... exit 0 on the worker tree.'
+  status: in_progress
+  created_at: '2026-12-01T23:29:37.411495+00:00'
+- id: DOC-38
+  title: CONTRIBUTING.md project-structure counts corrected or dropped
+  criteria:
+  - 'CONTRIBUTING.md Project Structure block no longer states 15 endpoints or 14 tools;
+    it carries either derived counts matching the served surface of 60 /api/v1 paths
+    and 81 MCP tools, or no numerals at all, and no code behaviour changes. FAILIF:
+    any hand-maintained count in that block disagrees with the served surface, or
+    a file other than CONTRIBUTING.md is modified. PROOF: grep -n endpoints CONTRIBUTING.md
+    and grep -n tools CONTRIBUTING.md show no stale numeral, and the worker quotes
+    the derived counts it measured in the row summary.'
+  status: in_progress
+  created_at: '2026-12-01T23:29:38.584530+00:00'
+- id: DOC-37
+  title: Served-spec shape numbers corrected in reader pages plus derived guard test
+  criteria:
+  - 'Every current-shape statement in docs/reference/openapi.md, docs/reference/muster-consumer.md,
+    docs/muster-scope.md and docs/releases.md agrees with the openapiSpec derivation
+    of 60 paths, 79 operations and 40 security markers; a new guard test file under
+    internal/api fails on the pre-fix pages and passes on the fixed tree; the excluded
+    historical blocks are byte-identical. FAILIF: any named page still states a stale
+    current-shape number, the guard does not red on the pre-fix pages, or an excluded
+    historical block changed. PROOF: the derivation command and its printed counts
+    in the row, the guard test red run against the unfixed pages and green run on
+    the fixed tree, and git diff showing no edits inside the excluded blocks.'
+  status: in_progress
+  created_at: '2026-12-01T23:29:39.491061+00:00'
+- id: README-30
+  title: Remove stray README colon editing artifact from README.md
+  criteria:
+  - 'The stray README colon drafting artifact is removed from README.md while the
+    40ae3d3b commit citation and the sentence meaning survive. FAILIF: the artifact
+    grep pattern still matches README.md, or the diff touches any line other than
+    the artifact line. PROOF: grep -nE for the README artifact pattern exits 1 with
+    no output and git diff README.md shows exactly one changed line.'
+  status: in_progress
+  created_at: '2026-12-01T23:29:40.396645+00:00'

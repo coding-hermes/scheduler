@@ -1,0 +1,23 @@
+{
+  "tick": "coding-hermes-scheduler-foreman-2026-12-01-22-37-04",
+  "project": "coding-hermes-scheduler",
+  "repo_root": "/home/kara/coding-hermes-scheduler/coding-herms-scheduler",
+  "block": "RELEASE-063",
+  "wave_size": 5,
+  "slots_reason": "slots = max(1, min(6, nproc 16 - ceil(loadavg 9.23))) = 6 at dispatch; WAVE_BUDGET 12; 5 independent ready rows selected (block target + clause-17 fills)",
+  "cos_ruling": "CHANGES at 2026-12-01T23:2xZ (fresh COS Hermes): repair RELEASE-063 AC (done: placeholders -> 22e9b26f + GATE ARM, acceptance_gate audit 157/157), then run the wave as proposed; staggered dispatch advised under load",
+  "base": "origin/main",
+  "base_sha": "444d2434",
+  "worker_seat": {"model": "glm-5.3-flash", "provider": "ollama-cloud", "source": "lane-configured authoritative worker_model"},
+  "rows": [
+    {"row": "RELEASE-063", "worktree": "/home/kara/worktrees/coding-herms-scheduler-RELEASE-063", "branch": "wt/RELEASE-063", "brief": "/home/kara/.hermes/cache/scratch/sched-foreman-20261201-223704/brief-RELEASE-063.md", "seam": "CHANGELOG.md", "status": "dispatching"},
+    {"row": "INT-CI-4202", "worktree": "/home/kara/worktrees/coding-herms-scheduler-INT-CI-4202", "branch": "wt/INT-CI-4202", "brief": "/home/kara/.hermes/cache/scratch/sched-foreman-20261201-223704/brief-INT-CI-4202.md", "seam": "internal/api (status_lock_ab_test.go area)", "status": "dispatching"},
+    {"row": "DOC-38", "worktree": "/home/kara/worktrees/coding-herms-scheduler-DOC-38", "branch": "wt/DOC-38", "brief": "/home/kara/.hermes/cache/scratch/sched-foreman-20261201-223704/brief-DOC-38.md", "seam": "CONTRIBUTING.md", "status": "queued"},
+    {"row": "DOC-37", "worktree": "/home/kara/worktrees/coding-herms-scheduler-DOC-37", "branch": "wt/DOC-37", "brief": "/home/kara/.hermes/cache/scratch/sched-foreman-20261201-223704/brief-DOC-37.md", "seam": "docs/ + new internal/api/openapi_shape_guard_test.go", "status": "queued"},
+    {"row": "README-30", "worktree": "/home/kara/worktrees/coding-herms-scheduler-README-30", "branch": "wt/README-30", "brief": "/home/kara/.hermes/cache/scratch/sched-foreman-20261201-223704/brief-README-30.md", "seam": "README.md", "status": "queued"}
+  ],
+  "foreman_direct": [
+    {"row": "SCHED-GAP-17094", "kind": "landed-implementation recovery", "implementation_commit": "72b337d0", "note": "wave_budget.go cap-minus-depth + wave_load_budget_test.go already on origin/main (ancestor verified); verify direct gates and close, no dispatch, no new GitReins task"}
+  ],
+  "not_in_scope": ["INT-CI-4201 (internal/api race seam overlaps INT-CI-4202)", "QA-CHS-* (qa lane)", "SEC-002/SEC-004 (owner-gated)", "CFG-LIVESVC-1 (row-level deferred)", "any restart / live-scheduler mutation"]
+}
