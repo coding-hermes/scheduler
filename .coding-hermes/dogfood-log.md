@@ -1267,3 +1267,85 @@ path-limited commit.
 Evidence `.coding-hermes/evidence/dogfood-fire16-mcp/`, DuckBrain record
 `0b9ee955-cb9a-44b8-87e2-7126d07a86cc`, board rows DOGFOOD-045 / DOGFOOD-046, and this
 entry.
+
+## 2026-11-30 fire 17 — records-only no-change receipt | coding-hermes-scheduler | zero rows filed
+
+Scheduler tick: coding-hermes-scheduler-dogfood-2026-11-30-21-26-24. Fire 17 of 17
+same-tick dispatches. Census: 17 `agent.turn_context` lines, one per delivery, all
+`history=0`, all session `1a3ca564-4460-4464-a8cd-09a10e4383c6`; stamps 16:26:30,855
+through 19:42:06,699. The 17th is this fire at 19:42:06,699 and postdates fire 16's
+receipt commit `0358d906` (19:41:31 local), so this is a new delivery with its own
+receipt, not a correction of the prior entry. `gateway-hang-*.log` detector files were
+excluded from the census.
+
+Prior-delivery verification from committed blobs: `git fetch --prune origin` was a
+no-op; HEAD == origin/main == `0358d90686772b6303588bf2e930c1838ffece73` with
+`rev-list --left-right --count HEAD...origin/main` = `0 0`; working tree clean
+(`git status --porcelain` empty) before this entry. Product delta under the allowlist
+`git diff --name-only 9143635b..HEAD -- . ':(exclude).coding-hermes'
+':(exclude).gitreins'` is **empty** (zero paths). Product delta `0358d906..HEAD` is
+also **empty**, so no product walk, install battery or PERF rerun was relaunched: an
+unchanged tree re-driven measures the host, not the product.
+
+Re-fire driver: the tick row itself. `GET /api/v1/ticks` still reports tick
+`coding-hermes-scheduler-dogfood-2026-11-30-21-26-24` as `status=running`,
+`spawned_at=2026-11-30T16:26:24-05:00`, `completed_at` empty. A tick that never closes
+keeps getting re-delivered; this fire is the 17th delivery. That is a scheduler-lane
+condition, recorded here and not filed as a product row.
+
+AC-pin decay check over every pending row this tick filed, re-derived at tip rather
+than inherited:
+
+- **DOGFOOD-039** — `git grep -i destination HEAD -- docs/reference/openapi.md` = 0
+  matches (exit 1). Holds.
+- **DOGFOOD-040** — `HEAD:internal/api/destination_migrate.go:109` still carries
+  `"already_applied": result.Already,`. Holds.
+- **DOGFOOD-041** — `HEAD:internal/scheduler/board_closure.go:56` still carries
+  `continue // malformed line — skip, never crash`. Holds.
+- **DOGFOOD-042** — `TestJSONL_ReadOnlyParentDir`
+  (`internal/blocks/jsonl_corruption_test.go:116`), `TestTimeoutKillsProcessGroup`
+  (`internal/lanehook/runner_test.go:102`) and `TestSpawnTimeoutKillsProcessGroup`
+  (`internal/scheduler/spawn_test.go:87`) are all still present. Holds.
+- **DOGFOOD-043 / DOGFOOD-044** — `HEAD:docs/reference/cli-tools.md:644` and `:869`
+  are unchanged. Holds.
+
+Board state and standing debt: committed `tasks.jsonl` has **1005 physical rows**
+(842 complete / 152 pending / 11 blocked; **1004 unique ids**) and `events.jsonl` has
+**2161 records**. DOGFOOD-039 through DOGFOOD-046 are all still `pending`, each with
+exactly one `task_created` event; none was claimed, drifted, re-scoped or re-filed.
+The pre-existing debt is unchanged: two live pending rows share the id
+`SCHED-GAP-17096` (lines 994 and 1001), so `boardctl validate -C .coding-hermes/board`
+reports `RESULT: FAIL (1 error(s), 963 warning(s))` with the single error
+`tasks.jsonl line 1001: duplicate task id "SCHED-GAP-17096" (also line 994)`. That
+duplicate belongs to the owning foreman lane. This fire filed **zero rows** and did
+not touch it.
+
+Install and perf carry-forward: the install leg was not launched because the product
+surface is byte-identical to fire 1, whose battery record stands at
+`.coding-hermes/evidence/dogfood-20261130T212624/install-battery.md` (7 OK + 1 PASS +
+1 UNVERIFIED + 1 N/A + 1 SKIPPED + 2 INFO; reds owned by DOGFOOD-041 and DOGFOOD-042).
+The install leg ran for real in fire 1, so no SKIPPED-install row is owed. Perf was not
+re-measured for the same reason; fire 16's MCP numbers stand (`tools/call
+fleet_status` 9–14 ms, `tools/list` 10.5 ms cold / 1.3 ms warm, cold boot 0.5–1.0 s).
+Nothing was slow enough for a user to feel, so no PERF row is owed.
+
+Scheduler-lane census: the read-only `GET /api/v1/projects?limit=1000` answered all
+eleven `coding-hermes-scheduler-*` lanes `enabled=true` with empty
+`disabled_at`/`disabled_by` (no park). Residue: scratch only —
+`/home/kara/.hermes/cache/scratch/dogfood-fire17-records-only/verify.py`. No daemon was
+started, no port bound, no build launched, no bunker agent spawned; the only live
+contact was read-only.
+
+Memory leg: namespace `dogfood` passed explicitly. Key
+`/dogfood/ticks/coding-hermes-scheduler/coding-hermes-scheduler-dogfood-2026-11-30-21-26-24/fire17`,
+domain `event`, author `totalwindupflightsystems@gmail.com`, record id
+`c54eb85d-2e3e-4666-aafe-5e9944ed6608` (timestamp 2026-12-01T00:46:12.534Z), returned
+namespace `dogfood` (matches), partition `event/2026-11/`. Readback: exact-key recall
+count **1** AND on-disk grep of `namespaces/dogfood/event/2026-11/current.jsonl` count
+**1** for the key and **1** for the record id. The memory key was written before this
+log entry, so this entry cites a landed record id.
+
+Artifacts: DuckBrain record `c54eb85d-2e3e-4666-aafe-5e9944ed6608` and this entry in
+its own path-limited commit. Zero rows filed — an unchanged product surface earns no
+finding.
+
