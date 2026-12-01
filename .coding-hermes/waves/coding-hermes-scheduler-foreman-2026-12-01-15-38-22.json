@@ -83,5 +83,6 @@
     }
   ],
   "started_at": "2026-12-01T16:26:00Z",
-  "finished_at": null
+  "finished_at": "2026-12-01T17:09:36Z",
+  "outcome": "3/4 products landed (a628d13e, 4d2e532f, 401b9b6a); TRIAGE-004 close cycle + TRIAGE-005 push continuation"
 }
