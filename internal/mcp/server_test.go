@@ -116,21 +116,17 @@ func TestMCP_MethodNotAllowed(t *testing.T) {
 		t.Fatalf("GET: %v", err)
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		// handleMCP writes JSON-RPC error with code -32600 regardless of HTTP code;
-		// the actual HTTP status is 200 (the body is the JSON-RPC error).
-		// We just verify the response is parseable JSON-RPC.
-		t.Logf("non-200 status = %d (acceptable for JSON-RPC error envelope)", resp.StatusCode)
+	// DOGFOOD-046: MCP Streamable HTTP — a server that offers no SSE stream MUST
+	// answer 405 Method Not Allowed at the transport level. No JSON-RPC envelope.
+	if resp.StatusCode != http.StatusMethodNotAllowed {
+		t.Fatalf("GET status = %d, want %d", resp.StatusCode, http.StatusMethodNotAllowed)
+	}
+	if allow := resp.Header.Get("Allow"); !strings.Contains(allow, http.MethodPost) {
+		t.Errorf("Allow = %q, want it to name POST", allow)
 	}
 	body, _ := io.ReadAll(resp.Body)
-	var parsed mcpserver.MCPResponse
-	if err := json.Unmarshal(body, &parsed); err != nil {
-		t.Fatalf("body not JSON-RPC: %v", err)
-	}
-	if parsed.Error == nil {
-		t.Errorf("expected error envelope, got %+v", parsed)
-	} else if parsed.Error.Code != -32600 {
-		t.Errorf("error code = %d, want -32600", parsed.Error.Code)
+	if len(body) != 0 {
+		t.Errorf("405 body = %q, want empty (no JSON-RPC envelope on a transport refusal)", string(body))
 	}
 }
 

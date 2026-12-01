@@ -879,14 +879,31 @@ var _ = func() struct{} { tools = append(tools, wakeTools()...); return struct{}
 
 // handleMCP routes MCP protocol requests.
 func (s *Server) handleMCP(w http.ResponseWriter, r *http.Request) {
+	// DOGFOOD-046: MCP Streamable HTTP (2025-03-26) requires a transport-level
+	// refusal for verbs this endpoint does not implement. GET is the SSE-stream
+	// verb and this server offers no stream, so it MUST answer 405 Method Not
+	// Allowed with no JSON-RPC envelope — a -32600 body served with HTTP 200
+	// reads to a strict client as a successful (if odd) RPC reply.
 	if r.Method != http.MethodPost {
-		writeMCPError(w, nil, -32600, "Method Not Allowed")
+		w.Header().Set("Allow", http.MethodPost)
+		w.WriteHeader(http.StatusMethodNotAllowed)
 		return
 	}
 
 	var req MCPRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeMCPError(w, nil, -32700, "Parse error: "+err.Error())
+		return
+	}
+
+	// JSON-RPC 2.0 §4.1: the server MUST NOT reply to a Notification, and MCP
+	// Streamable HTTP says a POST whose body is solely notifications/responses
+	// answers 202 Accepted with an empty body. A body with no "id" member is
+	// such a message (notifications/initialized, notifications/cancelled, ...);
+	// replying -32601 with a null id is doubly wrong — it answers a
+	// notification AND emits a malformed response envelope.
+	if req.ID == nil {
+		w.WriteHeader(http.StatusAccepted)
 		return
 	}
 
@@ -897,6 +914,11 @@ func (s *Server) handleMCP(w http.ResponseWriter, r *http.Request) {
 		s.handleToolsList(w, req)
 	case "tools/call":
 		s.handleToolsCall(w, r, req)
+	case "ping":
+		// MCP Utilities/Ping: the receiver MUST answer promptly with an empty
+		// result object. Clients that keepalive with ping read a -32601 as a
+		// dead server.
+		writeMCPResult(w, req.ID, map[string]interface{}{})
 	default:
 		writeMCPError(w, req.ID, -32601, fmt.Sprintf("Method not found: %s", req.Method))
 	}
