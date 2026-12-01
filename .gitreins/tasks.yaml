@@ -6963,3 +6963,53 @@ tasks:
   status: complete
   created_at: '2026-12-01T14:37:14.691991+00:00'
   completed_at: '2026-12-01T15:18:56.349938+00:00'
+- id: TRIAGE-001
+  title: '[TRIAGE-001] Re-triage 340 owner-flavored rows on code-factory against docs/lane-authority.md'
+  criteria:
+  - 'Every owner-flavored open row in code-factory''s board carries a triage disposition
+    note naming its class; the row reports counts lane-authority/owner-gated/blocked-elsewhere/chain
+    summing to the flavor count; no row is re-statused without its acceptance criteria
+    being dispatchable; board file edited line-wise only; work committed in batches
+    of <=20 rows. FAILIF: any row is re-statused to pending without dispatchable criteria,
+    or an owner-gated row is closed without a decision card.'
+  status: complete
+  created_at: '2026-12-01T16:16:16.582174+00:00'
+  completed_at: '2026-12-01T21:58:24.609222+00:00'
+- id: TRIAGE-002
+  title: '[TRIAGE-002] Re-triage 80 owner-flavored rows on coding-herms-scheduler
+    against docs/lane-authority.md'
+  criteria:
+  - 'Every owner-flavored open row in coding-herms-scheduler''s board carries a triage
+    disposition note naming its class; the row reports counts lane-authority/owner-gated/blocked-elsewhere/chain
+    summing to the flavor count; no row is re-statused without its acceptance criteria
+    being dispatchable; board file edited line-wise only; work committed in batches
+    of <=20 rows. FAILIF: any row is re-statused to pending without dispatchable criteria,
+    or an owner-gated row is closed without a decision card.'
+  status: complete
+  created_at: '2026-12-01T16:16:18.096431+00:00'
+  completed_at: '2026-12-01T22:00:32.549139+00:00'
+- id: TRIAGE-004
+  title: '[TRIAGE-004] Re-triage 32 owner-flavored rows on deployBunker/bunker against
+    docs/lane-authority.md'
+  criteria:
+  - 'Every owner-flavored open row in deployBunker/bunker''s board carries a triage
+    disposition note naming its class; the row reports counts lane-authority/owner-gated/blocked-elsewhere/chain
+    summing to the flavor count; no row is re-statused without its acceptance criteria
+    being dispatchable; board file edited line-wise only; work committed in batches
+    of <=20 rows. FAILIF: any row is re-statused to pending without dispatchable criteria,
+    or an owner-gated row is closed without a decision card.'
+  status: complete
+  created_at: '2026-12-01T16:16:19.669079+00:00'
+  completed_at: '2026-12-01T22:09:30.100851+00:00'
+- id: TRIAGE-005
+  title: '[TRIAGE-005] Re-triage 28 owner-flavored rows on task-router against docs/lane-authority.md'
+  criteria:
+  - 'Every owner-flavored open row in task-router''s board carries a triage disposition
+    note naming its class; the row reports counts lane-authority/owner-gated/blocked-elsewhere/chain
+    summing to the flavor count; no row is re-statused without its acceptance criteria
+    being dispatchable; board file edited line-wise only; work committed in batches
+    of <=20 rows. FAILIF: any row is re-statused to pending without dispatchable criteria,
+    or an owner-gated row is closed without a decision card.'
+  status: complete
+  created_at: '2026-12-01T16:16:21.295172+00:00'
+  completed_at: '2026-12-01T21:52:41.643930+00:00'
