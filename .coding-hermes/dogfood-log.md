@@ -1044,3 +1044,57 @@ Memory leg: namespace `dogfood` passed explicitly. Key `/dogfood/ticks/coding-he
 Residue: no daemon started, no port bound, no bunker agent spawned by this fire; the live fleet daemon on :9090 was not touched, and the scheduler-lane census from the daemon DB shows every `coding-hermes-scheduler-*` lane `enabled=1` with empty `disabled_at`/`disabled_by` (no park). Working tree was clean from every prior writer before this entry; this entry's path-limited commit is the only write this delivery makes.
 
 Artifacts: DuckBrain record `8b0611f9-12a2-4f64-9d32-eb93f2472fa6` plus this entry in its own path-limited commit. Zero rows filed — an unchanged product surface earns no finding.
+## 2026-11-30 fire 13 — scheduler-dispatch operator page cannot be followed | coding-hermes-scheduler | 2 rows filed
+
+Scheduler tick: coding-hermes-scheduler-dogfood-2026-11-30-21-26-24. Fire 13 of 13 same-tick dispatches (fire 1 walked the product and ran the install battery; fires 2-12 were records-only receipts; this fire walked a documented surface none of them touched and filed two rows). Census source: 13 `agent.turn_context` lines across `~/.hermes/logs/agent.log`, `.1` and `.2` — one per delivery, all `history=0`, all session `1a3ca564-4460-4464-a8cd-09a10e4383c6` (stamps 16:26:30,855; 17:14:59,867; 17:20:19,880; 17:25:47,404; 17:34:41,621; 17:56:23,258; 18:16:47,930; 18:35:10,235; 18:42:59,717; 18:53:21,261; 18:57:19,099; 19:00:31,782; 19:08:05,261). The 19:08:05,261 stamp is this fire and postdates fire 12's receipt commit `71fcf85c` (19:00 local +30s), so this is a new delivery with its own receipt, not a correction of the prior entry. `gateway-hang-*.log` detector files were excluded from the count.
+
+Prior-delivery verification from committed blobs: `git fetch --prune origin` was a no-op; at this fire's start HEAD == origin/main == `71fcf85c185b64cf3968e349b9517a23023fbcd7` with `rev-list --left-right --count HEAD...origin/main` = `0 0`; working tree clean (`git status --porcelain` empty). Product delta since fire 1's board commit `9143635b` under the allowlist `git diff --name-only 9143635b..HEAD -- . ':(exclude).coding-hermes' ':(exclude).gitreins'` is **empty** (exit 0, zero paths). The product surface is byte-identical to the tree fire 1 walked, so the walk and the install battery stand and were not re-run.
+
+Why this fire did not simply repeat a records-only receipt: fires 2-12 each correctly closed on "unchanged tree", but twelve identical passes leave arms of the documented surface unexercised. `docs/reference/cli-tools.md` documents two source-only operator CLIs (`cmd/scheduler-query`, `cmd/scheduler-dispatch`) with exact contracts and calls them "reproducible in a fresh checkout with no state and no credentials". No fire of this tick had driven them. This fire did.
+
+## The arm — documented command matrix, fresh build, no config
+
+Built from `git archive HEAD` into `~/.hermes/cache/scratch/dogfood-sched-fire13` (`go build ./cmd/scheduler-query` 6.52 s, `./cmd/scheduler-dispatch` 1.86 s at load average 61 on 16 cores), then ran every command the page documents. No relay, daemon, board or fleet setting was touched: `--dry-run` for accepted paths, closed loopback port for the unreachable case, `CRIER_URL`/`CRIER_AUTH_TOKEN` unset.
+
+Result: the page's own quickstart does not work on a fresh checkout. With no config and no environment, the binary refuses before any documented validation:
+
+```
+$ scheduler-dispatch auger --lane docs --board /srv/fleet/tasks.jsonl --text-file DIR --dry-run
+scheduler-dispatch: reply target is required (--reply-to, CRIER_REPLY_TO, or [crier].reply_to)   rc=2
+```
+
+Nine of the fifteen documented cases short-circuit on that line, including the JSON-blob refusal, the `--flag=V` form, the blank-agent refusal, the rc=1 unreachable case and the page's own "1. Evidence before action" example. The page's flags table, env table, quoted `--help` stanza and §"Where the help text and the code disagree" item 7 all state the opposite — item 7 says flatly "**No `--wall-s` and no `--reply-to` flag**". The built help block lists `--reply-to` and `--config` and its `env:` line lists `CRIER_REPLY_TO` and `SCHEDULER_CONFIG`; the dry-run body carries `"reply_to"`. With `CRIER_REPLY_TO=sched-probe-inbox` exported, every documented behaviour reproduces exactly (lane-required, board-or-workdir-required, JSON-blob refusal, mutual exclusion, missing and empty text-file, rc=1 unreachable, rc=0 dry-run), so the product is right and the reference is stale: `SCHED-GAP-16983`/`-A` added `ReplyTo` and `--config` (`cmd/scheduler-dispatch/main.go:137,138,169-177`) and the page was never updated to match.
+
+Second contradiction, same page: it says omitting both directive flags leaves "no directive member at all", but the binary synthesizes one (`cmd/scheduler-dispatch/main.go:232`):
+
+```
+$ scheduler-dispatch auger --lane=docs --board=/srv/b --dry-run      # CRIER_REPLY_TO set
+DRY RUN (nothing sent)  POST http://127.0.0.1:8767/agents/auger/inbox
+body: {"payload":{...,"text_b64":"W1NjaGVkdWxlciBkaXNwYXRjaF0gQ2Fycnkgb3V0IGxhbmUgImRvY3MiIHVzaW5nIGJvYXJkICIvc3J2L2IiIGFuZCB3b3JrZGlyICIiLg==",...}}
+# decodes to: [Scheduler dispatch] Carry out lane "docs" using board "/srv/b" and workdir "".
+```
+
+`cmd/scheduler-query` was driven on the same trip and matched the page (`--help` rc=0 with the block on stderr and 0 bytes on stdout; no args rc=2 with the positional-count line plus the block), so no row was filed for it — the pass is recorded in the evidence file so the next fire need not re-run it.
+
+Perf: nothing here is slow enough for a user to notice — every invocation returned in well under 100 ms, the two builds are 6.5 s and 1.9 s even at load 61. No PERF row is owed, and fire 1's latency numbers still stand (`/api/v1/status` cold 3.212 ms / warm 1.53-3.89 ms, `/api/v1/health` warm 0.42-1.00 ms, dashboard `/` cold 6.012 ms at ~41 KB).
+
+## Rows filed
+
+- **DOGFOOD-043** (P1) — the page cannot be followed on a fresh checkout: mandatory reply target plus `--config` undocumented, and the validation table unreachable as written. Acceptance: quoted usage stanza matches the built help for flag/env lines, the documented dry-run runs rc=0 with no config, item 7 corrected, measured validation order documented, and a guard pins the flag/env list against the binary.
+- **DOGFOOD-044** (P2) — page says an absent directive leaves the envelope bare; the CLI synthesizes one at `cmd/scheduler-dispatch/main.go:232`.
+
+Both carry a `task_created` event (`1795553617728757144`, `1795553617728757145`), actor `dogfood`, and cite `.coding-hermes/evidence/dogfood-fire13-cli-dispatch/cli-dispatch-probe.md` plus its `raw/` transcripts (26 captured stdout/stderr files). Neither row duplicates anything on the board: the nearest prior row is `SCHED-GAP-16983` (complete, the code-side fix that made the doc stale), which is cited in DOGFOOD-043's reasoning.
+
+## Board state and the standing debt
+
+At the census tip `71fcf85c` the committed board had 1001 physical rows (842 complete / 148 pending / 11 blocked, 1000 unique ids). This fire appended two rows and two events: **1003 physical rows, 1002 unique ids, 150 pending**. `boardctl validate -C .coding-hermes/board` reports `RESULT: FAIL (1 error(s), 963 warning(s))` and the single error is the pre-existing duplicate — `tasks.jsonl line 1001: duplicate task id "SCHED-GAP-17096" (also line 994)` — unchanged from fire 12, so this fire's append introduced no validation error. That debt still belongs to the owning lane and blocks boardctl-driven writes on this repo until the later-arriving row is renamed; direct id-minted appends like this one are unaffected. `events.jsonl` parses clean (2159 records).
+
+## Memory leg
+
+Namespace `dogfood` passed explicitly. Key `/dogfood/ticks/coding-hermes-scheduler/coding-hermes-scheduler-dogfood-2026-11-30-21-26-24/fire13`, domain event, author totalwindupflightsystems@gmail.com, record id `2deea207-15d3-41e7-9398-bca172ae5a15` (timestamp 2026-12-01T00:13:03.376Z); returned namespace `dogfood` (matches the resolved one), partition `event/2026-11/`. Readback: exact-key recall count **1** AND on-disk grep of `namespaces/dogfood/event/2026-11/current.jsonl` count **1** for the key and **1** for the record id. Attributes carry `run_by` (fire 1) vs `recorded_by` (fire 13), the thirteen-dispatch census, the arm driven, the two row ids, the measured tip and the unresolved duplicate-id debt. The memory key was written BEFORE this log entry, so this entry cites a landed record id.
+
+## Residue
+
+No daemon started, no port bound, no relay contacted, no bunker agent spawned by this fire; the live fleet daemon on :9090 was not touched and the scheduler-lane family shows every `coding-hermes-scheduler-*` lane enabled with empty `disabled_at`/`disabled_by` (no park). All probe output lives under `~/.hermes/cache/scratch/dogfood-sched-fire13` (scratch, 24h prune) with the graded transcripts copied byte-for-byte into the committed evidence directory. Working tree was clean from every prior writer before this entry; this entry's path-limited commit is the only write this delivery makes beyond the two board rows, their two events and the evidence bundle.
+
+Artifacts: rows DOGFOOD-043/DOGFOOD-044 + their `task_created` events, evidence bundle `.coding-hermes/evidence/dogfood-fire13-cli-dispatch/`, DuckBrain record `2deea207-15d3-41e7-9398-bca172ae5a15`, and this entry.

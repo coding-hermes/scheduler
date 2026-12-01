@@ -1,0 +1,30 @@
+usage: scheduler-dispatch <agent-id> --lane <lane> (--board <ref> | --workdir <ref>) [flags]
+
+Hand ONE unit of work to ONE named agent over the Crier relay's durable
+inbox. The scheduler picks the LANE; the foreman picks the TASK — the
+payload never names a task.
+
+flags:
+  --lane <lane>          lane whose work this is (required)
+  --board <ref>          board reference the agent resolves (path, or path@host)
+  --workdir <ref>        workdir reference the agent resolves
+  --corr-id <id>         correlation id (default: minted unique; reused as the
+                         relay's request id + idempotency key, so retrying the
+                         SAME id is safe)
+  --text <directive>     what the node's harness is asked to carry. Without it
+                         the payload has no directive member at all and the
+                         node receives the bare envelope, so an operator
+                         dispatch carries its own prompt here.
+  --text-file <path>     read the directive from a file (same member; mutually
+                         exclusive with --text — quoting a long prompt in argv
+                         is how a shell mangles it)
+  --url <url>            Crier relay base URL (env CRIER_URL; config [crier].url; default http://127.0.0.1:8767)
+  --scheduler-id <id>    sender identity (env SCHEDULER_ID; default karaHermes-mde-7840hs)
+  --reply-to <id>        reply inbox identity (env CRIER_REPLY_TO; config [crier].reply_to)
+  --config <path>        TOML config file (env SCHEDULER_CONFIG)
+  --dry-run              print the endpoint + exact body, send nothing
+  --json                 print the receipt as JSON
+
+env: CRIER_URL, CRIER_AUTH_TOKEN (the credential — never a flag), SCHEDULER_ID, CRIER_REPLY_TO, SCHEDULER_CONFIG
+
+exit: 0 accepted; 1 not accepted (refused / unknown target / unreachable); 2 usage

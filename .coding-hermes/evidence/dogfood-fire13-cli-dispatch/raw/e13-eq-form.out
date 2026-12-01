@@ -1,0 +1,4 @@
+DRY RUN (nothing sent)
+  POST http://127.0.0.1:8767/agents/auger/inbox
+  corr_id: q-karaHermes-mde-7840hs-1796083885252537690-0000000000000001
+  body: {"payload":{"board":"/srv/b","corr_id":"q-karaHermes-mde-7840hs-1796083885252537690-0000000000000001","issued_at":"2026-12-01T00:11:25.25253769Z","kind":"work.dispatch","lane":"docs","reply_to":"sched-probe-inbox","scheduler_id":"karaHermes-mde-7840hs","text_b64":"W1NjaGVkdWxlciBkaXNwYXRjaF0gQ2Fycnkgb3V0IGxhbmUgImRvY3MiIHVzaW5nIGJvYXJkICIvc3J2L2IiIGFuZCB3b3JrZGlyICIiLg=="},"sender":"scheduler-karaHermes-mde-7840hs","request_id":"q-karaHermes-mde-7840hs-1796083885252537690-0000000000000001","idempotency_key":"q-karaHermes-mde-7840hs-1796083885252537690-0000000000000001"}
