@@ -10,14 +10,23 @@ command below can be run in a fresh checkout with no state and no credentials.
 | [`cmd/migrate`](#cmdmigrate) | `bin/migrate` | Import Hermes cron jobs from `jobs.json` into the scheduler database |
 | [`cmd/scheduler-query`](#cmdscheduler-query) | `scheduler-query` | Federation read client — ask one peer, the local fan-out, or the daemon's authoritative aggregate |
 | [`cmd/scheduler-dispatch`](#cmdscheduler-dispatch) | `scheduler-dispatch` | Hand ONE unit of work to ONE named agent over the Crier relay's durable inbox |
+| [`cmd/reconcile-ticks`](#cmdreconcile-ticks) | `reconcile-ticks` | Reconcile failed/timeout tick rows whose workdir landed commits after the row was booked terminal |
+| [`cmd/cooldown-residue`](#cmdcooldown-residue) | `cooldown-residue` | Read-only wake-residue detector — enabled lanes whose live cooldown sits below their operator pin |
 
 Related pages: the daemon's own flags are tabulated in
 [flags.md](flags.md) (defaults match `cmd/schedulerd/main.go`); every environment
 variable the daemon reads is in [env-vars.md](env-vars.md); `scheduler-query`'s
 envelope contract is [../federation-query-spec.md](../federation-query-spec.md)
-and `scheduler-dispatch`'s is [../dispatch-spec.md](../dispatch-spec.md); the
-remaining ad-hoc `cmd/` tools (`backfill-commit-signals`, `queueprobe`) are
-described under "Maintenance tools" in [README.md](../../README.md#maintenance-tools).
+and `scheduler-dispatch`'s is [../dispatch-spec.md](../dispatch-spec.md).
+
+For completeness: `cmd/` also ships six non-`bin/` command-line tools. Four are
+documented on this page — `scheduler-query`, `scheduler-dispatch`,
+`reconcile-ticks`, `cooldown-residue`. The remaining two
+(`backfill-commit-signals`, `queueprobe`) are described under "Maintenance
+tools" in [README.md](../../README.md#maintenance-tools), while the two
+non-CLI members of the tree are the `bin/migrate` wrapper target and the
+`cmd/schedulerd` daemon itself (the daemon's surfaces are `flags.md` /
+`env-vars.md`).
 
 ## `cmd/migrate`
 
@@ -887,3 +896,138 @@ $ /tmp/scheduler-dispatch auger --lane docs --board b --url <relay accepting>
   `ps` (GAP-038, `internal/bus/dispatch.go:24-26`).
 - This page records variable **names** only; no credential value is written
   here.
+
+## `cmd/reconcile-ticks`
+
+Reconciles failed/timeout scheduler ticks whose workdir landed commits AFTER
+the row was booked terminal, and stamps that work back onto the row
+(RELEASE-048).
+
+The case it exists for: a gateway turn torn down without a terminal event
+books the tick failed with `commits=0`, while the gateway-side session — a
+server-side process the scheduler never signals on any terminal path — keeps
+working and commits land hours later. Measured on
+`coding-hermes-scheduler-releng` 2026-11-07: a tick stamped failed at 13:25:22
+whose session's release commits landed 15:38:11–15:42:38.
+
+The daemon runs the same pass periodically
+(`internal/scheduler/tick_process.go`); this CLI is the operator surface for a
+deliberate one-shot run against a named database — the same code path, never
+an ad-hoc UPDATE.
+
+### Invocation
+
+Reproducible in a fresh checkout, no state and no credentials (DOC-33: run the
+BUILT binary, never `go run ./cmd/...` — a wrapper masks a nonzero child
+status):
+
+```bash
+go build -o ./bin/reconcile-ticks ./cmd/reconcile-ticks
+./bin/reconcile-ticks                # dry-run, all projects, 12h lookback
+./bin/reconcile-ticks --apply        # write the annotations
+./bin/reconcile-ticks --project <name> -lookback 1h   # one lane, one hour
+```
+
+`--help` prints the flag list below and **exits 2** (the `flag` package's
+help path under `ContinueOnError` — measured against the built binary, not
+the AC's recorded exit 0: that probe went through `go run`, which does not
+propagate the child status).
+
+### What it writes
+
+Only with `--apply` (explicit opt-in; the default run is a **dry-run** and
+writes nothing — it prints the same report and a `re-run with --apply`
+reminder):
+
+- `ticks.commits` / `files_changed` — the extended window's measured figures
+- `ticks.code_commits` / `board_commits` — the SCHED-GAP-104 split
+- `ticks.completed_at` — advanced to the newest commit in the window (never
+  backward; `status` is NEVER touched)
+- `projects.last_tick_completed` — follows while the project row still points
+  at the reconciled tick
+- `ticks.reconciled_at` — the pass watermark (idempotence; rows stamped
+  within `--recheck-after` are skipped next pass)
+
+An unmeasurable project (no git workdir reachable from `workdir`/`repo_url`)
+is stamped `reconciled_at` once with commits left `0` — the honest figure,
+never a fabricated count and never the `-1` sentinel (reserved for the
+terminal-write path's unmeasured marker).
+
+### Flags
+
+| Flag | Default | Meaning |
+|------|---------|---------|
+| `--apply` | off | Write the annotations (explicit opt-in; without it the run is a dry-run) |
+| `--db` | `$HOME/.hermes/coding-hermes/scheduler.db` | SQLite scheduler database path |
+| `--lookback` | `12h0m0s` | How far back to scan failed/timeout rows |
+| `--project` | *(empty = every project)* | Restrict the pass to one project's ticks |
+| `--recheck-after` | `15m0s` | Skip rows whose `reconciled_at` watermark is newer than this |
+
+The tool takes **no positional arguments** (a stray argument is refused,
+`REASON=BAD_USAGE`, exit 2).
+
+### Output shape
+
+```text
+reconcile-ticks dry-run (project <p>, lookback 1h0m0s):
+  examined=17 annotated=2 advanced=1 still_zero=3 unmeasurable=0 skipped=2
+  - <skipped reason line>
+
+re-run with --apply to write these annotations.
+```
+
+### Exit codes
+
+- `0` — the pass ran (a dry-run's report still exits 0)
+- `1` — the database could not be opened / the WAL pragma failed
+  (`REASON=DB_OPEN_FAILED` / `REASON=DB_PRAGMA_FAILED`)
+- `2` — bad usage (unknown flag, a positional argument, or `--help` — the
+  Go `flag` package's help/error path)
+
+Related: the daily residue report that motivated RELEASE-048 is the
+loop-side surface (`docs/api.md`, `cooldown-residue` event component); the
+`scheduler-dispatch` durable-inbox CLI is how a re-send of a torn-down
+window's work is avoided in the first place.
+
+## `cmd/cooldown-residue`
+
+Read-only wake-residue detector (SCHED-GAP-1670): reports every enabled lane
+whose live cooldown sits below its own operator pin — the residue of a
+scheduler restart or a fleet.toml edit that did NOT snap the live value up to
+the pin ("wake residue, NOT intent"). **Mutates nothing**: the database is
+never written and never created; reconciliation happens on the pin write
+paths (the daemon's daily residue report and the `/api/v1/cooldown-residue`
+endpoint read the same data — `docs/api.md`).
+
+### Invocation
+
+Reproducible in a fresh checkout, no state and no credentials (DOC-33: run
+the BUILT binary — `go run` masks a nonzero child status):
+
+```bash
+go build -o ./bin/cooldown-residue ./cmd/cooldown-residue
+./bin/cooldown-residue                        # text report over the default DB
+./bin/cooldown-residue --json --quiet         # machine-readable, silent when clean
+```
+
+`--help` prints the usage above and **exits 2** (the `flag` package's help
+path under `ContinueOnError`; measured against the built binary).
+
+### Flags
+
+| Flag | Default | Meaning |
+|------|---------|---------|
+| `--db` | `$HOME/.hermes/coding-hermes/scheduler.db` | Scheduler database to read (read-only: never written, never created) |
+| `--fleet-toml` | `$HOME/.hermes/fleet.toml` | fleet.toml seed to read pins from; a missing file only disables the seed-pin fallback |
+| `--json` | off | Emit the findings as a JSON object instead of the text report |
+| `--quiet` | off | Print nothing when the fleet is clean (the exit code still reports) |
+| `--version` | off | Print version/build info and exit |
+
+### Exit codes
+
+- `0` — fleet clean (also when run with `--quiet`)
+- `1` — residue found (one or more lanes live below their pin)
+- `2` — could not read state (database missing/unreadable)
+
+The exit codes are the contract automation is meant to key on: `0` clears a
+watchdog, `1` opens the residue ticket, `2` is a probe fault, not a finding.
