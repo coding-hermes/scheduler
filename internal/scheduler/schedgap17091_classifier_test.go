@@ -22,6 +22,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -194,4 +195,102 @@ func TestSCHED17091_GatewayTextRoutingClassMatchesStatusShapes(t *testing.T) {
 	if got := ClassifyGatewayError(&GatewayStatusError{StatusCode: http.StatusServiceUnavailable, msg: "x"}); got != GatewayErrClassUnavailable503 {
 		t.Errorf("plain 503 = %q, want %q (the plain-503 charge path must stay intact)", got, GatewayErrClassUnavailable503)
 	}
+}
+
+// TestSCHED17091_NoSecondMarkerTable makes the TR-340/TR-173 single-authority
+// doctrine a regression gate instead of a judge's manual grep: the
+// router-refusal vocabulary ("no-hops" and friends) may be DECLARED as a
+// matchable marker list only in gateway_client.go's routerRefusalMarkers.
+// A second []string table carrying the vocabulary anywhere else in
+// internal/scheduler re-opens the storm the day the two tables drift
+// (SCHED-GAP-17091's RED-PROOF contract: "a second no-hops text list anywhere
+// in internal/scheduler is a FAIL"). Inline diagnostic labels in comments or
+// log prose are not matchable tables and are not flagged; the scan looks
+// specifically at composite-literal string lists.
+func TestSCHED17091_NoSecondMarkerTable(t *testing.T) {
+	const authority = "gateway_client.go"
+	entries, err := os.ReadDir(".")
+	if err != nil {
+		t.Fatalf("read package dir: %v", err)
+	}
+	authorityHasTable := false
+	for _, entry := range entries {
+		name := entry.Name()
+		if entry.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
+			continue
+		}
+		raw, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatalf("read %s: %v", name, err)
+		}
+		blocks := goCompositeStringListBlocks(t, string(raw))
+		if len(blocks) == 0 {
+			continue
+		}
+		if name == authority {
+			for _, marker := range routerRefusalMarkers {
+				found := false
+				for _, block := range blocks {
+					if strings.Contains(block, marker) {
+						found = true
+						break
+					}
+				}
+				if !found {
+					t.Errorf("authority table drift: %s no longer declares %q in a []string literal — the single-authority marker table must carry the full refusal vocabulary", authority, marker)
+				}
+			}
+			authorityHasTable = true
+			continue
+		}
+		for _, block := range blocks {
+			for _, marker := range routerRefusalMarkers {
+				if strings.Contains(block, marker) {
+					t.Errorf("second marker table: %s declares a []string carrying the refusal vocabulary %q — routerRefusalMatches/routerRefusalMarkers in %s is THE single authority (TR-340/TR-173); reuse it, do not re-list it", name, marker, authority)
+				}
+			}
+		}
+	}
+	if !authorityHasTable {
+		t.Fatalf("authority table missing: %s declares no []string literal — routerRefusalMarkers must exist for the refusal predicate", authority)
+	}
+}
+
+// goCompositeStringListBlocks extracts the text of every []string{...}
+// composite literal in a Go source file, line-scanned: a block opens on a
+// line containing "[]string{" and closes on the next line whose trimmed text
+// is "}". Comment lines are skipped so prose mentioning the vocabulary never
+// reads as a table. Elements are quoted strings, which is exactly the shape
+// of a marker table.
+func goCompositeStringListBlocks(t *testing.T, src string) []string {
+	t.Helper()
+	var blocks []string
+	var cur strings.Builder
+	inBlock := false
+	for _, line := range strings.Split(src, "\n") {
+		trimmed := strings.TrimSpace(line)
+		if strings.HasPrefix(trimmed, "//") {
+			continue
+		}
+		if !inBlock {
+			if strings.Contains(trimmed, "[]string{") {
+				inBlock = true
+				cur.Reset()
+				cur.WriteString(trimmed)
+				if strings.HasSuffix(trimmed, "}") {
+					// single-line literal: []string{"a", "b"}
+					inBlock = false
+					blocks = append(blocks, cur.String())
+				}
+			}
+			continue
+		}
+		cur.WriteString("\n")
+		cur.WriteString(trimmed)
+		if trimmed == "}" {
+			inBlock = false
+			blocks = append(blocks, cur.String())
+		}
+	}
+	return blocks
 }
