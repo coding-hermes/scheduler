@@ -6870,3 +6870,26 @@ tasks:
   status: complete
   created_at: '2026-11-30T18:28:24.973762+00:00'
   completed_at: '2026-11-30T18:39:51.648932+00:00'
+- id: SCHED-GAP-17091
+  title: 'Circuit-breaker must never treat the gateway no-hops empty-ladder 503 as
+    provider-health evidence: no-hops opens ZERO pairs plus a ladder-empty diagnostic'
+  criteria:
+  - 'RED-PROOF direction 1: new tests under internal/scheduler drive both circuit
+    write sites (spawn.go gateway-error path and failed-session path) with GatewayStatusError
+    503 bodies carrying ''no open hop for this request failure_reason: no-hops'' and
+    assert CircuitClient.RecordFailure is invoked ZERO times; ladder-empty refusal
+    instead emits exactly one structured log line plus one HIGH alert naming ladder-empty
+    with tick id, project, provider, model and refusal body; the SCHED-GAP-16936 telemetry
+    row still records the failed tick. RED-PROOF direction 2: gateway drain-503 shape
+    and OOM-kill induced mass-failure shape also open 0 pairs. NO SECOND MARKER TABLE:
+    the predicate reuses routerRefusalMarkers/isRouterRefusal (gateway_client.go:91
+    and :100); a second no-hops text list anywhere in internal/scheduler is a FAIL.
+    PRESERVED EVIDENCE: 401/403 pair rejections, connection-refused, provider 4xx
+    and same-provider timeouts still open pairs, asserted by the existing circuit
+    tests staying green unchanged. SCOPE: scheduler Go code plus tests only (internal/scheduler/spawn.go,
+    gateway_client.go, circuit_client.go); NO task-router script change, NO gateway
+    change, NO config change; go vet ./... exit 0; env -u SCHEDULER_OPERATOR_RESTART_APPROVED
+    go test -short -count=1 -p 1 ./... exit 0.'
+  status: complete
+  created_at: '2026-12-01T03:17:10.511823+00:00'
+  completed_at: '2026-12-01T04:07:31.279764+00:00'
