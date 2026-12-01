@@ -874,7 +874,7 @@ carry more residents than `bin/` shows.
 re-classifies historical scheduler ticks whose commit anatomy
 (`ticks.code_commits` / `ticks.board_commits`) was never stamped and writes the
 split back onto the tick row. It exists to repair databases affected by the
-pre-SCHED-GAP-202 defect (README: the fix landed in the daemon at 40ae3d3b;
+pre-SCHED-GAP-202 defect: the fix landed in the daemon at 40ae3d3b;
 ticks before it recorded 0/0 anatomy regardless of commits landed).
 
 ```bash
