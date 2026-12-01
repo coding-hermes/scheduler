@@ -117,6 +117,15 @@ type MultiPoolPacker struct {
 	// the map (work-caused, or the signature lookup failed) keeps the
 	// pre-17036 full-cooldown stand-down. nil/absent = fail closed.
 	hostFailureLanes map[string]bool
+
+	// gatewayRetries (SCHED-GAP-17096) is per-lane gateway_rate_limited
+	// retry-soon state, installed per evaluation cycle by the loop via
+	// SetGatewayRateLimitedRetries — the same per-cycle injection pattern
+	// as hostFailureLanes (the packer is deliberately DB-less). A lane
+	// present here whose window is PENDING is deferred on every selection
+	// path; whose window is DUE is admitted ahead of its cadence. nil =
+	// fail closed: normal cadence everywhere.
+	gatewayRetries map[string]gatewayRateLimitedRetry
 }
 
 // NewMultiPoolPacker creates a packer with the given global budget and
@@ -239,6 +248,16 @@ func (m *MultiPoolPacker) SetNamespaceTickCounts(counts map[string]int) {
 // fail closed: every failed lane keeps its full effective cooldown.
 func (m *MultiPoolPacker) SetHostFailureLanes(lanes map[string]bool) {
 	m.hostFailureLanes = lanes
+}
+
+// SetGatewayRateLimitedRetries installs the SCHED-GAP-17096 retry-soon
+// state (per-lane gateway_rate_limited retry windows) for ONE evaluation
+// cycle — the same per-cycle injection pattern as SetHostFailureLanes
+// (the packer is deliberately DB-less; its inputs arrive per call). Pass
+// nil (or leave unset — tests, tooling) to fail closed: every rate-limited
+// deferral keeps its pre-17096 normal-cadence pacing.
+func (m *MultiPoolPacker) SetGatewayRateLimitedRetries(retries map[string]gatewayRateLimitedRetry) {
+	m.gatewayRetries = retries
 }
 
 // SetWaveShedDB installs the DB handle used for the SCHED-GAP-113 wave-shed
@@ -442,9 +461,19 @@ func (m *MultiPoolPacker) packFlat(
 				// decision.
 				InfraFailed: m.hostFailureLanes[s.proj.Name],
 				InfraStreak: s.proj.InfraStreak,
+				// SCHED-GAP-17096: the lane's retry-soon state rides the
+				// same shared predicate every other entry point consults.
+				GatewayRetry: gatewayRetryEntry(m.gatewayRetries, s.proj.Name),
 			}, now)
 			cooldownDur := gate.Cooldown
 			if gate.SkipMode {
+				continue
+			}
+			// SCHED-GAP-17096: inside the gateway_rate_limited retry window
+			// the lane is deferred on EVERY path — the waiver leg (below)
+			// and the cooldown pin (the gate's pending verdict consumed at
+			// the else leg's gate.Defer check).
+			if gr, inRetry := m.gatewayRetries[s.proj.Name]; inRetry && gatewayRetryPending(gr, now) {
 				continue
 			}
 			// SCHED-GAP-124: tasks-mode admission (flat fallback path) —
@@ -502,7 +531,11 @@ func (m *MultiPoolPacker) packFlat(
 				// SCHED-GAP-17089: an infra-requeued lane below the cap
 				// skips the jitter floor too — the requeue admits at the
 				// next eval, the cadence slot is not consumed.
+				// SCHED-GAP-17096: a lane whose gateway_rate_limited window
+				// is DUE skips the jitter floor too — the retry is due
+				// now; a window-PENDING lane already continued above.
 				if !infraRequeueActive(m.hostFailureLanes[s.proj.Name], s.proj.InfraStreak) &&
+					!gatewayRetryDueIn(m.gatewayRetries, s.proj.Name, now) &&
 					tasksPacingDeferredJittered(s.lastTick, now) {
 					continue
 				}

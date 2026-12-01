@@ -1862,6 +1862,11 @@ func (l *Loop) countEligibleProjects(now time.Time, runningSet map[string]bool) 
 	// through ONE connection (PERF-001-R3), so a query issued while this
 	// function's cursor is open would deadlock the eval.
 	hostFailureLanes := loadHostFailureLanes(l.db)
+	// SCHED-GAP-17096: the gateway_rate_limited retry-soon states — the
+	// mirror must defer a lane INSIDE its window and count it eligible
+	// exactly when its window is DUE, or the GAP-043 alarm lies. Loaded
+	// BEFORE the rows query (ONE connection, PERF-001-R3).
+	gatewayRetries := loadGatewayRateLimitedRetries(l.db)
 	// SCHED-GAP-17007 M2: the same rule for the event-stasis verdicts —
 	// the tasks mirror below consults the admission gate per candidate
 	// row, and the gate's event leg must not query inside the cursor.
@@ -1919,6 +1924,13 @@ func (l *Loop) countEligibleProjects(now time.Time, runningSet map[string]bool) 
 			eligible++ // unknown completion time — treat as eligible
 			continue
 		}
+		// SCHED-GAP-17096: the retry-soon mirror — a lane INSIDE its
+		// bounded window is deferred on every packer path (the gate's
+		// pending branch and the packers' explicit guards), so it is
+		// not eligible either.
+		if gr, inRetry := gatewayRetries[name]; inRetry && gatewayRetryPending(gr, now) {
+			continue
+		}
 		// ADV-R03/G5: the shared predicate — identical arithmetic to
 		// every packer selection path (dynamic interval when cooldown
 		// is 0, S-GAP-001 failure backoff, blackout multiplier +
@@ -1946,6 +1958,9 @@ func (l *Loop) countEligibleProjects(now time.Time, runningSet map[string]bool) 
 			// cooldown-mode leg agrees with the predicate.
 			InfraFailed: hostFailureLanes[name],
 			InfraStreak: infraStreak,
+			// SCHED-GAP-17096: the lane's retry-soon state rides the same
+			// map the packers and the gate read.
+			GatewayRetry: gatewayRetryEntry(gatewayRetries, name),
 		}, now)
 		cooldownDur := gate.Cooldown
 		if gate.SkipMode {
@@ -1962,8 +1977,13 @@ func (l *Loop) countEligibleProjects(now time.Time, runningSet map[string]bool) 
 		// SCHED-GAP-17089: an infra-requeued lane below the 3-retry cap
 		// skips the pacing floor too — the packers do (the requeue admits
 		// at the next eval), so the mirror must agree or the alarm lies.
+		// SCHED-GAP-17096: a lane whose gateway_rate_limited window is DUE
+		// skips the pacing floor too — the pending guard above already
+		// deferred inside-the-window lanes; the DUE lane must count
+		// eligible exactly when the packers admit it (GAP-050).
 		if !hostFailureLanes[name] || !lastTickStatusFailed(lastStatus) ||
-			!infraRequeueActive(hostFailureLanes[name], infraStreak) {
+			!infraRequeueActive(hostFailureLanes[name], infraStreak) ||
+			gatewayRetryDueIn(gatewayRetries, name, now) {
 			if tasksPacingDeferred(comp, now) {
 				continue // post-tick pacing: packer defers this project
 			}
@@ -2234,6 +2254,19 @@ const (
 	// wait out. At/after the cap the lane paces on normal cadence and this
 	// reason can no longer fire.
 	AdmissionReasonInfraRequeue = "infra_requeue"
+	// SCHED-GAP-17096: a gateway_rate_limited deferral retries soon. The
+	// deferral did not consume the cadence either, but re-spawning it
+	// on the instant next eval feeds the same saturated gateway: the
+	// derivation (gateway_rate_limited_requeue.go) defers the lane for
+	// its bounded 12-15min window (with per-lane jitter), then admits it
+	// ahead of the cadence. The deferral reason carries
+	// cooldown_remaining_s = the countdown to the window's DueAt; the
+	// admission carries NONE — there is nothing left to wait out. A
+	// last tick without the gateway_rate_limited marker (any other
+	// deferral shape, a provider-side error) reaches neither reason.
+	// AdmissionReasonGatewayRetryWindow / AdmissionReasonGatewayRetrySoon
+	// (SCHED-GAP-17096) are declared in gateway_rate_limited_requeue.go,
+	// beside the derivation they name.
 )
 
 // admissionReasonVocabulary is the frozen vocabulary in reporting order.
@@ -2256,6 +2289,11 @@ var admissionReasonVocabulary = []string{
 	// tick consumed no cadence, the lane goes back to the head of the line
 	// while its streak is below the 3-retry cap.
 	AdmissionReasonInfraRequeue,
+	// SCHED-GAP-17096: the gateway_rate_limited retry-soon pair — the
+	// window deferral (countdown to DueAt) and the window-elapsed
+	// admission ahead of the cadence.
+	AdmissionReasonGatewayRetryWindow,
+	AdmissionReasonGatewayRetrySoon,
 	AdmissionReasonBoardUnchanged,
 	// SCHED-GAP-1657: a BUILDER lane whose board holds pending rows and
 	// every one of them is stale (status still pending but commit_hash
