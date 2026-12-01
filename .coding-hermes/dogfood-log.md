@@ -1919,3 +1919,88 @@ this entry, so this entry cites a landed record id.
 Artifacts: DuckBrain record `72004006-57fc-4b8f-89aa-8904e33c983e`; pin-check receipt
 `.coding-hermes/evidence/dogfood-fire23-records-only/receipt.md`; and this log entry in one
 path-limited records commit. Zero rows filed — an unchanged product surface earns no finding.
+## 2026-11-30 fire 24 — records-only provenance check | coding-hermes-scheduler | zero rows filed
+
+Tick: `coding-hermes-scheduler-dogfood-2026-11-30-21-26-24` — delivery 24, stamp
+`2026-11-30 20:24:41,212` (the 24th `agent.turn_context`, all `history=0`, session
+`1a3ca564-4460-4464-a8cd-09a10e4383c6`).
+
+Verdict: records-only duplicate delivery; product unchanged; zero rows filed.
+
+Census: 24 distinct `agent.turn_context` dispatch lines for this label across `agent.log*`,
+all `history=0`; prior fire 23 counted 23, so this is a new delivery with its own receipt.
+No inbound `gateway.log` line for the label. Seat-label drift continues: this delivery
+headers as `morph-dsv41flash-1017` / provider `morph`, while preceding ids include
+`cline-pass/kimi-k3` and `~moonshotai/kimi-latest`.
+
+Product delta: **EMPTY** under the explicit record allowlist
+`git diff --name-only 347f8485..HEAD -- . ':(exclude).coding-hermes' ':(exclude).gitreins'`.
+HEAD is `fc5e509f3cc078f7b47192a21a2ce9ec0ff0fdbd`, equal to `origin/main`;
+`git rev-list --left-right --count HEAD...origin/main` is `0 0` and
+`git status --porcelain` is empty. `re-fire-census.py` reports
+`total=71 outside .coding-hermes/=0`, so every intervening path is lane records. Fire 24
+therefore proceeds from the byte-identical subject that fire 1 tested and fire 16 measured,
+so no use arm, install battery or perf measurement was repeated.
+
+Reproducibility anchors: MCP walk
+`.coding-hermes/evidence/dogfood-fire16-mcp/README.md`; install battery
+`.coding-hermes/evidence/dogfood-20261130T212624/install-battery.md` (7 OK + 1 PASS + 1
+UNVERIFIED + 1 N/A + 1 SKIPPED + 2 INFO); pin-check receipt for this delivery
+`.coding-hermes/evidence/dogfood-fire24-records-only/receipt.md`.
+
+Prior delivery: fire 23's marker is committed in the tip's log, its receipt exists at HEAD,
+and board/events/log blobs are byte-identical to `origin/main` before this append
+(`tasks.jsonl=fb2553ef055a087dd33bbf2ae907bc8bf896d1ff`,
+`events.jsonl=f19c3dd53234c723c34dfa32bef1c0d26599f6c6`,
+`dogfood-log.md=80d0d62fcc75480461b303a4bcd07b515083d619`).
+
+Re-fire engine: `GET /api/v1/ticks?limit=50` still shows this tick `status=running`,
+spawned `2026-11-30T16:26:24-05:00`, `completed_at` empty. The dispatcher keeps
+re-delivering a tick that never closes; scheduler-lane ownership, not a target-product
+finding. At this fire's `2026-11-30T20:27:13-05:00` the tick was open about 4h01m.
+
+Record integrity: `tasks.jsonl` has 1005 physical rows — 842 complete, 152 pending,
+11 blocked, 1004 unique ids. The single duplicate is the pre-existing `SCHED-GAP-17096`
+(two live pending rows, foreman-owned); it was not touched. Each DOGFOOD-041..046 has
+exactly one committed `task_created` event and all six remain `pending`.
+`boardctl validate -C .` reports `RESULT: FAIL (1 error(s), 963 warning(s))`; the one error
+is the pre-existing `SCHED-GAP-17096` duplicate and no error names a DOGFOOD row. No row
+was already satisfied in-tree, so none was rewritten and no sibling was minted.
+
+AC-pin decay check over all six pending rows — every pin HOLDs at `fc5e509f`:
+DOGFOOD-041 malformed-line continue at `internal/scheduler/board_closure.go:56`.
+DOGFOOD-042 three tests at `internal/blocks/jsonl_corruption_test.go:116`,
+`internal/lanehook/runner_test.go:102`, `internal/scheduler/spawn_test.go:87`.
+DOGFOOD-043/044 doc contradiction stands: `docs/reference/cli-tools.md:644` and `:869` say
+no `--reply-to`, while `cmd/scheduler-dispatch/main.go:137` defines it.
+DOGFOOD-045 zero `Allow-Origin` matches under `internal/`.
+DOGFOOD-046 MCP dispatch unchanged: `internal/mcp/server.go:881/883` (non-POST -> -32600),
+`:894/896/898/901` (initialize/tools-list/tools-call; everything else -32601).
+
+Install and perf carry-forward: the install leg was not launched because the product surface
+is byte-identical to fire 1's subject `347f8485`. Teardown was re-checked live this fire:
+`bunker info 67fe7a34 --server bunker-las-03` answers `get agent: not_found: agent
+"67fe7a34" not found` (exit 1), so the fire-1 ephemeral agent is absent and the
+install-battery evidence file is present at HEAD. No SKIPPED-install row is owed. Perf was
+not re-measured; fire 16's MCP numbers stand (`tools/call fleet_status` 9-14 ms,
+`tools/list` 10.5 ms cold / 1.3 ms warm, cold boot 0.5-1.0 s). Nothing measured is slow
+enough for a user to feel, so no PERF row is owed and none was filed.
+
+Lane census: read-only `GET /api/v1/projects?limit=1000` reports `total=732`, `limit=500`
+with a 500-row page; all 11 `coding-hermes-scheduler*` lanes on that page are
+`enabled=true` with empty `disabled_at`/`disabled_by` — no park. Residue: scratch only —
+`fire24-ticks.json`, `fire24-projects.json`, `fire24-board-validate.txt` and
+`fire24-entry.md` under `~/.hermes/cache/scratch/`. No daemon was started, no port bound,
+no build launched, no bunker agent spawned; the only live contact was read-only.
+
+Memory leg: namespace `dogfood` explicit. Key
+`/dogfood/ticks/coding-hermes-scheduler/coding-hermes-scheduler-dogfood-2026-11-30-21-26-24/fire24`,
+domain `event`, author `totalwindupflightsystems@gmail.com`, record id
+`04fb965c-ec7b-4b04-8be5-9d3b4b26203e` (timestamp `2026-12-01T01:27:50.772Z`), returned
+namespace `dogfood` (matches), partition `event/2026-11/`. Readback: exact-key recall
+count 1 AND on-disk grep count 1 for both the key and the record id. The key was written
+before this entry, so this entry cites a landed record id.
+
+Artifacts: DuckBrain record `04fb965c-ec7b-4b04-8be5-9d3b4b26203e`; pin-check receipt
+`.coding-hermes/evidence/dogfood-fire24-records-only/receipt.md`; and this log entry in one
+path-limited records commit. Zero rows filed — an unchanged product surface earns no finding.
