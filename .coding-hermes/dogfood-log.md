@@ -2398,3 +2398,86 @@ Artifacts: DuckBrain record `1820416a-43be-4efc-adf1-1b9924822e90`; pin-check
 receipt `.coding-hermes/evidence/dogfood-fire29-records-only/receipt.md`; and
 this log entry in one path-limited records commit. Zero rows filed — an
 unchanged product surface earns no finding.
+## 2026-11-30 fire 30 — records-only provenance check | coding-hermes-scheduler | zero rows filed
+
+Verdict: records-only duplicate delivery; product unchanged; zero rows filed.
+
+Tick: `coding-hermes-scheduler-dogfood-2026-11-30-21-26-24` — delivery 30,
+stamp `2026-11-30 21:16:43,988`, the 30th `agent.turn_context`, all
+`history=0`, session `1a3ca564-4460-4464-a8cd-09a10e4383c6`; the gateway line
+records `~moonshotai/kimi-latest`/`openrouter`, while the runtime answering
+reports `morph-dsv41flash-1017`/`morph` (dispatch snapshot vs serving model,
+owned by existing model-stamp rows and not re-filed).
+
+Census: shipped `re-fire-census.py --repo . --tick <label>` reports
+`delivery count (larger family; mirrored families do not sum) = 30`
+(`turn_context` family); the `inbound message` family is 0 because
+scheduler-family lanes carry no gateway inbound line. Fire 29's stamp
+`21:10:51,940` matches its committed entry, so the delivery-to-entry mapping is
+1:1 with no undocumented delivery.
+
+Product delta: **EMPTY** under the explicit record allowlist
+`git diff --name-only 347f8485..origin/main -- . ':(exclude).coding-hermes' ':(exclude).gitreins'`.
+HEAD is `ea5ff269e9d198791d434cccd45988eb8473ede4`, equal to `origin/main`
+(`git rev-list --left-right --count HEAD...origin/main` = `0 0`);
+`git status --short` was clean before this append. Board and events blobs were
+byte-identical to `origin/main` before the append
+(`tasks.jsonl=fb2553ef055a087dd33bbf2ae907bc8bf896d1ff`,
+`events.jsonl=f19c3dd53234c723c34dfa32bef1c0d26599f6c6`), and the cited fire-29
+receipt, fire-1 install battery and fire-16 MCP evidence all resolve at the
+remote tip (`d38c254e…`, `cbe4343f…`, `7007a8eb…`). The surface is therefore
+byte-identical to the subject fire 1 tested, fire 13 drove and fire 16
+measured, so no use arm, install battery or perf measurement was repeated.
+
+Re-fire engine: `GET /api/v1/ticks?limit=500` still shows this tick
+`status=running`, spawned `2026-11-30T16:26:24-05:00`, `completed_at` empty,
+`commits=0`, `nudge_count=0`. At `2026-12-01T02:20:52Z` the tick had been open
+about 4h54m across 30 deliveries of the same tick; the dispatcher keeps
+re-delivering a tick that never closes. This is scheduler-lane ownership, not a
+target-product finding.
+
+Park check at delivery time: projects API paged in full (page 1 echoed `limit`
+500 with 500 rows; page 2 returned 232 rows; `total=732`). Eleven
+`coding-hermes-scheduler*` family rows, all `enabled=true` with empty
+`disabled_at`/`disabled_by` — no park, arms stay open.
+
+Record integrity: `tasks.jsonl` has 1005 physical rows — 842 complete, 152
+pending, 11 blocked, 1004 distinct ids. The single duplicate is the
+pre-existing `SCHED-GAP-17096` (lines 994/1001, foreman-owned); it was not
+touched. Each DOGFOOD-039..046 has exactly one `task_created` event and all
+eight remain `pending` with null worktree/branch. `events.jsonl` has 2161 rows.
+`boardctl validate -C .coding-hermes/board` reports
+`RESULT: FAIL (1 error(s), 963 warning(s))`; the one error is the pre-existing
+duplicate and no error names a DOGFOOD row.
+
+AC-pin decay check over all eight pending rows — every pin HOLDS at `ea5ff269`
+(re-derived this fire, not inherited): `destination_policy` 17 matches across 8
+files under `internal/`, `already_applied` 3 across 2, `plan_digest` 9 across 3;
+malformed-line continue at `internal/scheduler/board_closure.go:56`; the three
+DOGFOOD-042 test functions present; `docs/reference/cli-tools.md:869` still
+denies a `--reply-to` flag while `cmd/scheduler-dispatch/main.go:137` defines
+it; zero `Allow-Origin` or `Access-Control-Allow` matches under `internal/`;
+`internal/mcp/server.go:881/883` still answers non-POST with `-32600`, and that
+file has zero `notifications/initialized`, `StatusAccepted` or
+`StatusMethodNotAllowed` tokens. A product-source grep for `DOGFOOD-04[0-6]`
+returns no matches, so no row is already satisfied in-tree; none was rewritten
+and no sibling was minted.
+
+Install and perf carry-forward: the install leg was not launched because the
+product surface is byte-identical to fire 1's subject `347f8485` (no
+SKIPPED-install row owed); perf was not re-measured because fire 1's window and
+fire 16's MCP timings show nothing a user would feel.
+
+Memory leg: namespace `dogfood` explicit on write and recall. Key
+`/dogfood/ticks/coding-hermes-scheduler/coding-hermes-scheduler-dogfood-2026-11-30-21-26-24/fire30`,
+domain `event`, author `totalwindupflightsystems@gmail.com`, record id
+`faf03954-042d-4db8-bddc-c82ffb2a2612` (timestamp `2026-12-01T02:21:00.879Z`),
+returned namespace `dogfood` (matches), partition `event/2026-11/`. Readback:
+exact-key recall count 1 AND on-disk grep count 1 for both the key fragment
+`fire30` and the record id. The key was written before this entry, so this
+entry cites a landed record id.
+
+Artifacts: DuckBrain record `faf03954-042d-4db8-bddc-c82ffb2a2612`; pin-check
+receipt `.coding-hermes/evidence/dogfood-fire30-records-only/receipt.md`; and
+this log entry in one path-limited records commit. Zero rows filed — an
+unchanged product surface earns no finding.
