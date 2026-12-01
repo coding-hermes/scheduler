@@ -195,6 +195,16 @@ type scored struct {
 	// is not consumed at the tasks-waiver branch or the cooldown pin.
 	infraStreak int
 	infraFailed bool
+	// SCHED-GAP-17096: the lane's gateway_rate_limited retry-soon fact,
+	// pre-loaded per Pick pass from the stored-signature derivation
+	// (gateway_rate_limited_requeue.go). Pending = inside the bounded
+	// 12-15min retry window (defer on every path below); due = the window
+	// elapsed and the trailing streak is below the cap (admit ahead of
+	// the cadence). Both false/nil for every other terminal shape —
+	// normal cadence, exactly pre-17096.
+	gwRetry        *gatewayRateLimitedRetry
+	gwRetryPending bool
+	gwRetryDue     bool
 	// NOOP-PACING: projects.no_progress_ticks (consecutive no-artifact ticks)
 	// and projects.cooldown_floor_s — the pacing base the no-op streak is
 	// spaced on (see noop_pacing.go). Read here because this legacy Pick path
@@ -265,6 +275,11 @@ func (p *Packer) Pick(now time.Time, spawnerRunning map[string]bool) ([]PackedPr
 	// SCHED-GAP-17036: which failed lanes carry a HOST-caused signature —
 	// they pace on the short floor instead of their full cooldown.
 	hostFailureLanes := loadHostFailureLanes(p.db)
+	// SCHED-GAP-17096: the gateway_rate_limited retry-soon states, loaded
+	// BEFORE the rows cursor (ONE connection, PERF-001-R3). A lane inside
+	// its bounded window is deferred below; a window-elapsed lane admits
+	// ahead of its cadence.
+	gatewayRetries := loadGatewayRateLimitedRetries(p.db)
 	rows, err := p.db.Query(`
 		SELECT p.name, p.weight, p.priority, p.decay_rate, p.enabled, p.cooldown_s,
 		       COALESCE(p.cooldown_pin_s, 0),
@@ -341,6 +356,15 @@ func (p *Packer) Pick(now time.Time, spawnerRunning map[string]bool) ([]PackedPr
 		// the failure_cause.go single authority the tasks branches below and
 		// the shared-predicate wrapper both consume.
 		s.infraFailed = hostFailureLanes[s.name]
+		// SCHED-GAP-17096: precompute the retry-soon verdict per lane in
+		// the same scan pass (same `now`, so every site below sees one
+		// consistent answer).
+		s.gwRetry = gatewayRetryEntry(gatewayRetries, s.name)
+		if s.gwRetry != nil {
+			gr := *s.gwRetry
+			s.gwRetryPending = gatewayRetryPending(gr, now)
+			s.gwRetryDue = gatewayRetryDue(gr, now)
+		}
 		// SCHED-GAP-1678: keep the raw status for the board-stasis gate's
 		// completed-previous-tick leg.
 		s.lastTickStatus = lastStatus
@@ -587,6 +611,16 @@ func (p *Packer) Pick(now time.Time, spawnerRunning map[string]bool) ([]PackedPr
 			totalSkippedCooldown++
 			continue // skip mode — don't spawn at all
 		}
+		// SCHED-GAP-17096: inside the gateway_rate_limited retry window
+		// the lane is deferred on EVERY path — the waiver leg and the
+		// cooldown pin both. Re-spawning seconds after the gateway
+		// refused a session recreates the 9-second storm SCHED-GAP-214
+		// measured; the window's DUE leg below is what admits ahead of
+		// the cadence.
+		if s.gwRetryPending {
+			totalSkippedCooldown++
+			continue
+		}
 		// SCHED-GAP-124: tasks-mode admission (legacy non-namespace path).
 		// Non-perpetual pending board work waives last-tick spacing;
 		// backoff/blackout/skip above still applied. `mode` was resolved
@@ -655,7 +689,11 @@ func (p *Packer) Pick(now time.Time, spawnerRunning map[string]bool) ([]PackedPr
 			// SCHED-GAP-17089: an infra-requeued lane below the cap
 			// skips the jitter floor too — the requeue admits at the
 			// next eval, the cadence slot is not consumed.
+			// SCHED-GAP-17096: a lane whose gateway_rate_limited window is
+			// DUE skips the jitter floor too — the window's retry is due
+			// NOW and must not be pushed past it by a spacing floor.
 			if !infraRequeueActive(s.infraFailed, s.infraStreak) &&
+				!s.gwRetryDue &&
 				tasksPacingDeferredJittered(s.lastTickAt, now) {
 				totalSkippedCooldown++
 				continue
@@ -738,7 +776,11 @@ func (p *Packer) Pick(now time.Time, spawnerRunning map[string]bool) ([]PackedPr
 				// SCHED-GAP-17089: an infra-requeued lane below the cap does
 				// not pace on its cooldown pin either — requeue at the next
 				// eval; at/after the cap the pin governs (normal cadence).
-				!infraRequeueActive(s.infraFailed, s.infraStreak) {
+				// SCHED-GAP-17096: a lane whose gateway_rate_limited window
+				// is DUE does not pace on its cooldown pin either — the
+				// retry is due now; at/after the cap the pin governs.
+				!infraRequeueActive(s.infraFailed, s.infraStreak) &&
+				!s.gwRetryDue {
 				totalSkippedCooldown++
 				continue
 			}
@@ -866,6 +908,10 @@ func (p *Packer) effectiveCooldownGate(s scored, now time.Time) CooldownGateDeci
 		// identical predicate.
 		InfraFailed: s.infraFailed,
 		InfraStreak: s.infraStreak,
+		// SCHED-GAP-17096: the lane's retry-soon state rides the shared
+		// gate like the packers' and the mirror's — the identical
+		// predicate everywhere.
+		GatewayRetry: s.gwRetry,
 	}, now)
 }
 

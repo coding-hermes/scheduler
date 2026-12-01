@@ -307,6 +307,11 @@ func (l *Loop) evaluate() {
 			// instead of their full effective cooldown (fail closed to the
 			// full cooldown when the signature lookup errors).
 			l.multiPoolPacker.SetHostFailureLanes(loadHostFailureLanes(l.db))
+			// SCHED-GAP-17096: arm the per-cycle retry-soon state —
+			// lanes deferred on the gateway's saturation wall retry
+			// inside the bounded 12-15min window (fail closed to normal
+			// cadence when the lookup errors).
+			l.multiPoolPacker.SetGatewayRateLimitedRetries(loadGatewayRateLimitedRetries(l.db))
 			result := l.multiPoolPacker.Pack(projs, nss, l.calculator, lastComp, running, now)
 			packed = result.Projects
 			budgetHolds = result.BudgetHolds

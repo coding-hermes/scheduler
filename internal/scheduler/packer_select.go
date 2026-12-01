@@ -370,10 +370,23 @@ func (m *MultiPoolPacker) Pack(
 					// shared admission decision.
 					InfraFailed: m.hostFailureLanes[pu.Project.Name],
 					InfraStreak: pu.Project.InfraStreak,
+					// SCHED-GAP-17096: the lane's retry-soon state rides the
+					// same shared predicate the loop mirror and every other
+					// entry point consult.
+					GatewayRetry: gatewayRetryEntry(m.gatewayRetries, pu.Project.Name),
 				}, now)
 				cooldownDur := gate.Cooldown
 				if gate.SkipMode {
 					continue // skip mode
+				}
+				// SCHED-GAP-17096: inside the gateway_rate_limited retry
+				// window the lane is deferred on EVERY path (the gate's
+				// pending verdict above defers cooldown-mode lanes at the
+				// pin check below, but a tasks-waiver lane bypasses the
+				// gate's wall-clock verdict here — the explicit guard keeps
+				// the two modes identical).
+				if gr, inRetry := m.gatewayRetries[pu.Project.Name]; inRetry && gatewayRetryPending(gr, now) {
+					continue
 				}
 				// SCHED-GAP-124: tasks-mode admission — non-perpetual
 				// pending board work waives the last-tick spacing,
@@ -438,7 +451,11 @@ func (m *MultiPoolPacker) Pack(
 					// SCHED-GAP-17089: an infra-requeued lane below the cap
 					// skips the jitter floor too — the requeue admits at the
 					// next eval, the cadence slot is not consumed.
+					// SCHED-GAP-17096: a lane whose gateway_rate_limited window
+					// is DUE skips the jitter floor too — the retry is due
+					// now; a window-PENDING lane already continued above.
 					if !infraRequeueActive(m.hostFailureLanes[pu.Project.Name], pu.Project.InfraStreak) &&
+						!gatewayRetryDueIn(m.gatewayRetries, pu.Project.Name, now) &&
 						tasksPacingDeferredJittered(&lt, now) {
 						continue
 					}
@@ -617,6 +634,10 @@ func (m *MultiPoolPacker) Pack(
 						// queued-blocked by its cooldown either.
 						InfraFailed: m.hostFailureLanes[pu.Project.Name],
 						InfraStreak: pu.Project.InfraStreak,
+						// SCHED-GAP-17096: the queued mirror rides the same
+						// retry-soon state — a window-pending lane is not
+						// queued for borrowing either (the gate defers it).
+						GatewayRetry: gatewayRetryEntry(m.gatewayRetries, pu.Project.Name),
 					}, now)
 					if gate.SkipMode {
 						continue // skip mode — not queued

@@ -164,6 +164,20 @@ type CooldownGateRequest struct {
 	// as pre-17089.
 	InfraFailed bool
 	InfraStreak int
+
+	// SCHED-GAP-17096: the lane's gateway_rate_limited retry-soon state —
+	// non-nil only when the lane's last terminal tick is a DEFERRED row
+	// carrying the gateway_rate_limited marker (the stored signature, the
+	// single authority loadGatewayRateLimitedRetries reads). While the
+	// window is pending (DueAt in the future) the predicate DEFERS the
+	// lane on every path with the gateway_retry_window reason; when the
+	// window has elapsed and the trailing streak is below the cap it
+	// ADMITS the lane ahead of its cadence with gateway_retry_soon. nil
+	// (any other terminal shape, a non-marker provider error, a lane past
+	// the cap) is the fail-closed default: normal cadence, exactly as
+	// pre-17096. The operator's manual bypass (CooldownBypassManual) is
+	// never touched by this branch.
+	GatewayRetry *gatewayRateLimitedRetry
 }
 
 // CooldownGateDecision is the shared predicate's answer.
@@ -213,6 +227,34 @@ func effectiveCooldownGate(req CooldownGateRequest, now time.Time) CooldownGateD
 		// Never completed: nothing to pace against.
 		dec.Reason = AdmissionReasonOK
 		return dec
+	}
+
+	// SCHED-GAP-17096: a gateway_rate_limited deferral retries soon. The
+	// gateway just told the fleet "too many concurrent runs" when this
+	// lane was deferred: re-spawning seconds later recreates the measured
+	// storm (SCHED-GAP-214's 9s shape), while the pre-17096 long-cadence
+	// pacing makes a 24h-cadence lane wait a full day. Between them sits
+	// the bounded window: 12min + deterministic per-lane jitter (≤15min).
+	// Pending (inside the window) the lane is deferred ON EVERY PATH —
+	// ahead of the on-schedule admit below, so even a 0-cadence lane
+	// waits out its window. Due (window elapsed, streak below the cap) it
+	// is admitted ahead of its cadence and the answer NAMES the requeue.
+	// At/after the cap the branch falls through: normal cadence. The
+	// operator's manual bypass is never overridden by this window.
+	if req.GatewayRetry != nil && req.Bypass != CooldownBypassManual {
+		gr := *req.GatewayRetry
+		if gr.Streak < GatewayRateLimitedRetryCap {
+			if now.Before(gr.DueAt) {
+				dec.Defer = true
+				dec.Reason = AdmissionReasonGatewayRetryWindow
+				dec.RemainingS = gr.DueAt.Sub(now).Seconds()
+				return dec
+			}
+			dec.RemainingS = 0
+			dec.Reason = AdmissionReasonGatewayRetrySoon
+			return dec
+		}
+		// Streak at/after the cap: normal cadence (fall through).
 	}
 	remaining := dur.Seconds() - now.Sub(*req.LastCompleted).Seconds()
 	if remaining <= 0 {
@@ -369,6 +411,15 @@ SELECT cooldown_s, COALESCE(cooldown_pin_s, 0), priority,
 	// call above or the host read) leaves InfraFailed=false: fail CLOSED to
 	// normal cadence.
 	req.InfraFailed = loadHostFailureLanes(l.db)[call.Project]
+	// SCHED-GAP-17096: the retry-soon state rides the same stored-signature
+	// read the packers and the mirror use. A lookup failure or a last tick
+	// with no gateway_rate_limited marker leaves GatewayRetry nil: the
+	// predicate answers normal cadence, fail-closed to pre-17096.
+	if retries := loadGatewayRateLimitedRetries(l.db); retries != nil {
+		if gr, ok := retries[call.Project]; ok {
+			req.GatewayRetry = &gr
+		}
+	}
 	if pin > 0 {
 		p := pin
 		req.CooldownPinS = &p
