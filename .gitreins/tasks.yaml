@@ -6940,3 +6940,13 @@ tasks:
   status: complete
   created_at: '2026-12-01T09:51:25.063675+00:00'
   completed_at: '2026-12-01T12:48:37.450590+00:00'
+- id: DOGFOOD-046
+  title: 'MCP dispatcher base-protocol MUSTs: 202-empty for notifications, ping result
+    {}, GET /mcp 405'
+  criteria:
+  - Notification-only POST answers HTTP 202 empty body (no JSON-RPC envelope); ping
+    returns result {}; GET /mcp answers 405; tests pin all three in internal/mcp;
+    existing tools/call negative paths unchanged
+  status: complete
+  created_at: '2026-12-01T13:09:53.788738+00:00'
+  completed_at: '2026-12-01T13:47:24.342030+00:00'
