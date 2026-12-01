@@ -1023,6 +1023,92 @@ func (l *Loop) abortInFlightTicks(drainSucceededArg ...bool) {
 		// audit reason separately.
 		l.EmitHighEvent("loop", fmt.Sprintf("shutdown drain timed out — aborted %d in-flight ticks", len(stuck)), map[string]any{"tick_ids": ids, "abort_reason": abortReason, "drain_succeeded": drainSucceeded})
 	}
+
+	// SCHED-GAP-17012: a row still 'queued' at drain was ENQUEUED and never
+	// dispatched — no session, no process, so the drain can never wait on it
+	// and the running-row pass above never sees it. Left queued it keeps the
+	// project's in-flight dedup (`status IN ('queued','running')`) non-zero,
+	// so the lane answers "tick in flight" after the restart until the
+	// age-based reaper (SCHED-GAP-145 startup / SCHED-GAP-1754 60s pass, 2x
+	// tick timeout) finally clears it — hours of a dead row blocking
+	// admission. Shutdown is the one instant where EVERY queued row is
+	// provably ownerless (the process that enqueued them is exiting), so the
+	// drain terminalizes them here instead of leaving a restart to wait.
+	queuedIDs := l.abortQueuedUndispatchedTicks(abortReason, drainSucceeded, operatorRestart)
+	if len(queuedIDs) > 0 {
+		l.EmitHighEvent("loop", fmt.Sprintf("shutdown drain — aborted %d queued ticks never dispatched", len(queuedIDs)), map[string]any{"tick_ids": queuedIDs, "abort_reason": abortReason, "drain_succeeded": drainSucceeded})
+	}
+}
+
+// abortQueuedUndispatchedTicks stamps every 'queued' tick row terminal
+// (TickAborted) during the shutdown drain and returns the ids it stamped.
+//
+// SCHED-GAP-17012: the queued twin of the running-row pass in
+// abortInFlightTicks. A queued row is by construction never dispatched — the
+// spawn path flips it to 'running' when a session actually starts — and
+// shutdown proves no owner can exist for it, so the same abort/terminal
+// contract (status aborted, completed_at stamped, exit_code NULL,
+// orphan_reason set) applies without the running pass's timeout wording: no
+// process was reaped because none was ever started.
+//
+// The row shape mirrors the SCHED-GAP-145 reaper (status + completed_at +
+// orphan stamp), which is what frees the in-flight dedup counter that refused
+// admission; the difference is timing, not verdict: the drain clears the row
+// at restart time instead of after an age window.
+func (l *Loop) abortQueuedUndispatchedTicks(reason string, drainSucceeded, operatorRestart bool) []string {
+	rows, err := l.db.Query(`SELECT id, project_name FROM ticks WHERE status = ?`, string(TickQueued))
+	if err != nil {
+		log.Printf("LOOP: shutdown drain: query queued ticks: %v", err)
+		return nil
+	}
+	type queuedTick struct {
+		id      string
+		project string
+	}
+	var queued []queuedTick
+	for rows.Next() {
+		var t queuedTick
+		if err := rows.Scan(&t.id, &t.project); err != nil {
+			log.Printf("LOOP: shutdown drain: scan queued tick: %v", err)
+			continue
+		}
+		queued = append(queued, t)
+	}
+	if err := rows.Err(); err != nil {
+		log.Printf("LOOP: shutdown drain: iterate queued ticks: %v", err)
+	}
+	// Close before any UPDATE: SQLite allows a single writer, and a write
+	// issued while this SELECT still holds a connection can block (same
+	// contract as reapStaleQueuedRows / staleGatewayTicks).
+	rows.Close()
+
+	var stamped []string
+	for _, t := range queued {
+		finished := l.clock().Now()
+		if err := l.lifecycle.Complete(TickOutcome{
+			TickID:          t.id,
+			Project:         t.project,
+			Started:         finished,
+			Finished:        finished,
+			Status:          TickAborted,
+			OperatorRestart: operatorRestart,
+			AbortReason:     reason,
+			DrainSucceeded:  drainSucceeded,
+			// -1 → exit_code NULL: nothing ran, so a 0 would be a fabricated
+			// "exited cleanly" (same rule as the running-row pass).
+			ExitCode:       -1,
+			Error:          OrphanAbortMarker + " — shutdown drain before dispatch (never dispatched)",
+			SelectedRowIDs: l.persistedSelectionForTick(t.id),
+		}); err != nil {
+			log.Printf("LOOP: shutdown drain: mark queued tick %s (project %s) failed: %v", t.id, t.project, err)
+			continue
+		}
+		l.stampOrphaned(t.id, reason)
+		l.emitAbortEvent(t.id, t.project, reason, drainSucceeded)
+		stamped = append(stamped, t.id)
+		log.Printf("LOOP: shutdown drain — marked queued tick %s (project %s) aborted before dispatch (orphan=%s)", t.id, t.project, reason)
+	}
+	return stamped
 }
 
 func (l *Loop) emitAbortEvent(tickID, project, reason string, drainSucceeded bool) {
