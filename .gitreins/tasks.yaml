@@ -6893,3 +6893,17 @@ tasks:
   status: complete
   created_at: '2026-12-01T03:17:10.511823+00:00'
   completed_at: '2026-12-01T04:07:31.279764+00:00'
+- id: SCHED-GAP-17012
+  title: Shutdown drain leaves never-dispatched QUEUED ticks stranded
+  criteria:
+  - 'AC1 test reproduces stranding: enqueue tick, trigger shutdown-drain with tick
+    queued-not-dispatched, assert row stamped orphaned+terminal (today left queued).
+    AC2 startup/stale-queued reap or drain marks queued rows terminal so no tick sits
+    queued past reap threshold without owner. AC3 after restart every project with
+    stranded queued row re-admissible without manual DB edits (force-spawn returns
+    202 not ''tick in flight''). VERIFY: go build ./... && go vet ./... && go test
+    ./internal/scheduler/ -count=1 && go test ./internal/api/ -count=1 exit 0 with
+    new queued-drain test PASS.'
+  status: complete
+  created_at: '2026-12-01T07:03:38.170743+00:00'
+  completed_at: '2026-12-01T07:56:19.166781+00:00'
