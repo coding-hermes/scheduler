@@ -1,0 +1,254 @@
+commit a03385f85fe2be6f2d83d175f427177379e679aa
+Author:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+AuthorDate: Tue Dec 1 02:31:50 2026 -0500
+Commit:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+CommitDate: Tue Dec 1 02:31:50 2026 -0500
+
+    fix(drain): stamp never-dispatched queued ticks terminal on shutdown (SCHED-GAP-17012)
+    
+    abortInFlightTicks only selected status='running'. A tick row enqueued with
+    status='queued' and never dispatched has no session and no process, so it
+    survived the drain, kept the in-flight dedup (`status IN ('queued','running')`)
+    non-zero, and left the lane answering "tick in flight" after the restart until
+    the age-based reaper (SCHED-GAP-145/1754, 2x tick timeout) finally cleared it.
+    
+    The drain now terminalizes those rows in the same pass: status aborted,
+    completed_at stamped, exit_code NULL, orphan_reason drain_timeout (or
+    operator_restart when the restart was approved), with the distinct wording
+    "shutdown drain before dispatch (never dispatched)" so the queued and running
+    arms stay distinguishable in ticks.error.
+    
+    Regression tests cover the queued arm, the running arm's unchanged wording,
+    and the admission counter returning to zero after the drain (AC1/AC3), and are
+    red-proven against the pre-fix tree.
+    
+    Co-authored-by: Alexis Okuwa <wojonstech@gmail.com>
+---
+ internal/scheduler/loop.go                         |  86 +++++++++++++++
+ .../scheduler/schedgap17012_queued_drain_test.go   | 121 +++++++++++++++++++++
+ 2 files changed, 207 insertions(+)
+
+diff --git a/internal/scheduler/loop.go b/internal/scheduler/loop.go
+index 81c4d3d7..7611098f 100644
+--- a/internal/scheduler/loop.go
++++ b/internal/scheduler/loop.go
+@@ -1023,6 +1023,92 @@ func (l *Loop) abortInFlightTicks(drainSucceededArg ...bool) {
+ 		// audit reason separately.
+ 		l.EmitHighEvent("loop", fmt.Sprintf("shutdown drain timed out — aborted %d in-flight ticks", len(stuck)), map[string]any{"tick_ids": ids, "abort_reason": abortReason, "drain_succeeded": drainSucceeded})
+ 	}
++
++	// SCHED-GAP-17012: a row still 'queued' at drain was ENQUEUED and never
++	// dispatched — no session, no process, so the drain can never wait on it
++	// and the running-row pass above never sees it. Left queued it keeps the
++	// project's in-flight dedup (`status IN ('queued','running')`) non-zero,
++	// so the lane answers "tick in flight" after the restart until the
++	// age-based reaper (SCHED-GAP-145 startup / SCHED-GAP-1754 60s pass, 2x
++	// tick timeout) finally clears it — hours of a dead row blocking
++	// admission. Shutdown is the one instant where EVERY queued row is
++	// provably ownerless (the process that enqueued them is exiting), so the
++	// drain terminalizes them here instead of leaving a restart to wait.
++	queuedIDs := l.abortQueuedUndispatchedTicks(abortReason, drainSucceeded, operatorRestart)
++	if len(queuedIDs) > 0 {
++		l.EmitHighEvent("loop", fmt.Sprintf("shutdown drain — aborted %d queued ticks never dispatched", len(queuedIDs)), map[string]any{"tick_ids": queuedIDs, "abort_reason": abortReason, "drain_succeeded": drainSucceeded})
++	}
++}
++
++// abortQueuedUndispatchedTicks stamps every 'queued' tick row terminal
++// (TickAborted) during the shutdown drain and returns the ids it stamped.
++//
++// SCHED-GAP-17012: the queued twin of the running-row pass in
++// abortInFlightTicks. A queued row is by construction never dispatched — the
++// spawn path flips it to 'running' when a session actually starts — and
++// shutdown proves no owner can exist for it, so the same abort/terminal
++// contract (status aborted, completed_at stamped, exit_code NULL,
++// orphan_reason set) applies without the running pass's timeout wording: no
++// process was reaped because none was ever started.
++//
++// The row shape mirrors the SCHED-GAP-145 reaper (status + completed_at +
++// orphan stamp), which is what frees the in-flight dedup counter that refused
++// admission; the difference is timing, not verdict: the drain clears the row
++// at restart time instead of after an age window.
++func (l *Loop) abortQueuedUndispatchedTicks(reason string, drainSucceeded, operatorRestart bool) []string {
++	rows, err := l.db.Query(`SELECT id, project_name FROM ticks WHERE status = ?`, string(TickQueued))
++	if err != nil {
++		log.Printf("LOOP: shutdown drain: query queued ticks: %v", err)
++		return nil
++	}
++	type queuedTick struct {
++		id      string
++		project string
++	}
++	var queued []queuedTick
++	for rows.Next() {
++		var t queuedTick
++		if err := rows.Scan(&t.id, &t.project); err != nil {
++			log.Printf("LOOP: shutdown drain: scan queued tick: %v", err)
++			continue
++		}
++		queued = append(queued, t)
++	}
++	if err := rows.Err(); err != nil {
++		log.Printf("LOOP: shutdown drain: iterate queued ticks: %v", err)
++	}
++	// Close before any UPDATE: SQLite allows a single writer, and a write
++	// issued while this SELECT still holds a connection can block (same
++	// contract as reapStaleQueuedRows / staleGatewayTicks).
++	rows.Close()
++
++	var stamped []string
++	for _, t := range queued {
++		finished := l.clock().Now()
++		if err := l.lifecycle.Complete(TickOutcome{
++			TickID:          t.id,
++			Project:         t.project,
++			Started:         finished,
++			Finished:        finished,
++			Status:          TickAborted,
++			OperatorRestart: operatorRestart,
++			AbortReason:     reason,
++			DrainSucceeded:  drainSucceeded,
++			// -1 → exit_code NULL: nothing ran, so a 0 would be a fabricated
++			// "exited cleanly" (same rule as the running-row pass).
++			ExitCode:       -1,
++			Error:          OrphanAbortMarker + " — shutdown drain before dispatch (never dispatched)",
++			SelectedRowIDs: l.persistedSelectionForTick(t.id),
++		}); err != nil {
++			log.Printf("LOOP: shutdown drain: mark queued tick %s (project %s) failed: %v", t.id, t.project, err)
++			continue
++		}
++		l.stampOrphaned(t.id, reason)
++		l.emitAbortEvent(t.id, t.project, reason, drainSucceeded)
++		stamped = append(stamped, t.id)
++		log.Printf("LOOP: shutdown drain — marked queued tick %s (project %s) aborted before dispatch (orphan=%s)", t.id, t.project, reason)
++	}
++	return stamped
+ }
+ 
+ func (l *Loop) emitAbortEvent(tickID, project, reason string, drainSucceeded bool) {
+diff --git a/internal/scheduler/schedgap17012_queued_drain_test.go b/internal/scheduler/schedgap17012_queued_drain_test.go
+new file mode 100644
+index 00000000..baacc6c0
+--- /dev/null
++++ b/internal/scheduler/schedgap17012_queued_drain_test.go
+@@ -0,0 +1,121 @@
++package scheduler
++
++import (
++	"database/sql"
++	"strings"
++	"testing"
++	"time"
++)
++
++// Regression tests for SCHED-GAP-17012 (defect filed 2026-11-21).
++//
++// A tick row enqueued with status='queued' that was NEVER dispatched has no
++// session and no process. The shutdown drain (abortInFlightTicks) only
++// selected status='running', so such rows survived the restart and kept the
++// in-flight dedup (`status IN ('queued','running')`) non-zero — the project
++// answered "tick in flight" and stayed unadmitted until the age-based reaper
++// (SCHED-GAP-145 startup / SCHED-GAP-1754 60s pass, 2x tick timeout) finally
++// cleared the row. The fix stamps queued rows terminal in the SAME drain.
++
++// schedgap17012SeedRunningTick inserts a 'running' tick row (the pass the
++// drain already handled before this row) so the mixed fixture can prove the
++// running arm still gets its own wording.
++func schedgap17012SeedRunningTick(t *testing.T, db *sql.DB, tickID, project string, started time.Time) {
++	t.Helper()
++	ts := started.UTC().Format(time.RFC3339)
++	_, err := db.Exec(
++		`INSERT INTO ticks (id, project_name, status, spawned_at, created_at, pid)
++		 VALUES (?, ?, 'running', ?, ?, 4242)`,
++		tickID, project, ts, ts)
++	if err != nil {
++		t.Fatalf("insert running tick %s: %v", tickID, err)
++	}
++}
++
++// TestSCHED17012_ShutdownDrainStampsQueuedTickTerminal is the AC1/AC3 arm: a
++// queued-never-dispatched row is terminal after the drain, and the in-flight
++// admission counter it inflated is back to zero — i.e. the project is
++// re-admissible after the restart without a manual DB stamp.
++func TestSCHED17012_ShutdownDrainStampsQueuedTickTerminal(t *testing.T) {
++	// Deterministic drain reason: approval is read from the environment at
++	// decision time, and this test asserts the legacy drain_timeout stamp.
++	t.Setenv(EnvOperatorRestartApproved, "")
++
++	db := newTestDB(t)
++	now := time.Now()
++	mustCreateProjectINFRA012(t, db, "queued-drain-proj")
++	seedQueuedTickState(t, db, "queued-never-dispatched", "queued-drain-proj", now.Add(-time.Minute))
++
++	if got := schedgap145InFlightCount(t, db); got != 1 {
++		t.Fatalf("pre-drain in-flight ticks = %d, want 1 (fixture premise: the queued row blocks admission)", got)
++	}
++
++	loop := schedgap145NewLoop(t, db)
++	loop.abortInFlightTicks(false)
++
++	assertSchedgap17012Terminal(t, db, "queued-never-dispatched", "never dispatched")
++
++	if got := schedgap145InFlightCount(t, db); got != 0 {
++		t.Errorf("post-drain in-flight ticks = %d, want 0 — a stranded queued row still blocks admission (AC3)", got)
++	}
++	if got := schedgap145APIQueuedCount(t, db); got != 0 {
++		t.Errorf("post-drain API queued metric = %d, want 0", got)
++	}
++}
++
++// TestSCHED17012_DrainHandlesRunningAndQueuedTogether pins the two arms side by
++// side: the running row keeps the timeout wording it always had, the queued row
++// carries the never-dispatched wording, and both end terminal.
++func TestSCHED17012_DrainHandlesRunningAndQueuedTogether(t *testing.T) {
++	t.Setenv(EnvOperatorRestartApproved, "")
++
++	db := newTestDB(t)
++	now := time.Now()
++	mustCreateProjectINFRA012(t, db, "mixed-drain-proj")
++	schedgap17012SeedRunningTick(t, db, "mixed-running", "mixed-drain-proj", now.Add(-5*time.Minute))
++	seedQueuedTickState(t, db, "mixed-queued", "mixed-drain-proj", now.Add(-time.Minute))
++
++	loop := schedgap145NewLoop(t, db)
++	loop.abortInFlightTicks(false)
++
++	assertSchedgap17012Terminal(t, db, "mixed-running", "in flight")
++	assertSchedgap17012Terminal(t, db, "mixed-queued", "never dispatched")
++
++	if got := schedgap145InFlightCount(t, db); got != 0 {
++		t.Errorf("post-drain in-flight ticks = %d, want 0", got)
++	}
++}
++
++// assertSchedgap17012Terminal pins the terminal shape of a row the drain
++// aborted: status aborted, completed_at stamped, orphan_reason set (the
++// accounting-exclusion stamp), exit_code NULL (nothing ran), and an error text
++// carrying the shared orphan marker plus the arm's own wording.
++func assertSchedgap17012Terminal(t *testing.T, db *sql.DB, tickID, wantWording string) {
++	t.Helper()
++	if got := tickStatusOf(t, db, tickID); got != "aborted" {
++		t.Fatalf("drained tick %s status = %q, want aborted (terminal)", tickID, got)
++	}
++	if got := tickCompletedAtOf(t, db, tickID); !got.Valid || got.String == "" {
++		t.Errorf("drained tick %s completed_at = %v, want stamped", tickID, got)
++	}
++
++	var orphanReason, errText string
++	var exitCode sql.NullInt64
++	if err := db.QueryRow(
++		`SELECT COALESCE(orphan_reason,''), COALESCE(error,''), exit_code FROM ticks WHERE id = ?`,
++		tickID).Scan(&orphanReason, &errText, &exitCode); err != nil {
++		t.Fatalf("read drained tick %s: %v", tickID, err)
++	}
++	if orphanReason != OrphanReasonDrainTimeout {
++		t.Errorf("drained tick %s orphan_reason = %q, want %q (accounting exclusion stamp)", tickID, orphanReason, OrphanReasonDrainTimeout)
++	}
++	if !strings.Contains(errText, OrphanAbortMarker) {
++		t.Errorf("drained tick %s error = %q, want it to carry the marker %q", tickID, errText, OrphanAbortMarker)
++	}
++	if !strings.Contains(errText, wantWording) {
++		t.Errorf("drained tick %s error = %q, want arm wording %q (running vs never-dispatched must stay distinguishable)", tickID, errText, wantWording)
++	}
++	if exitCode.Valid {
++		t.Errorf("drained tick %s exit_code = %d, want NULL — nothing ran, so 0 would fabricate a clean exit", tickID, exitCode.Int64)
++	}
++}

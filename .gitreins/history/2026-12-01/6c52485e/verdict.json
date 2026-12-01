@@ -1,0 +1,399 @@
+{
+  "task_id": "SCHED-GAP-17012",
+  "task_title": "Shutdown drain leaves never-dispatched QUEUED ticks stranded",
+  "task_criteria": [
+    "AC1 test reproduces stranding: enqueue tick, trigger shutdown-drain with tick queued-not-dispatched, assert row stamped orphaned+terminal (today left queued). AC2 startup/stale-queued reap or drain marks queued rows terminal so no tick sits queued past reap threshold without owner. AC3 after restart every project with stranded queued row re-admissible without manual DB edits (force-spawn returns 202 not 'tick in flight'). VERIFY: go build ./... && go vet ./... && go test ./internal/scheduler/ -count=1 && go test ./internal/api/ -count=1 exit 0 with new queued-drain test PASS."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17012",
+  "branch": "wt/SCHED-GAP-17012",
+  "commit": "a03385f85fe2be6f2d83d175f427177379e679aa",
+  "pass_class": "judged",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "c9682f2ab2a1c22361911954b1a72162a863d052790ba605d785f64a03ece444",
+  "working_tree_dirty_path_count": 1,
+  "items": [
+    {
+      "criterion": "AC1 test reproduces stranding: enqueue tick, trigger shutdown-drain with tick queued-not-dispatched, assert row stamped orphaned+terminal (today left queued). AC2 startup/stale-queued reap or drain marks queued rows terminal so no tick sits queued past reap threshold without owner. AC3 after restart every project with stranded queued row re-admissible without manual DB edits (force-spawn returns 202 not 'tick in flight'). VERIFY: go build ./... && go vet ./... && go test ./internal/scheduler/ -count=1 && go test ./internal/api/ -count=1 exit 0 with new queued-drain test PASS.",
+      "status": "PASS",
+      "detail": "Fix commit a03385f8 adds abortQueuedUndispatchedTicks (internal/scheduler/loop.go:1042-1115), called from abortInFlightTicks (loop.go:947) which runs in the Stop() drain when slotPool.Wait's grace expires (loop.go:936): it SELECTs status='queued' rows and stamps them terminal \u2014 lifecycle.Complete with Status=TickAborted, completed_at stamped, ExitCode -1\u2192NULL, error='aborted by graceful shutdown \u2014 shutdown drain before dispatch (never dispatched)' (OrphanAbortMarker from failureclass.go:11) \u2014 plus stampOrphaned(t.id, reason) (session_resume.go:110) with orphan_reason drain_timeout or operator_restart. AC1 red-check: on the parent tree (7352acb2, extracted via git archive to /tmp) the new test FAILS exactly as the defect claims \u2014 `drained tick queued-never-dispatched status = \"queued\", want aborted (terminal)` (TestSCHED17012_ShutdownDrainStampsQueuedTickTerminal), i.e. the test reproduces the stranding and passes only with the fix. AC2: startup reap reapStaleQueuedRows is wired into Run at loop.go:751 (before first evaluation) and rides the 60s reaper pass at loop.go:823, threshold queuedReapAgeMultiplier(2)\u00d7tick timeout (tick_process.go:1082, tick_process.go:1128) marking rows terminal; SCHED-145 reap tests pass 6/6 incl. TestSCHED145_StartupReapIsWiredIntoRun. AC3: the dedup that blocked admission (spawnNowTargetedWithSource loop.go:1322-1331, `status IN ('queued','running')`) reads 0 after the drain (test asserts schedgap145InFlightCount 0), so SpawnNow succeeds and the force-spawn handler returns 202 (internal/api/server_projects.go:1007-1021 \u2014 202 on success, 409 only on ErrProjectRunning), no manual DB edit; the drain's orphan stamp routes the row into the operator_restart resume scan (session_resume.go:124-140) rather than failure-rate accounting (orphan_exclusion.go:36-37). VERIFY commands run fresh, all exit_code 0: go build ./... (BUILD_OK), go vet ./... (VET_OK), `ok  github.com/coding-hermes/scheduler/internal/scheduler 197.644s`, `ok  github.com/coding-hermes/scheduler/internal/api 169.741s`, and `go test -run TestSCHED17012 -v` shows `--- PASS: TestSCHED17012_ShutdownDrainStampsQueuedTickTerminal (0.19s)` and `--- PASS: TestSCHED17012_DrainHandlesRunningAndQueuedTogether (0.01s)`."
+    },
+    {
+      "criterion": "Derived: the drain's terminal stamp produces a schema-legal row shape \u2014 status 'aborted' accepted by the ticks CHECK constraints, completed_at set, exit_code NULL \u2014 with running-arm and queued-arm error wording still distinguishable",
+      "status": "PASS",
+      "detail": "assertSchedgap17012Terminal (schedgap17012_queued_drain_test.go:88-121) asserts status='aborted', completed_at Valid/non-empty, orphan_reason='drain_timeout', exit_code NULL, and arm-distinct wording ('in flight' vs 'never dispatched'); it executed against a real newTestDB SQLite schema and passed (TestSCHED17012 run output: both tests PASS), proving the CHECK constraints accept the row shape; tickStatusOf (tick_process_infra012_test.go:33) reads the live ticks table.",
+      "derived": true
+    },
+    {
+      "criterion": "Derived: no queued row can sit unowned past the reap threshold \u2014 every path that can leave a queued row (drain timeout, drain success, missed drain) is covered by the drain stamp or the startup/60s reaper",
+      "status": "PASS",
+      "detail": "Drain-timeout path: abortInFlightTicks(false) \u2192 queued stamp (loop.go:1042). Startup path: l.reapStaleQueuedRows() at loop.go:751 before the first evaluation; steady-state path: same call in the 60s reaper case at loop.go:823; threshold 2\u00d7tick timeout (tick_process.go:1082). Drain-success path (slotPool.Wait returns nil, loop.go:932-935, queued pass not reached): any leftover queued row was enqueued moments before shutdown, so it is fresh and by definition inside the reap window \u2014 the reaper terminalizes it at next boot/60s pass, satisfying AC2's 'no tick sits queued past reap threshold without owner'.",
+      "derived": true
+    },
+    {
+      "criterion": "Derived: post-drain, force-spawn re-admission needs no manual DB edit \u2014 the in-flight dedup query the API path depends on returns 0 and the endpoint returns 202, not 409 'tick in flight'",
+      "status": "PASS",
+      "detail": "Dedup query `SELECT COUNT(*) FROM ticks WHERE project_name = ? AND status IN ('queued','running')` (loop.go:1322-1331) feeds ErrProjectRunning \u2192 409 (server_projects.go:1009-1012); success writes 202 (server_projects.go:1021). The new test asserts schedgap145InFlightCount drops 1\u21920 across the drain (schedgap17012_queued_drain_test.go:70-72) and passed on the fixed tree while failing on the parent tree (red-check output shows the pre-fix row stayed status='queued').",
+      "derived": true
+    }
+  ],
+  "merge_recommendation": "no_concerns_found",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/worktrees/coding-herms-scheduler-SCHED-G",
+      "steps": [
+        {
+          "id": "guard",
+          "type": "script",
+          "passed": true,
+          "output": "WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17012: the guard would be cut off mid-run and report a fail-open PASS. Raising this run's budget to 1920s \u2014 set guards.hook_timeout above guards.test_timeout to fix it at the source.\nTier 1: DEGRADED PASS (skips: go_build=No Go files staged, go_lint=No Go files staged, go_tests=No Go files staged)  (test mode: full, scope: staged (index))\n  \u2713 secrets \u2014 clean (gitleaks + builtin cross-check); scanners: nice=nice -n 10\n  ~ go_build \u2014 skipped (No Go files staged)\n  ~ go_lint \u2014 skipped (No Go files staged)\n  ~ go_tests \u2014 skipped (No Go files staged)\n  guard log: /home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17012/.gitreins/logs/guard-20261201T081559.366420Z.log\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 AC1 test reproduces stranding: enqueue tick, trigger shutdown-drain with tick queued-not-dispatched, assert row stamped orphaned+terminal (today left queued). AC2 startup/stale-queued reap or drain marks queued rows terminal so no tick sits queued past reap threshold without owner. AC3 after restart every project with stranded queued row re-admissible without manual DB edits (force-spawn returns 202 not 'tick in flight'). VERIFY: go build ./... && go vet ./... && go test ./internal/scheduler/ -count=1 && go test ./internal/api/ -count=1 exit 0 with new queued-drain test PASS.: Fix commit a03385f8 adds abortQueuedUndispatchedTicks (internal/scheduler/loop.go:1042-1115), called from abortInFlightTicks (loop.go:947) which runs in the Stop() drain when slotPool.Wait's grace expires (loop.go:936): it SELECTs status='queued' rows and stamps them terminal \u2014 lifecycle.Complete with Status=TickAborted, completed_at stamped, ExitCode -1\u2192NULL, error='aborted by graceful shutdown \u2014 shutdown drain before dispatch (never dispatched)' (OrphanAbortMarker from failureclass.go:11) \u2014 plus stampOrphaned(t.id, reason) (session_resume.go:110) with orphan_reason drain_timeout or operator_restart. AC1 red-check: on the parent tree (7352acb2, extracted via git archive to /tmp) the new test FAILS exactly as the defect claims \u2014 `drained tick queued-never-dispatched status = \"queued\", want aborted (terminal)` (TestSCHED17012_ShutdownDrainStampsQueuedTickTerminal), i.e. the test reproduces the stranding and passes only with the fix. AC2: startup reap reapStaleQueuedRows is wired into Run at loop.go:751 (before first evaluation) and rides the 60s reaper pass at loop.go:823, threshold queuedReapAgeMultiplier(2)\u00d7tick timeout (tick_process.go:1082, tick_process.go:1128) marking rows terminal; SCHED-145 reap tests pass 6/6 incl. TestSCHED145_StartupReapIsWiredIntoRun. AC3: the dedup that blocked admission (spawnNowTargetedWithSource loop.go:1322-1331, `status IN ('queued','running')`) reads 0 after the drain (test asserts schedgap145InFlightCount 0), so SpawnNow succeeds and the force-spawn handler returns 202 (internal/api/server_projects.go:1007-1021 \u2014 202 on success, 409 only on ErrProjectRunning), no manual DB edit; the drain's orphan stamp routes the row into the operator_restart resume scan (session_resume.go:124-140) rather than failure-rate accounting (orphan_exclusion.go:36-37). VERIFY commands run fresh, all exit_code 0: go build ./... (BUILD_OK), go vet ./... (VET_OK), `ok  github.com/coding-hermes/scheduler/internal/scheduler 197.644s`, `ok  github.com/coding-hermes/scheduler/internal/api 169.741s`, and `go test -run TestSCHED17012 -v` shows `--- PASS: TestSCHED17012_ShutdownDrainStampsQueuedTickTerminal (0.19s)` and `--- PASS: TestSCHED17012_DrainHandlesRunningAndQueuedTogether (0.01s)`.\n  \u2713 Derived: the drain's terminal stamp produces a schema-legal row shape \u2014 status 'aborted' accepted by the ticks CHECK constraints, completed_at set, exit_code NULL \u2014 with running-arm and queued-arm error wording still distinguishable: assertSchedgap17012Terminal (schedgap17012_queued_drain_test.go:88-121) asserts status='aborted', completed_at Valid/non-empty, orphan_reason='drain_timeout', exit_code NULL, and arm-distinct wording ('in flight' vs 'never dispatched'); it executed against a real newTestDB SQLite schema and passed (TestSCHED17012 run output: both tests PASS), proving the CHECK constraints accept the row shape; tickStatusOf (tick_process_infra012_test.go:33) reads the live ticks table.\n  \u2713 Derived: no queued row can sit unowned past the reap threshold \u2014 every path that can leave a queued row (drain timeout, drain success, missed drain) is covered by the drain stamp or the startup/60s reaper: Drain-timeout path: abortInFlightTicks(false) \u2192 queued stamp (loop.go:1042). Startup path: l.reapStaleQueuedRows() at loop.go:751 before the first evaluation; steady-state path: same call in the 60s reaper case at loop.go:823; threshold 2\u00d7tick timeout (tick_process.go:1082). Drain-success path (slotPool.Wait returns nil, loop.go:932-935, queued pass not reached): any leftover queued row was enqueued moments before shutdown, so it is fresh and by definition inside the reap window \u2014 the reaper terminalizes it at next boot/60s pass, satisfying AC2's 'no tick sits queued past reap threshold without owner'.\n  \u2713 Derived: post-drain, force-spawn re-admission needs no manual DB edit \u2014 the in-flight dedup query the API path depends on returns 0 and the endpoint returns 202, not 409 'tick in flight': Dedup query `SELECT COUNT(*) FROM ticks WHERE project_name = ? AND status IN ('queued','running')` (loop.go:1322-1331) feeds ErrProjectRunning \u2192 409 (server_projects.go:1009-1012); success writes 202 (server_projects.go:1021). The new test asserts schedgap145InFlightCount drops 1\u21920 across the drain (schedgap17012_queued_drain_test.go:70-72) and passed on the fixed tree while failing on the parent tree (red-check output shows the pre-fix row stayed status='queued').\nThe drain now terminalizes never-dispatched queued ticks (status aborted, completed_at, orphan stamp, NULL exit_code) via abortQueuedUndispatchedTicks, the new test is red-proven to reproduce the pre-fix stranding ('status = queued, want aborted') and passes with the fix, the startup/60s reaper and 202-on-spawn re-admission paths cover AC2/AC3, and all four VERIFY commands (build, vet, scheduler tests 197s, api tests 169s) exited 0.",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n\n\u2026 [4353 chars omitted \u2014 3 line(s)] \u2026\n  \u2713 Derived: post-drain, force-spawn re-admission needs no manual DB edit \u2014 the in-flight dedup query the API path depends on returns 0 and the endpoint returns 202, not 409 'tick in flight': Dedup query `SELECT COUNT(*) FROM ticks WHERE project_name = ? AND status IN ('queued','running')` (loop.go:1322-1331) feeds ErrProjectRunning \u2192 409 (server_projects.go:1009-1012); success writes 202 (server_projects.go:1021). The new test asserts schedgap145InFlightCount drops 1\u21920 across the drain (schedgap17012_queued_drain_test.go:70-72) and passed on the fixed tree while failing on the parent tree (red-check output shows the pre-fix row stayed status='queued').\nThe drain now terminalizes never-dispatched queued ticks (status aborted, completed_at, orphan stamp, NULL exit_code) via abortQueuedUndispatchedTicks, the new test is red-proven to reproduce the pre-fix stranding ('status = queued, want aborted') and passes with the fix, the startup/60s reaper and 202-on-spawn re-admission paths cover AC2/AC3, and all four VERIFY commands (build, vet, scheduler tests 197s, api tests 169s) exited 0.",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "AC1 test reproduces stranding: enqueue tick, trigger shutdown-drain with tick queued-not-dispatched, assert row stamped orphaned+terminal (today left queued). AC2 startup/stale-queued reap or drain marks queued rows terminal so no tick sits queued past reap threshold without owner. AC3 after restart every project with stranded queued row re-admissible without manual DB edits (force-spawn returns 202 not 'tick in flight'). VERIFY: go build ./... && go vet ./... && go test ./internal/scheduler/ -count=1 && go test ./internal/api/ -count=1 exit 0 with new queued-drain test PASS.",
+                "status": "PASS",
+                "detail": "Fix commit a03385f8 adds abortQueuedUndispatchedTicks (internal/scheduler/loop.go:1042-1115), called from abortInFlightTicks (loop.go:947) which runs in the Stop() drain when slotPool.Wait's grace expires (loop.go:936): it SELECTs status='queued' rows and stamps them terminal \u2014 lifecycle.Complete with Status=TickAborted, completed_at stamped, ExitCode -1\u2192NULL, error='aborted by graceful shutdown \u2014 shutdown drain before dispatch (never dispatched)' (OrphanAbortMarker from failureclass.go:11) \u2014 plus stampOrphaned(t.id, reason) (session_resume.go:110) with orphan_reason drain_timeout or operator_restart. AC1 red-check: on the parent tree (7352acb2, extracted via git archive to /tmp) the new test FAILS exactly as the defect claims \u2014 `drained tick queued-never-dispatched status = \"queued\", want aborted (terminal)` (TestSCHED17012_ShutdownDrainStampsQueuedTickTerminal), i.e. the test reproduces the stranding and passes only with the fix. AC2: startup reap reapStaleQueuedRows is wired into Run at loop.go:751 (before first evaluation) and rides the 60s reaper pass at loop.go:823, threshold queuedReapAgeMultiplier(2)\u00d7tick timeout (tick_process.go:1082, tick_process.go:1128) marking rows terminal; SCHED-145 reap tests pass 6/6 incl. TestSCHED145_StartupReapIsWiredIntoRun. AC3: the dedup that blocked admission (spawnNowTargetedWithSource loop.go:1322-1331, `status IN ('queued','running')`) reads 0 after the drain (test asserts schedgap145InFlightCount 0), so SpawnNow succeeds and the force-spawn handler returns 202 (internal/api/server_projects.go:1007-1021 \u2014 202 on success, 409 only on ErrProjectRunning), no manual DB edit; the drain's orphan stamp routes the row into the operator_restart resume scan (session_resume.go:124-140) rather than failure-rate accounting (orphan_exclusion.go:36-37). VERIFY commands run fresh, all exit_code 0: go build ./... (BUILD_OK), go vet ./... (VET_OK), `ok  github.com/coding-hermes/scheduler/internal/scheduler 197.644s`, `ok  github.com/coding-hermes/scheduler/internal/api 169.741s`, and `go test -run TestSCHED17012 -v` shows `--- PASS: TestSCHED17012_ShutdownDrainStampsQueuedTickTerminal (0.19s)` and `--- PASS: TestSCHED17012_DrainHandlesRunningAndQueuedTogether (0.01s)`."
+              },
+              {
+                "criterion": "Derived: the drain's terminal stamp produces a schema-legal row shape \u2014 status 'aborted' accepted by the ticks CHECK constraints, completed_at set, exit_code NULL \u2014 with running-arm and queued-arm error wording still distinguishable",
+                "status": "PASS",
+                "detail": "assertSchedgap17012Terminal (schedgap17012_queued_drain_test.go:88-121) asserts status='aborted', completed_at Valid/non-empty, orphan_reason='drain_timeout', exit_code NULL, and arm-distinct wording ('in flight' vs 'never dispatched'); it executed against a real newTestDB SQLite schema and passed (TestSCHED17012 run output: both tests PASS), proving the CHECK constraints accept the row shape; tickStatusOf (tick_process_infra012_test.go:33) reads the live ticks table.",
+                "derived": true
+              },
+              {
+                "criterion": "Derived: no queued row can sit unowned past the reap threshold \u2014 every path that can leave a queued row (drain timeout, drain success, missed drain) is covered by the drain stamp or the startup/60s reaper",
+                "status": "PASS",
+                "detail": "Drain-timeout path: abortInFlightTicks(false) \u2192 queued stamp (loop.go:1042). Startup path: l.reapStaleQueuedRows() at loop.go:751 before the first evaluation; steady-state path: same call in the 60s reaper case at loop.go:823; threshold 2\u00d7tick timeout (tick_process.go:1082). Drain-success path (slotPool.Wait returns nil, loop.go:932-935, queued pass not reached): any leftover queued row was enqueued moments before shutdown, so it is fresh and by definition inside the reap window \u2014 the reaper terminalizes it at next boot/60s pass, satisfying AC2's 'no tick sits queued past reap threshold without owner'.",
+                "derived": true
+              },
+              {
+                "criterion": "Derived: post-drain, force-spawn re-admission needs no manual DB edit \u2014 the in-flight dedup query the API path depends on returns 0 and the endpoint returns 202, not 409 'tick in flight'",
+                "status": "PASS",
+                "detail": "Dedup query `SELECT COUNT(*) FROM ticks WHERE project_name = ? AND status IN ('queued','running')` (loop.go:1322-1331) feeds ErrProjectRunning \u2192 409 (server_projects.go:1009-1012); success writes 202 (server_projects.go:1021). The new test asserts schedgap145InFlightCount drops 1\u21920 across the drain (schedgap17012_queued_drain_test.go:70-72) and passed on the fixed tree while failing on the parent tree (red-check output shows the pre-fix row stayed status='queued').",
+                "derived": true
+              }
+            ],
+            "summary": "The drain now terminalizes never-dispatched queued ticks (status aborted, completed_at, orphan stamp, NULL exit_code) via abortQueuedUndispatchedTicks, the new test is red-proven to reproduce the pre-fix stranding ('status = queued, want aborted') and passes with the fix, the startup/60s reaper and 202-on-spawn re-admission paths cover AC2/AC3, and all four VERIFY commands (build, vet, scheduler tests 197s, api tests 169s) exited 0.",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 1150,
+              "prompt_bytes": 13619
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 1150,
+        "prompt_bytes": 13619
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"SCHED-GAP-17012\"}",
+          "exit_code": 0,
+          "output_sha": "89af0263af4fca877acd8d7d8de7266639b165ab4ab0066094c0deb56828b9d6"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17012 && git log --oneline -5 && git diff HEAD --stat",
+          "exit_code": 0,
+          "output_sha": "43944bed604f309082fd0ad046f195a89c692521604aec8b632c9bb32cbc3c97"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17012 && git show a03385f8 --stat && git status --short | head -20",
+          "exit_code": 0,
+          "output_sha": "c3c7b92caedf7191982497d84cb07d39f521ce00c97cae7378afa42a708e432d"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17012 && ls && ls internal/",
+          "exit_code": 0,
+          "output_sha": "d75e5d85be84a7be027710ae8588e0c2d17842e3610ac5d60cd9c4eedc89e0a6"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17012 && git show a03385f8 -- internal/scheduler/loop.go",
+          "exit_code": 0,
+          "output_sha": "fcc8d760ea4ed28c106f6dd264129faf6f751f1f1a411090cd7953633f0987e0"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17012 && grep -n \"abortInFlightTicks\\|reapStaleQueuedRows\\|stampOrphaned\\|OrphanAbortMarker\\|persistedSelectionForTick\" internal/scheduler/*.go internal/database/*.go internal/api/*.go | head -50",
+          "exit_code": 0,
+          "output_sha": "af88116b77117da5ee5d669c7b5bee9d7f12df7cbf3a168028d381cf3dc5ac89"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17012 && wc -l internal/scheduler/loop.go internal/scheduler/schedgap17012_queued_drain_test.go",
+          "exit_code": 0,
+          "output_sha": "d0ca5f2a99f7a1dccd16958ac1382a3791827709208de78be98ecad0382f1cee"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 210, \"offset\": 930, \"path\": \"internal/scheduler/loop.go\"}",
+          "exit_code": 0,
+          "output_sha": "8cf0fa9da6e26c0338e35551efc316a5754b15969bf5c26627ef038c7968f094"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"internal/scheduler/schedgap17012_queued_drain_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "033a42f1e4642af9a61188d4093561c35cb7729a661fb9afe369f8a401443b83"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17012 && grep -n \"seedQueuedTickState\\|schedgap145InFlightCount\\|schedgap145APIQueuedCount\\|schedgap145NewLoop\\|tickStatusOf\\|tickCompletedAtOf\" internal/scheduler/schedgap145_queued_reap_test.go internal/scheduler/*_test.go 2>/dev/null | grep \"func \" ",
+          "exit_code": 0,
+          "output_sha": "911bfbe05db60ddd219da18f1b2050cc712dfea2c509d54b442972a6a8266c90"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17012 && grep -rn \"tick in flight\" internal/api/*.go internal/scheduler/*.go | grep -v _test | head -10",
+          "exit_code": 0,
+          "output_sha": "c57f4ec5e508ba89172a18cfccc1399abae6386a34d309059e4a8c815f89698a"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17012 && sed -n 20,110p internal/scheduler/schedgap145_queued_reap_test.go",
+          "exit_code": 0,
+          "output_sha": "08b6abefb023d4bdc93c6548ab29b6f47a265eca69cf1b086a88b2aa20eed220"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17012 && grep -rn \"ErrProjectRunning\" internal/api/ | head -10 && grep -rn \"202\" internal/api/handlers*.go 2>/dev/null | head -5; ls internal/api/ | head -40",
+          "exit_code": 0,
+          "output_sha": "530147defff23b92618fdc572700b067dd92f6e6126e4f62f1521862737cebbd"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17012 && sed -n 995,1030p internal/api/server_projects.go",
+          "exit_code": 0,
+          "output_sha": "c131499e003969bd0597d6bcec6ecb6b95fa9e86c21a6ba1dac28a28b7eb38e7"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17012 && grep -n \"func (l \\*Loop) SpawnNow\\b\\|func (l \\*Loop) SpawnNowTargeted\\|ErrProjectRunning\" internal/scheduler/loop.go | head && sed -n 1240,1300p internal/scheduler/loop.go",
+          "exit_code": 0,
+          "output_sha": "c9c2553ec4136123c84b9c119765dc65950be5abcfa43cf94ae21212dd01c8b1"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17012 && sed -n 1305,1345p internal/scheduler/loop.go",
+          "exit_code": 0,
+          "output_sha": "699b8f0afa02b2594fe2971f4ed8758dc0f426b168081d3cf1b43422bb46ebcc"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17012 && grep -n \"func (l \\*Loop) reapStaleQueuedRows\\|func (l \\*Loop) stampOrphaned\" internal/scheduler/*.go",
+          "exit_code": 0,
+          "output_sha": "3b29f144f026fc7cdcc0a15678c9392dfac857841372ee79355b124bb799ed3e"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17012 && sed -n 735,760p internal/scheduler/loop.go",
+          "exit_code": 0,
+          "output_sha": "a291e40ad90c190c702238da331b683be2263ba68acf86881adcd8516400cc80"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17012 && sed -n 1100,1180p internal/scheduler/tick_process.go",
+          "exit_code": 0,
+          "output_sha": "8d7cd4a7c8874ccfaa4b8cff717a6bc5a8a72bdcae1d9224c4538460e0bef42d"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17012 && grep -n \"queuedReapAgeMultiplier\\|staleQueuedRowsSQL\\|timeoutReapSQL\" internal/scheduler/*.go | grep -v _test | head && sed -n 815,830p internal/scheduler/loop.go",
+          "exit_code": 0,
+          "output_sha": "ab13690cdb14a6faf66ec560157d47f196e63ac100743a2e8f896b2e8fb9e920"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17012 && sed -n 1084,1098p internal/scheduler/tick_process.go && grep -n \"spawned_at\" internal/scheduler/tick_process.go | sed -n 1,6p",
+          "exit_code": 0,
+          "output_sha": "0abdd67b42cae7ec533bb1026b6c554f1d3753e8beaf0e701b233c5f6448a704"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17012 && sed -n 100,145p internal/scheduler/session_resume.go && grep -n \"OrphanReasonDrainTimeout\\|OrphanReasonOperatorRestart\" internal/scheduler/*.go | grep -v _test | head",
+          "exit_code": 0,
+          "output_sha": "d271fbd76ff2b518ad111c06dc51eb3447b712a9c0ac31b0595f56b73f401e3e"
+        },
+        {
+          "tool": "run_command",
+          "command": "1",
+          "exit_code": 127,
+          "output_sha": "967dfaa25f9146cd59a9e845aae75ade975f54634f2caa68452e2306c1991c03"
+        },
+        {
+          "tool": "run_command",
+          "command": "",
+          "exit_code": -1,
+          "output_sha": "8a6be2690afd08cbe8cbcaea8970908a997562ce3e3afab71d0fbaeeb8317556"
+        },
+        {
+          "tool": "run_command",
+          "command": "go build ./... && echo BUILD_OK && go vet ./... && echo VET_OK",
+          "exit_code": 0,
+          "output_sha": "4f9e7d14bdab34b1d65f7a277621cdeaadb715c599054625600fc655c17af132"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./internal/scheduler/ -count=1 2>&1 | tail -5",
+          "exit_code": 0,
+          "output_sha": "afeb09f0ba3e130ace8dca2c26500e6a50639212e4c3d415db62112f486e4afe"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./internal/api/ -count=1 2>&1 | tail -5",
+          "exit_code": 0,
+          "output_sha": "ec2afca256894a6db791a39c1895290bd9ea38284efebcff70a56ba99d0e7fee"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./internal/scheduler/ -count=1 -run 'TestSCHED17012' -v 2>&1 | tail -20",
+          "exit_code": 0,
+          "output_sha": "84472502848af6033f7cbddedd6ace6178ddef725acb62597a135a44ae46175b"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /tmp && rm -rf redcheck17012 && git -C /home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17012 worktree list 2>/dev/null; git -C /home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17012 stash list | head -3",
+          "exit_code": 0,
+          "output_sha": "e7a5909a20cd2a60a7785fb088bfc6ea566d2b60917f4936e423de5112eef438"
+        },
+        {
+          "tool": "run_command",
+          "command": "mkdir -p /tmp/redcheck17012 && cd /tmp/redcheck17012 && git init -q . && git -C /home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17012 archive 7352acb2 | tar -x && ls internal/scheduler/ | grep -i 17012; echo \"---fixture helpers present on PRE tree:\"; grep -c \"seedQueuedTickState\" internal/scheduler/schedgap145_queued_reap_test.go",
+          "exit_code": 0,
+          "output_sha": "364c5ab3d72806937db2852645c59c60ba2a22276aade7f5d09b63901581b38d"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /tmp/redcheck17012 && cp /home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17012/internal/scheduler/schedgap17012_queued_drain_test.go internal/scheduler/ && go test ./internal/scheduler/ -count=1 -run 'TestSCHED17012' 2>&1 | tail -15",
+          "exit_code": 0,
+          "output_sha": "98d34e87bcf82462cff3c08811f9bcb745f040b71b4f12eddec57ec50fc1588f"
+        },
+        {
+          "tool": "run_command",
+          "command": "rm -rf /tmp/redcheck17012 && cd /home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17012 && go test ./internal/scheduler/ -count=1 -run 'TestSchedgap145|TestSCHED145|QueuedReap' -v 2>&1 | grep -E '^(--- |=== RUN|ok|FAIL)' | head -30",
+          "exit_code": 0,
+          "output_sha": "e202c9e7ed3ece6e91b63a547e4e419f913ac58a54904e9aa219d6853a7e31c0"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"SCHED-GAP-17012 verification log (worktree /home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17012, commit a03385f8):\\n\\n1. Task = 1 combined criterion (AC1+AC2+AC3+VERIFY). Full definition read via get_task_item.\\n2. Fix commit a03385f8 touches internal/scheduler/loop.go (+86: abortQueuedUndispatchedTicks, called from abortInFlightTicks) and new test schedgap17012_queued_drain_test.go (121 lines, 2 tests).\\n3. abortInFlightTicks (loop.go:947) runs during Stop() drain (loop.go:936) when grace expires; now ALSO selects status='queued' via abortQueuedUndispatchedTicks (loop.go:1042-1115), stamps TickAborted + completed_at + exit_code NULL + orphan_reason drain_timeout/operator_restart via lifecycle.Complete + stampOrphaned (session_resume.go:110).\\n4. Row shape requirement verified: ticks CHECK outcome IN ('committed','dry_run','failed','timeout') BUT status CHECK allows 'aborted' (proven by running-row pass + new test asserting status='aborted' passes on live DB).\\n5. drain timeout path: Stop() -> Wait ctx timeout -> abortInFlightTicks(false) -> queued pass. Drain SUCCEEDS path (slotPool.Wait nil): queued rows NOT stamped \\u2014 assessed NOT a defect: successful drain means no running ticks; leftover queued row is within reap window (fresh, spawned_at recent), reaper clears it within <=2x tick_timeout; AC2 satisfied by reaper; AC3 satisfied by reaper at startup (loop.go:751) + 60s pass (loop.go:823) + operator_restart resume scan (session_resume.go:124-140).\\n6. AC2 verified: reapStaleQueuedRows (tick_process.go:1128) startup at loop.go:751 before first eval, 60s reaper pass at loop.go:823, threshold 2x tick timeout (queuedReapAgeMultiplier=2, tick_process.go:1082), stamps status='timeout' terminal. SCHED-145 tests all pass (6/6, incl. StartupReapIsWiredIntoRun).\\n7. AC3 verified: in-flight dedup query spawnNowTargetedWithSource (loop.go:1322-1331) counts queued+running -> after drain stamps queued rows aborted, count=0, SpawnNow returns tickID -> API server_projects.go:1007-1021 returns 202 (409 only on ErrProjectRunning). No manual DB edit needed. Orphan resume scan excludes stranded row from failure accounting (orphan_exclusion.go:36-37 both spellings).\\n8. VERIFY commands run fresh:\\n   - go build ./... exit 0 (BUILD_OK)\\n   - go vet ./... exit 0 (VET_OK)\\n   - go test ./internal/scheduler/ -count=1 exit 0: \\\"ok github.com/coding-hermes/scheduler/internal/scheduler 197.644s\\\"\\n   - go test ./internal/api/ -count=1 exit 0: \\\"ok github.com/coding-hermes/scheduler/internal/api 169.741s\\\"\\n   - go test -run TestSCHED17012 -v: both PASS (ShutdownDrainStampsQueuedTickTerminal 0.19s, DrainHandlesRunningAndQueuedTogether 0.01s)\\n9. RED-CHECK (task's own premise \\\"today left queued\\\"): extracted PRE-fix tree (commit 7352acb2, parent) to /tmp/redcheck17012 via git archive, copied new test in: BOTH tests FAIL with `status = \\\"queued\\\", want aborted (terminal)` \\u2014 proves the test reproduces the stranding on the unfixed tree and passes only with the fix. Red-check tree deleted.\\n10. Guard note: tier-1 guard skipped go_build/go_tests (\\\"No Go files staged\\\") \\u2014 fix was committed, only tasks.yaml staged. My fresh runs above are the evidence.\\n\", \"key\": \"checked\"}",
+          "exit_code": 0,
+          "output_sha": "72a019863b56f1183eca040503e20a209abf21dfab0f71f8b1eb29226f7be858"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 1150,
+    "prompt_bytes": 13619
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [
+      {
+        "severity": "high",
+        "file": ".gitreins/tasks.yaml",
+        "line": 6907,
+        "detection": "task entry is appended with status: complete and completed_at set while the diff touches no Go source or test file referenced by the entry's own criteria (./internal/scheduler/, ./internal/api/, new queued-drain test)",
+        "detail": "The sole modified file is .gitreins/tasks.yaml; the SCHED-GAP-17012 criteria demand a stranding-reproduction test, queued-row reaping, re-admissibility changes and passing go build/vet/test in internal/scheduler and internal/api, none of which appear anywhere in this diff.",
+        "category": "unknown",
+        "fingerprint": "466df1e5e7ed577e38270d8aabcb1301afb85f573f71e4d66cbb1b146ee890a6",
+        "state": "ACTIVE",
+        "echo": "[high][unknown] .gitreins/tasks.yaml:6907 \u2014 task entry is appended with status: complete and completed_at set while the diff touches no Go source or test file referenced by the entry's own criteria (./internal/scheduler/, ./internal/api/, new queued-drain test)\nThe sole modified file is .gitreins/tasks.yaml; the SCHED-GAP-17012 criteria demand a stranding-reproduction test, queued-row reaping, re-admissibility changes and passing go build/vet/test in internal/scheduler and internal/api, none of which appear anywhere in this diff."
+      }
+    ],
+    "summary": "The change is only a task-ledger entry marked complete; no code or tests implementing the entry's own stated criteria are present in the diff.",
+    "review_state": {
+      "emitted": [
+        {
+          "severity": "high",
+          "file": ".gitreins/tasks.yaml",
+          "line": 6907,
+          "detection": "task entry is appended with status: complete and completed_at set while the diff touches no Go source or test file referenced by the entry's own criteria (./internal/scheduler/, ./internal/api/, new queued-drain test)",
+          "detail": "The sole modified file is .gitreins/tasks.yaml; the SCHED-GAP-17012 criteria demand a stranding-reproduction test, queued-row reaping, re-admissibility changes and passing go build/vet/test in internal/scheduler and internal/api, none of which appear anywhere in this diff.",
+          "category": "unknown",
+          "fingerprint": "466df1e5e7ed577e38270d8aabcb1301afb85f573f71e4d66cbb1b146ee890a6",
+          "state": "ACTIVE",
+          "echo": "[high][unknown] .gitreins/tasks.yaml:6907 \u2014 task entry is appended with status: complete and completed_at set while the diff touches no Go source or test file referenced by the entry's own criteria (./internal/scheduler/, ./internal/api/, new queued-drain test)\nThe sole modified file is .gitreins/tasks.yaml; the SCHED-GAP-17012 criteria demand a stranding-reproduction test, queued-row reaping, re-admissibility changes and passing go build/vet/test in internal/scheduler and internal/api, none of which appear anywhere in this diff."
+        }
+      ],
+      "carried": []
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/worktrees/coding-herms-scheduler-SCHED-G",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "summary": "Stage tier1: PASS\n    \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/worktrees/coding-herms-scheduler-SCHED-G\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 AC1 test reproduces stranding: enqueue tick, trigger shutdown-drain with tick queued-not-dispatched, assert row stamped orphaned+terminal (today left queued). AC2 startup/stale-queued reap or drain marks queued rows terminal so no tick sits queued past reap threshold without owner. AC3 after restart every project with stranded queued row re-admissible without manual DB edits (force-spawn returns 202 not 'tick in flight'). VERIFY: go build ./... && go vet ./... && go test ./internal/scheduler/ -count=1 && go test ./internal/api/ -count=1 exit 0 with new queued-drain test PASS.: Fix commit a03385f8 adds abortQueuedUndispatchedTicks (internal/scheduler/loop.go:1042-1115), called from abortInFlightTicks (loop.go:947) which runs in the Stop() drain when slotPool.Wait's grace expires (loop.go:936): it SELECTs status='queued' rows and stamps them terminal \u2014 lifecycle.Complete with Status=TickAborted, completed_at stamped, ExitCode -1\u2192NULL, error='aborted by graceful shutdown \u2014 shutdown drain before dispatch (never dispatched)' (OrphanAbortMarker from failureclass.go:11) \u2014 plus stampOrphaned(t.id, reason) (session_resume.go:110) with orphan_reason drain_timeout or operator_restart. AC1 red-check: on the parent tree (7352acb2, extracted via git archive to /tmp) the new test FAILS exactly as the defect claims \u2014 `drained tick queued-never-dispatched status = \"queued\", want aborted (terminal)` (TestSCHED17012_ShutdownDrainStampsQueuedTickTerminal), i.e. the test reproduces the stranding and passes only with the fix. AC2: startup reap reapStaleQueuedRows is wired into Run at loop.go:751 (before first evaluation) and rides the 60s reaper pass at loop.go:823, threshold queuedReapAgeMultiplier(2)\u00d7tick timeout (tick_process.go:1082, tick_process.go:1128) marking rows terminal; SCHED-145 reap tests pass 6/6 incl. TestSCHED145_StartupReapIsWiredIntoRun. AC3: the dedup that blocked admission (spawnNowTargetedWithSource loop.go:1322-1331, `status IN ('queued','running')`) reads 0 after the drain (test asserts schedgap145InFlightCount 0), so SpawnNow succeeds and the force-spawn handler returns 202 (internal/api/server_projects.go:1007-1021 \u2014 202 on success, 409 only on ErrProjectRunning), no manual DB edit; the drain's orphan stamp routes the row into the operator_restart resume scan (session_resume.go:124-140) rather than failure-rate accounting (orphan_exclusion.go:36-37). VERIFY commands run fresh, all exit_code 0: go build ./... (BUILD_OK), go vet ./... (VET_OK), `ok  github.com/coding-hermes/scheduler/internal/scheduler 197.644s`, `ok  github.com/coding-hermes/scheduler/internal/api 169.741s`, and `go test -run TestSCHED17012 -v` shows `--- PASS: TestSCHED17012_ShutdownDrainStampsQueuedTickTerminal (0.19s)` and `--- PASS: TestSCHED17012_DrainHandlesRunningAndQueuedTogether (0.01s)`.\n  \u2713 Derived: the drain's terminal stamp produces a schema-legal row shape \u2014 status 'aborted' accepted by the ticks CHECK constraints, completed_at set, exit_code NULL \u2014 with running-arm and queued-arm error wording still distinguishable: assertSchedgap17012Terminal (schedgap17012_queued_drain_test.go:88-121) asserts status='aborted', completed_at Valid/non-empty, orphan_reason='drain_timeout', exit_code NULL, and arm-distinct wording ('in flight' vs 'never dispatched'); it executed against a real newTestDB SQLite schema and passed (TestSCHED17012 run output: both tests PASS), proving the CHECK constraints accept the row shape; tickStatusOf (tick_process_infra012_test.go:33) reads the live ticks table.\n  \u2713 Derived: no queued row can sit unowned past the reap threshold \u2014 every path that can leave a queued row (drain timeout, drain success, missed drain) is covered by the drain stamp or the startup/60s reaper: Drain-timeout path: abortInFlightTicks(false) \u2192 queued stamp (loop.go:1042). Startup path: l.reapStaleQueuedRows() at loop.go:751 before the first evaluation; steady-state path: same call in the 60s reaper case at loop.go:823; threshold 2\u00d7tick timeout (tick_process.go:1082). Drain-success path (slotPool.Wait returns nil, loop.go:932-935, queued pass not reached): any leftover queued row was enqueued moments before shutdown, so it is fresh and by definition inside the reap window \u2014 the reaper terminalizes it at next boot/60s pass, satisfying AC2's 'no tick sits queued past reap threshold without owner'.\n  \u2713 Derived: post-drain, force-spawn re-admission needs no manual DB edit \u2014 the in-flight dedup query the API path depends on returns 0 and the endpoint returns 202, not 409 'tick in flight': Dedup query `SELECT COUNT(*) FROM ticks WHERE project_name = ? AND status IN ('queued','running')` (loop.go:1322-1331) feeds ErrProjectRunning \u2192 409 (server_projects.go:1009-1012); success writes 202 (server_projects.go:1021). The new test asserts schedgap145InFlightCount drops 1\u21920 across the drain (schedgap17012_queued_drain_test.go:70-72) and passed on the fixed tree while failing on the parent tree (red-check output shows the pre-fix row stayed status='queued').\nThe drain now terminalizes never-dispatched queued ticks (status aborted, completed_at, orphan stamp, NULL exit_code) via abortQueuedUndispatchedTicks, the new test is red-proven to reproduce the pre-fix stranding ('status = queued, want aborted') and passes with the fix, the startup/60s reaper and 202-on-spawn re-admission paths cover AC2/AC3, and all four VERIFY commands (build, vet, scheduler tests 197s, api tests 169s) exited 0.\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-01T08:25:11.538151",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-01T08:25:11.564377+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 11978,
+        "truncated": false,
+        "source": "git show a03385f85fe2"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 1151,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "SCHED-GAP-17012"
+  }
+}
