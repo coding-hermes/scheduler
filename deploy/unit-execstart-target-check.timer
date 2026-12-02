@@ -1,0 +1,15 @@
+[Unit]
+Description=Check enabled user units' ExecStart targets every 30 minutes (SCHED-GAP-17010)
+
+[Timer]
+# Cheap: one `systemctl show` per enabled user service (~63 on this box, <2s).
+# Not every minute — a deleted binary does not heal itself, and a failed unit
+# stays failed (and listed by --failed) until someone looks.
+OnBootSec=5min
+OnUnitActiveSec=30min
+AccuracySec=1min
+Persistent=true
+Unit=unit-execstart-target-check.service
+
+[Install]
+WantedBy=timers.target

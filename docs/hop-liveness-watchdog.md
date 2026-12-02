@@ -222,6 +222,53 @@ The consumer runs on the same one-minute cadence as the watcher, so a hop
 that dies is not just named in a log within a minute but filed as
 dispatchable board work within two.
 
+## ExecStart targets: the failure liveness cannot see (SCHED-GAP-17010)
+
+`staging-reaper.service` ran **203/EXEC every 30 minutes for nine days** and
+nothing alerted. `LoadState` stayed `loaded`, `ActiveState` stayed `inactive`
+and `Result` stayed `success`: a unit whose binary was deleted from disk is
+indistinguishable, in unit-liveness terms, from one that politely finished.
+
+`ops/unit-execstart-target-check.sh` asks the question the watcher cannot: does
+the executable every **enabled** user service names in `ExecStart` still exist,
+and does it resolve in the environment the **user manager** will hand the unit?
+
+```bash
+ops/unit-execstart-target-check.sh              # every enabled user service
+ops/unit-execstart-target-check.sh --unit foo.service --verbose
+ops/unit-execstart-target-check.sh --json
+```
+
+| class | meaning |
+| --- | --- |
+| `missing-target` | the direct `ExecStart` path is absent or not executable (the 203/EXEC case) |
+| `missing-env-target` | `/usr/bin/env` form: the command after `env` does not resolve |
+| `no-env-command` | `/usr/bin/env` with no command after its flags/assignments |
+| `unit-unreadable` | `LoadState=not-found` — a named refusal, never silence |
+
+Findings go to stdout **and** `~/.hermes/logs/unit-execstart-target-check.log`;
+the exit code is 1 when there is any finding, 3 when unit state cannot be read at
+all (including an empty enabled set — an empty fleet is never reported green).
+This is a **detector**: it never starts, stops, enables or disables anything.
+
+Two resolution rules matter, and both were learned from real units:
+
+* **`/usr/bin/env` is not the target.** `path=/usr/bin/env` always exists; the
+  unit's real executable is `argv[0]` after `env`, skipping `VAR=value`
+  assignments and env flags. A path-only check was green through the whole
+  203/EXEC outage and would still miss `digest.service`.
+* **The user manager's PATH, not the caller's.** `systemctl --user
+  show-environment` supplies the PATH the unit actually gets. `digest.service`
+  runs `/usr/bin/env uv` and exits 127: `uv` lives in `~/.local/bin`, which is in
+  an interactive shell's PATH but **not** in the manager's. Checking with the
+  caller's PATH would call that unit healthy.
+
+`ops/unit-execstart-target-check-selftest.sh` proves both directions: seven
+claims against a stub `systemctl` (green set, deleted binary, env-form miss,
+env flags, named refusals, `--unit` filter) and a mutation that downgrades
+`missing-target` to `ok` so the selftest fails if the detector stops
+discriminating.
+
 ## What this does NOT cover
 
 * **Answering is not liveness.** This proves a unit is *running*, not that the
@@ -234,6 +281,11 @@ dispatchable board work within two.
 * **This host only.** The timer runs on this control box. Nothing outside it
   watches this box, so a whole-host outage is invisible to this watchdog (the
   same limitation the box watcher has for boxes).
+* **ExecStart targets are enabled-only.** `ops/unit-execstart-target-check.sh`
+  covers every unit `list-unit-files --state=enabled` names. A *disabled* unit
+  whose binary vanished (`digest.service`, 127, not enabled on this box) is dead
+  residue it does not report — and the check is not itself armed on a timer yet,
+  so a green host is only as current as its last manual run.
 * **Delivery of the alert used to be a log write**, to
   `~/.hermes/logs/hop-liveness-watch.log` + `hop-liveness-alerts.jsonl`.
   Since SCHED-GAP-16967 the JSONL has an automated consumer

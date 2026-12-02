@@ -1,0 +1,15 @@
+[Unit]
+Description=Coding Hermes ExecStart target check — fails when an enabled user unit's binary is gone from disk (SCHED-GAP-17010)
+Documentation=file:%h/coding-hermes-scheduler/coding-herms-scheduler/docs/hop-liveness-watchdog.md
+
+[Service]
+Type=oneshot
+# staging-reaper.service ran 203/EXEC every 30 min for nine days with no alert:
+# LoadState/ActiveState stay 'loaded'/'inactive' when the binary was deleted, so
+# the liveness watcher is blind to it. This check resolves every enabled user
+# unit's ExecStart target in the USER MANAGER's PATH and exits 1 (unit -> failed,
+# visible in `systemctl --user --failed`) with a timestamped log line per finding.
+#
+# Executed from the checkout on purpose, like the watcher and the alert consumer.
+ExecStart=/usr/bin/env bash %h/coding-hermes-scheduler/coding-herms-scheduler/ops/unit-execstart-target-check.sh
+Nice=5
