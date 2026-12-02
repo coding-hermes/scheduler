@@ -2,8 +2,8 @@
   "tick": "coding-hermes-scheduler-foreman-2026-12-02-21-11-23",
   "block": "SCHED-GAP-17123",
   "block_reason": "resume: last tick (18-26-27) named block SCHED-GAP and it still has 108 ready rows; block_drive.py ranks it DRIVE with 112 pending / 108 ready",
-  "path": "wave",
-  "path_reason": "slots=2: nproc 16, loadavg 13.82 at tick start -> max(1, min(6, 16-14)) = 2; 2 mutually independent ready rows with no depends_on edges",
+  "path": "wave-composed-then-foreman-direct",
+  "path_reason": "slots=2: nproc 16, loadavg 13.82 at tick start -> max(1, min(6, 16-14)) = 2; 2 mutually independent ready rows with no depends_on edges were composed; BOTH worker launches (and a third one-shot probe) answered 'Gateway did not answer session.create', so the wave was executed foreman-direct in the worktrees this manifest had already provisioned",
   "base": "d94347e95abeb96df35574d89eb39983465d53b4",
   "base_ref": "origin/main",
   "worker_model": "z-ai/glm-5.3-flashx",
@@ -11,6 +11,18 @@
   "wave_budget": 12,
   "slots": 2,
   "started_at": "2026-12-02T21:11:23Z",
+  "finished_at": "2026-12-02T22:30:00Z",
+  "status": "finished_with_open_acceptance",
+  "status_note": "implementation + bookkeeping published; SCHED-GAP-17035 remains PENDING with a named design blocker (not a failed row, not a silent skip)",
+  "dispatch_failure": {
+    "class": "SCHED-GAP-17120/17122 — gateway did not answer session.create",
+    "attempts": [
+      "hermes chat -q brief-SCHED-GAP-17035 -m z-ai/glm-5.3-flashx --provider commandcode -s coding-hermes-worker (cwd=wt/SCHED-GAP-17035)",
+      "hermes chat -q brief-DOC-42 -m z-ai/glm-5.3-flashx --provider commandcode -s coding-hermes-worker (cwd=wt/DOC-42)",
+      "hermes chat -q 'Reply with exactly: SEAT_PROBE_OK' -m z-ai/glm-5.3-flashx --provider commandcode (cwd=wt/DOC-42)"
+    ],
+    "outcome": "all three exited 0 with 'Hermes couldn't start the model connection: Gateway did not answer session.create'"
+  },
   "rows": [
     {
       "id": "SCHED-GAP-17035",
@@ -20,7 +32,8 @@
       "scope": "internal/scheduler two-tier load gate (soft floor / hard cap, batch tier at nice 19) + new test internal/scheduler/two_tier_load_gate_test.go + config knobs in internal/config",
       "independence": "no depends_on edge on the row; only wave row touching internal/scheduler Go code; the other row is docs-only",
       "premise_check": "grep -c 'two_tier|twoTier|TwoTier' --include=*.go internal/ = 0 at d94347e9 (premise TRUE: path does not exist)",
-      "brief": "/home/kara/.hermes/cache/scratch/brief-SCHED-GAP-17035-211123.txt"
+      "brief": "/home/kara/.hermes/cache/scratch/brief-SCHED-GAP-17035-211123.txt",
+      "result": "OPEN — zero commits. Design blocker recorded on the row: lane spawns are gateway prompt sessions (projects.command empty) so there is no os/exec child to renice, and no existing column marks a lane batch-tier. Worktree and in_progress GitReins task preserved."
     },
     {
       "id": "DOC-42",
@@ -29,29 +42,38 @@
       "base_sha": "d94347e9",
       "scope": "docs/reference/root-toml.md [scheduler] key table: add budget_exempt, foreman_routing_mode, oversubscription_policy (+ any other uncovered SchedulerConfig toml key)",
       "independence": "no depends_on edge; docs-only, single file, cannot conflict with the internal/scheduler code row",
-      "premise_check": "docs/reference/root-toml.md has no budget_exempt/foreman_routing_mode rows while internal/config/config.go:64,71,78 decode them (premise TRUE)",
-      "brief": "/home/kara/.hermes/cache/scratch/brief-DOC-42-211123.txt"
+      "premise_check": "docs/reference/root-toml.md had no budget_exempt/foreman_routing_mode/oversubscription_policy/gateway_hang_capture_after rows while internal/config/config.go decodes them (premise TRUE; 23 of 27 keys documented)",
+      "brief": "/home/kara/.hermes/cache/scratch/brief-DOC-42-211123.txt",
+      "result": "LANDED foreman-direct — commit 9c630b16, merge 2a15a43c, row complete, evidence run 780c289b (PASS, pass_class=degraded), task complete"
+    }
+  ],
+  "replanned_in_tick": [
+    {
+      "id": "DOC-43",
+      "why": "added after the dispatch outage freed the second slot; same block, same base, docs-only on a different file (no conflict with DOC-42)",
+      "result": "LANDED foreman-direct — commit dd55af8e, merge 698b5e74, row complete, evidence run 92b88624 (PASS, pass_class=degraded), task complete"
+    }
+  ],
+  "foreman_direct_in_parallel": [
+    {
+      "id": "SCHED-GAP-17095",
+      "mode": "closeout-only verification: premise already landed (wave_budget.go:139-149 + schedgap17095_waveoff_test.go at base); wave-budget tests green, judge run 4d05e8e2, row complete, task complete"
     }
   ],
   "considered_and_rejected": [
     {
-      "id": "SCHED-GAP-17095",
-      "why": "premise already implemented at base: internal/scheduler/schedgap17095_waveoff_test.go present and packer_select.go:54 comment says the flag gates the shed; an in_progress GitReins task already exists -> landed-implementation closeout, not a worker row"
-    },
-    {
       "id": "SCHED-GAP-17036",
-      "why": "premise already implemented at base: commit 441cc194 'discriminate failure cause in tasks post-failure pacing ... Addresses SCHED-GAP-17036' + internal/scheduler/failure_cause.go + failure_cause_pacing_test.go -> closeout-only"
+      "why": "premise already implemented at base: commit 441cc194 + internal/scheduler/failure_cause.go + failure_cause_pacing_test.go -> closeout-only, not dispatched this tick"
     },
     {
       "id": "QA-CHS-191",
       "why": "target is ~/.hermes/scripts/bunker-qa.sh, outside this repo; not a worktree-committable row"
     }
   ],
-  "foreman_direct_in_parallel": [
-    {
-      "id": "SCHED-GAP-17095",
-      "mode": "closeout-only verification: premise already landed (schedgap17095_waveoff_test.go at base); verify tests, judge at live tip, close row, task complete"
-    }
-  ],
-  "status": "dispatching"
+  "evidence": {
+    "merged_tip": "698b5e74ddc6cf56f622c30967aee889bb5bd421",
+    "board_closeout_commit": "c0d618ef",
+    "local_gates": "go build ./... rc=0; go test -short -count=1 ./... green on 698b5e74",
+    "judge_lanes": "degraded: z.ai 429 and 9router kimi 503 (INT-CI-4203 class)"
+  }
 }
