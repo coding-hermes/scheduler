@@ -6724,14 +6724,16 @@ tasks:
   created_at: '2026-11-29T16:19:23.515417+00:00'
   completed_at: '2026-11-29T18:38:25.223910+00:00'
 - id: SCHED-GAP-17021
-  title: Push-time guard-log enforcement for non-board commits (ARM1)
+  title: push-time guard refuses commits without guard evidence, named override allowed
   criteria:
-  - git grep -n guard .github/workflows/ci.yaml returns the enforcement step; the
-    check script exits non-zero naming an unguarded non-board product commit and prints
-    PASS for a guarded one, with board-only paths exempt; go build ./... and go vet
-    ./... green.
+  - 'PROOF: a test harness builds throwaway repos and shows a pushed commit with no
+    guard evidence is REFUSED with the commit named, a commit with guard evidence
+    is allowed, and a NAMED non-empty override is allowed and logged while an empty
+    override is refused; install path documented in-tree. FAILIF: a no-evidence commit
+    is pushed clean, the override accepts an empty reason, or the hook blocks normal
+    board-only pushes with no documented path.'
   status: in_progress
-  created_at: '2026-11-29T16:19:37.713578+00:00'
+  created_at: '2026-12-02T09:57:59.482429+00:00'
 - id: SCHED-GAP-17042
   title: Capture-first gateway hang diagnostics
   criteria:
@@ -7164,3 +7166,57 @@ tasks:
     is absent.'
   status: in_progress
   created_at: '2026-12-02T08:28:13.870106+00:00'
+- id: INT-CI-4201
+  title: make internal/api race run and TestSCHEDGAP17090 deterministic
+  criteria:
+  - 'PROOF: go test -count=1 -race -timeout 300s ./internal/api/ exits 0 within the
+    timeout and go test -count=20 -run TestSCHEDGAP17090 ./internal/scheduler/ exits
+    0; each change is pinned by a test that fails before the fix and the red-proof
+    is quoted. FAILIF: the race package run times out or hangs, TestSCHEDGAP17090
+    fails any of the 20 runs without a pinned deterministic fix, or a test is weakened
+    (assertion removed or sleep-raced) to get green.'
+  status: in_progress
+  created_at: '2026-12-02T09:57:42.195063+00:00'
+- id: SCHED-GAP-17029
+  title: completion measurement uses resolveMeasureWorkdir workdir to repo_url fallback
+  criteria:
+  - 'PROOF: grep -c resolveMeasureWorkdir internal/scheduler/spawn.go is greater than
+    0 at every completion measurement call site and unit tests prove (a) non-git workdir
+    plus resolvable repo_url measures commits and files from the checkout, (b) unresolvable
+    repo_url still books 0,0 no_changes, (c) git workdir behavior unchanged; go build
+    ./... and go vet ./... exit 0. FAILIF: a stand-in lane with a resolvable repo_url
+    still books dry_run/no_changes, or the fallback changes dispatch behavior, or
+    no test pins the seam.'
+  status: in_progress
+  created_at: '2026-12-02T09:57:48.209294+00:00'
+- id: SCHED-GAP-16954
+  title: 'hop ledger residuals: served-hop reason, hop position docs, session_id idempotency'
+  criteria:
+  - 'PROOF: tests show a served hop attempt carries an explicit terminal reason, hop
+    is documented as chain position at the schema site, and two rows with the same
+    session_id and differing bodies are both retained or counted once per a documented
+    rule; go build ./... and go vet ./... exit 0; touched package tests pass. FAILIF:
+    served hops still have no reason key, idempotency still keys on session_id alone
+    with silent data loss, or no test pins the record shape.'
+  status: in_progress
+  created_at: '2026-12-02T09:57:50.313356+00:00'
+- id: QA-CHS-206
+  title: dashboard GeneratedAt rendered in UTC, CET-host test green
+  criteria:
+  - 'PROOF: TZ=Europe/Berlin go test -count=1 -run TestGenerate_GeneratedAtIsRFC3339
+    ./internal/dashboard/ exits 0 and TZ=UTC go test -count=1 ./internal/dashboard/
+    exits 0, with a regression test asserting UTC RFC3339 output under a positive-offset
+    TZ. FAILIF: GeneratedAt still renders in local zone or the CET-host test still
+    fails.'
+  status: in_progress
+  created_at: '2026-12-02T09:57:56.760522+00:00'
+- id: SCHED-GAP-1702-R3
+  title: deterministic stalled-burst oracle replacing wall-clock ratio
+  criteria:
+  - 'PROOF: the stalled-burst test no longer uses a 4x-control wall-clock budget,
+    passes 20 consecutive runs including under an artificial CPU hog, and still FAILS
+    when a writer is genuinely blocked (red-proof recorded); package suite exits 0.
+    FAILIF: the oracle remains a wall-clock ratio, the test passes when writers are
+    blocked, or the property assertion is weakened.'
+  status: in_progress
+  created_at: '2026-12-02T09:58:04.929841+00:00'
