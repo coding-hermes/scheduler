@@ -2297,7 +2297,8 @@ var openapiSpec = []byte(`{
         "properties": {
           "name": {"type": "string", "description": "Unique group name (no whitespace)"},
           "projects": {"type": "array", "items": {"type": "string"}, "description": "Scheduler project names (projects table primary keys)"},
-          "description": {"type": "string"}
+          "description": {"type": "string"},
+          "destination_policy": {"$ref": "#/components/schemas/DestinationPolicy"}
         }
       },
       "GroupUpdate": {
@@ -2305,7 +2306,8 @@ var openapiSpec = []byte(`{
         "description": "Partial group update — only supplied fields are applied (pointer semantics). The name is immutable and comes from the URL path.",
         "properties": {
           "projects": {"type": "array", "items": {"type": "string"}},
-          "description": {"type": "string"}
+          "description": {"type": "string"},
+          "destination_policy": {"$ref": "#/components/schemas/DestinationPolicy"}
         }
       },
       "Template": {
@@ -2343,11 +2345,74 @@ var openapiSpec = []byte(`{
       },
       "DeployRequest": {
         "type": "object",
-        "required": ["template"],
-        "description": "Body for POST /api/v1/groups/{name}/deploy.",
+        "description": "Body for POST /api/v1/groups/{name}/deploy. The endpoint multiplexes FOUR verbs selected by exactly one body key: a template deploy (the default), a read-only destination PREVIEW, an approved destination APPLY, and its ROLLBACK. The template key is REQUIRED only on the template-deploy branch (see oneOf) — a destination-only body carries no template. The dry_run flag applies only to the template deploy; destination_preview is always read-only and destination_apply/rollback are always writes.",
         "properties": {
-          "template": {"type": "string", "description": "Name of the template to deploy to every group member"},
-          "dry_run": {"type": "boolean", "default": false, "description": "true = return the plan without writing to any board"}
+          "template": {"type": "string", "description": "Template-deploy branch ONLY: name of the template to deploy to every group member. Required on this branch (oneOf), absent on every destination branch."},
+          "dry_run": {"type": "boolean", "default": false, "description": "Template-deploy branch: true = return the plan without writing to any board. Ignored by destination_preview (always read-only) and by destination_apply/rollback (always writes)."},
+          "destination_preview": {"$ref": "#/components/schemas/DestinationPreviewRequest"},
+          "destination_apply": {"$ref": "#/components/schemas/DestinationApplyRequest"},
+          "destination_rollback": {"$ref": "#/components/schemas/DestinationRollbackRequest"}
+        },
+        "oneOf": [
+          {"type": "object", "description": "Template-deploy branch: template is required here and ONLY here.", "required": ["template"]},
+          {"type": "object", "description": "Read-only destination preview branch: no template.", "required": ["destination_preview"]},
+          {"type": "object", "description": "Approved destination apply branch: no template.", "required": ["destination_apply"]},
+          {"type": "object", "description": "Destination rollback branch: no template.", "required": ["destination_rollback"]}
+        ]
+      },
+      "DestinationPolicy": {
+        "type": "object",
+        "required": ["destination", "approved"],
+        "description": "An explicitly APPROVED candidate delivery destination for one deploy group (SCHED-GAP-17083/17084). Stored with the group in groups.jsonl; group read/create/update RESPONSES omit it (arrival of this property documents the POST/PUT write body only). It does not itself modify delivery — an approved policy is authoritative for delivery, and a lane's target changes only through the destination_apply verb.",
+        "properties": {
+          "destination": {"type": "string", "description": "The approved destination in telegram:<chat>:<thread> form — an explicit chat and thread; never guessed or normalized."},
+          "approved": {"type": "boolean", "description": "true = the policy is authoritative for delivery; false/absent names a candidate only."},
+          "exceptions": {
+            "type": "object",
+            "additionalProperties": {"$ref": "#/components/schemas/DestinationException"},
+            "description": "Per-project overrides keyed by project name; an exception must itself be approved."
+          }
+        }
+      },
+      "DestinationException": {
+        "type": "object",
+        "required": ["destination", "approved"],
+        "properties": {
+          "destination": {"type": "string", "description": "The project-specific approved destination, telegram:<chat>:<thread>."},
+          "approved": {"type": "boolean", "description": "true = this exception is authoritative for the project."}
+        }
+      },
+      "DestinationPreviewRequest": {
+        "type": "object",
+        "required": ["approvals"],
+        "description": "Body key destination_preview (read-only). Returns {dry_run:true,destination_plan:[...]} and never modifies a store, regardless of dry_run. Approvals are request-local, not persisted; a ready plan item is only a preview — destination_apply re-validates against the current store.",
+        "properties": {
+          "approvals": {"type": "array", "items": {"$ref": "#/components/schemas/DestinationApproval"}, "description": "The transitions to evaluate. The plan carries only project/status — never a destination value."}
+        }
+      },
+      "DestinationApproval": {
+        "type": "object",
+        "required": ["project", "from", "to"],
+        "description": "One individually approved lane transition (project, from, to). The from value must equal the lane's CURRENT target at apply time (the empty string = expected unset); the to value must equal the group's approved destination (or its approved exception), else the item is stale_approval / not_ready.",
+        "properties": {
+          "project": {"type": "string"},
+          "from": {"type": "string", "description": "The lane's current target as seen at plan time; the empty string when the lane is unset."},
+          "to": {"type": "string", "description": "The approved destination to move the lane to."}
+        }
+      },
+      "DestinationApplyRequest": {
+        "type": "object",
+        "required": ["approvals"],
+        "description": "Body key destination_apply (SCHED-GAP-17084). Applies an approved batch of transitions all-or-nothing against the CURRENT store; a stale approval refuses the whole batch with 409 not_ready and writes nothing. Non-destructive and reversible: each lane's prior target is captured as the rollback record. The 200 body carries applied/already_applied/plan_digest and moves[] — every entry has project, prior_ref (the empty string for an unset lane) and next_ref; all refs are sha256:8, never a raw destination.",
+        "properties": {
+          "approvals": {"type": "array", "items": {"$ref": "#/components/schemas/DestinationApproval"}, "description": "The transitions to apply; every one must still match the current store."}
+        }
+      },
+      "DestinationRollbackRequest": {
+        "type": "object",
+        "description": "Body key destination_rollback (SCHED-GAP-17084). Reverses the most recent captured apply all-or-nothing. Refused with 409 nothing_captured when nothing is captured, digest_mismatch when plan_digest names a different migration, or state_diverged when a lane moved since.",
+        "properties": {
+          "plan_digest": {"type": "string", "description": "Optional. When supplied it must name the captured migration; a different digest is refused with 409 digest_mismatch."}
         }
       },
       "BumpRequest": {
