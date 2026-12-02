@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # SCHED-GAP-16926 — the post-deploy invariant battery.
 #
-# The battery has three stages:
+# The battery has five stages:
 #   1. the checker against the resolvable live scheduler DB + fleet.toml;
 #      when that state is absent, the explicit board-only CI arm runs instead;
 #   2. the lint-guard regression battery;
-#   3. the full pytest fixture battery (temp DBs, TOMLs, and boards; no
+#   3. the guard-log-enforce (CI push-time backstop) regression battery;
+#   4. the local pre-push gate regression battery (githooks/pre-push +
+#      scripts/pre-push-guard.sh, SCHED-GAP-17021);
+#   5. the full pytest fixture battery (temp DBs, TOMLs, and boards; no
 #      ~/.hermes state required).
 #
 # Exit non-zero if ANY executed stage fails. On an operator host with live
@@ -23,6 +26,7 @@ STAGES=(
     "check-fleet-invariants"
     "lint-guard.sh regression battery (SCHED-GAP-221)"
     "guard-log-enforce.sh regression battery (SCHED-GAP-17021)"
+    "pre-push guard battery (SCHED-GAP-17021)"
     "fixture battery (pytest tests/)"
 )
 STAGE_COUNT=${#STAGES[@]}
@@ -36,6 +40,7 @@ stage_header() {
 rc_checker=0
 rc_lint=0
 rc_guardlog=0
+rc_prepush=0
 rc_pytest=0
 live_mode=0
 live_violations=""
@@ -93,6 +98,14 @@ fi
 
 echo
 stage_header "${STAGES[3]}"
+bash tests/test_pre_push_guard.sh
+rc_prepush=$?
+if [ "$rc_prepush" -ne 0 ]; then
+    echo "FAIL: pre-push guard battery exited $rc_prepush" >&2
+fi
+
+echo
+stage_header "${STAGES[4]}"
 python3 -m pytest tests/ -q
 rc_pytest=$?
 if [ "$rc_pytest" -ne 0 ]; then
@@ -101,16 +114,16 @@ fi
 
 echo
 if [ "$live_mode" -eq 1 ]; then
-    if [ "$rc_checker" -ne 0 ] || [ "$rc_lint" -ne 0 ] || [ "$rc_guardlog" -ne 0 ] || [ "$rc_pytest" -ne 0 ]; then
-        echo "BATTERY: FAIL (live fleet checked; live violations=$live_violations; checker=$rc_checker lint=$rc_lint guardlog=$rc_guardlog pytest=$rc_pytest)"
+    if [ "$rc_checker" -ne 0 ] || [ "$rc_lint" -ne 0 ] || [ "$rc_guardlog" -ne 0 ] || [ "$rc_prepush" -ne 0 ] || [ "$rc_pytest" -ne 0 ]; then
+        echo "BATTERY: FAIL (live fleet checked; live violations=$live_violations; checker=$rc_checker lint=$rc_lint guardlog=$rc_guardlog prepush=$rc_prepush pytest=$rc_pytest)"
         exit 1
     fi
-    echo "BATTERY: PASS (live fleet checked; live violations=0; lint-guard green, guard-log battery green, fixture battery green)"
+    echo "BATTERY: PASS (live fleet checked; live violations=0; lint-guard green, guard-log battery green, pre-push battery green, fixture battery green)"
 else
-    if [ "$rc_checker" -ne 0 ] || [ "$rc_lint" -ne 0 ] || [ "$rc_guardlog" -ne 0 ] || [ "$rc_pytest" -ne 0 ]; then
-        echo "BATTERY: FAIL (board-only; live fleet NOT checked; live fleet checks not run: no local DB/TOML; checker=$rc_checker lint=$rc_lint guardlog=$rc_guardlog pytest=$rc_pytest)"
+    if [ "$rc_checker" -ne 0 ] || [ "$rc_lint" -ne 0 ] || [ "$rc_guardlog" -ne 0 ] || [ "$rc_prepush" -ne 0 ] || [ "$rc_pytest" -ne 0 ]; then
+        echo "BATTERY: FAIL (board-only; live fleet NOT checked; live fleet checks not run: no local DB/TOML; checker=$rc_checker lint=$rc_lint guardlog=$rc_guardlog prepush=$rc_prepush pytest=$rc_pytest)"
         exit 1
     fi
-    echo "BATTERY: PASS (board-only; live fleet NOT checked; live fleet checks not run: no local DB/TOML; lint-guard green, guard-log battery green, fixture battery green)"
+    echo "BATTERY: PASS (board-only; live fleet NOT checked; live fleet checks not run: no local DB/TOML; lint-guard green, guard-log battery green, pre-push battery green, fixture battery green)"
 fi
 exit 0

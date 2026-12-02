@@ -1,0 +1,52 @@
+#!/bin/sh
+# githooks/pre-push — SCHED-GAP-17021 tracked push-time entrypoint.
+#
+# core.hooksPath-compatible: `git config --local core.hooksPath githooks`
+# makes git run THIS tracked file for every push from a clone of the repo
+# (tracked hooks travel with the tree; .git/hooks do not — and installing
+# into .git/hooks only covers one checkout). Step 1 is the guard-evidence
+# gate (scripts/pre-push-guard.sh) and fails closed: a missing gate script
+# refuses the push instead of silently skipping the check. Step 2 chains a
+# pre-push hook already installed in the git common dir (e.g. the tatara
+# ci-prepush hook) so opting into this gate never silently disables one.
+#
+# Enable per clone (opt-in, see docs/git-hooks.md):
+#   git config --local core.hooksPath githooks
+# Disable:
+#   git config --local --unset core.hooksPath
+#
+# Direct invocation (also how the tests drive it):
+#   printf '<local-ref> <local-sha> <remote-ref> <remote-sha>\n' | githooks/pre-push
+
+set -u
+
+HOOK_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd) || exit 2
+REPO_ROOT=$(CDPATH='' cd -- "$HOOK_DIR/.." && pwd) || exit 2
+GUARD="$REPO_ROOT/scripts/pre-push-guard.sh"
+if [ ! -f "$GUARD" ]; then
+    printf '%s\n' "githooks/pre-push (SCHED-GAP-17021): gate script missing: $GUARD — refusing (fail-closed)" >&2
+    exit 2
+fi
+
+# The pre-push protocol arrives on stdin and must be re-fed to the gate and
+# to any chained hook, so take one copy up front.
+REFS_FILE="$(mktemp "${TMPDIR:-/tmp}/pre-push-refs.XXXXXX")" || {
+    printf '%s\n' "githooks/pre-push (SCHED-GAP-17021): cannot create a temp file — refusing (fail-closed)" >&2
+    exit 2
+}
+trap 'rm -f "$REFS_FILE"' EXIT HUP INT TERM
+cat >"$REFS_FILE"
+
+bash "$GUARD" "$@" <"$REFS_FILE"
+rc=$?
+if [ "$rc" -ne 0 ]; then
+    exit "$rc"
+fi
+
+COMMON=$(git rev-parse --git-common-dir 2>/dev/null) || COMMON=""
+if [ -n "$COMMON" ] && [ -f "$COMMON/hooks/pre-push" ]; then
+    sh "$COMMON/hooks/pre-push" "$@" <"$REFS_FILE"
+    exit $?
+fi
+
+exit 0

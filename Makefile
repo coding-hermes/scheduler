@@ -1,4 +1,4 @@
-.PHONY: build test test-full vuln run install clean lint fmt migrate deploy deploy-install release-prep tag
+.PHONY: build test test-full vuln run install clean lint fmt migrate deploy deploy-install release-prep tag hooks
 
 # Build identity: use `make build` as the canonical daemon build path. Bare
 # `go build` may stamp an enclosing repository's VCS metadata in a linked
@@ -99,6 +99,18 @@ test:
 
 test-full:
 	go test -count=1 ./...
+
+# Enable the tracked git hooks in THIS clone (opt-in; docs/git-hooks.md).
+# core.hooksPath makes git run githooks/: pre-commit (board guard + the
+# installed Tier-1 chain) and pre-push (refuses commits with no guard
+# evidence, SCHED-GAP-17021). It is clone-local config shared by linked
+# worktrees; disable with `git config --local --unset core.hooksPath`.
+# For the full gitreins/lint pre-commit chain also run
+# `./scripts/install-hooks.sh` (the tracked pre-commit chains it when present).
+hooks:
+	@git config --local core.hooksPath githooks
+	@echo "hooks: core.hooksPath=githooks (pre-commit + pre-push enabled; docs/git-hooks.md)"
+	@echo "hooks: for the Tier-1 gitreins/lint chain run ./scripts/install-hooks.sh"
 
 run: build
 	./bin/schedulerd

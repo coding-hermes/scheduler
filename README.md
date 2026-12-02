@@ -862,7 +862,12 @@ make test        # Fast suite: go test -short -count=1 ./... (short mode, quick 
 make test-full   # SLOW trust gate: go test -count=1 ./... (no -short; ~8+ min) — run before merge
 make lint        # Go vet
 make fmt         # Format code
+make hooks       # Enable the tracked git hooks (pre-commit + push-time guard gate)
 ```
+
+Git hooks are opt-in per clone; see [docs/git-hooks.md](docs/git-hooks.md) for
+the pre-commit chain, the push-time guard-evidence gate, and its named
+override.
 
 ### Maintenance tools
 

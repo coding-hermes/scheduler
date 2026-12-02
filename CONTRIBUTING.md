@@ -15,6 +15,20 @@ make test
 
 For integration testing you need a running Hermes gateway. See [deploy/gateway-setup.md](deploy/gateway-setup.md).
 
+### Enable the git hooks (recommended)
+
+```bash
+make hooks                    # git config --local core.hooksPath githooks
+./scripts/install-hooks.sh    # full gitreins + lint pre-commit chain (common dir)
+```
+
+The tracked `githooks/pre-push` refuses a push carrying a non-board commit
+with no guard evidence (`Guard-Run:` trailer or an in-tree verdict binding),
+and chains any pre-push hook already installed in the git common dir. An empty
+`CODING_HERMES_SKIP_PUSH_GUARD` is refused; a named reason is allowed and
+logged. Full procedure, override semantics and known limits (e.g.
+`--no-verify`) are in [docs/git-hooks.md](docs/git-hooks.md).
+
 ## Development Workflow
 
 ### 1. Pick a task
