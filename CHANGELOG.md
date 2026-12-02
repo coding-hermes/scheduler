@@ -60,8 +60,60 @@ range cited under its heading. The rollover itself is done by
 - dashboard: migration 89 adds `idx_ticks_created` so the Observatory's time-window query can seek by `ticks.created_at` instead of revisiting the full tick history. Addresses PERF-008 — `b01954ad612b4a740bf8db184691fbac1109880`, `c8fac45c367e10927801ade41134791863028819`.
 - API: migration 89 adds `idx_ticks_spawned`, and the tick-list query orders by `ticks.spawned_at` rather than the `COALESCE` projection alias, allowing SQLite to use the index without changing the response rows or ordering. Addresses PERF-009 — `45a1b4cfd4558fdc0d74530c1a22ba90bcc88a2f`, `ffff71752ba00fbe90a355b232487c6173e7bfb0`, `4854241ef186e57ff38dc1d4218472e4d5f302e5`.
 
+### Landed after the 1.17.0 boundary (coverage backfill)
+
+The material commits below landed on `main` after the RELEASE-060 reconcile drew the [1.17.0] boundary and were not cited when this section was written. Each is named here by full SHA so the section accounts for every `feat`/`fix`/`perf` commit in `v1.16.0..22e9b26f`; user-visible feats among them are the born-tag memory-fabric lane wake-ups (`0faaccc2`), the gateway hang diagnostics capture (`e88588d6`), and the destination policy inventory/apply/rollback trio (`736a3a27`, `4f74d276`, `ced29be6`).
+
+- fix(scheduler): stamp operator shutdown ticks aborted — `837005ef50ca3b8db72b3064bd22fbc31d7774f9`
+- perf: recalibrate status latency bar at current scale. Addresses PERF-001-R3-R4. — `4923aa960e4bf3f95331a04d7062742135d9274a`
+- fix(scheduler): preserve aborted shutdown semantics — `a3ff734c323fcb8107f30a31240a5528cb071e48`
+- fix: complete PERF-007 retention acceptance — `75a680402c3b6ab9763aba0491fbbc67063617b3`
+- fix(scheduler): surface aborted resume failures — `062be060f1e7b883f3cc405dbec0f749c9efbc22`
+- fix(scheduler): closed failure_reason vocabulary for dry ticks (SCHED-430) — `308829d500675ed8f832fa2f2a5c152b8fdb7582`
+- feat(lanehook): {session} placeholder for the tick's Hermes session id (SCHED-431) — `90465a9a737e2b673ad32b99d22d97f91442f81d`
+- fix(scheduler-query): accept flags interspersed with positionals — `--all <op> --daemon-url URL` and the reverse order both parse as documented. Addresses SCHED-GAP-16932. — `60a300519b87815a5e6a8898a2daf7086e9b70c8`
+- fix(scheduler-query): missing flag value fails with the message alone, no help dump — `d2d8eef017e0970b88531966bf870f042777ddc9`
+- feat: wake coalescing — dry_run/no_changes lanes skip board-wake re-ticks for a coalesce window (default 1x cooldown_s, config-overridable) — `d359397196a93777d8b8f2cd9f5236cab52ad4c8`
+- feat: smaller default family template — onboarding mints foreman+qa+sync+docs by default, other satellites on demand. Addresses SCHED-GAP-1765. — `1069a11a72f8d70fda597304157a01c970d43574`
+- feat: dry_run reason-code vocabulary on every concluded tick — closed vocabulary with raw-signal unknown, deadline liveness rule, explicit tokens_out, annotated Oct 10-12 repair pass. Addresses SCHED-GAP-16947. — `95d60adc567b83fa84ce9b1d0a6f80dc9e7ba0c6`
+- fix(ci): drop orphaned usageExit from scheduler-query — CI lint red since 11-18 — `a02c786fdb165eb9e4349e19f3bb0b2a74452b31`
+- fix(api): validate wake body shape before the disabled-project 409 (REV-006) — `80efee33227981303395f310e3ab1ef527eea7db`
+- fix(scheduler): busy-lane wake retry backs off 5m and throttles skip/fired events (REV-003) — `87cc593f439bd0115ff1cc53abd4b097e3a9a03c`
+- fix(wakes): observe the spawned tick before settling - a deferred/failed verdict keeps the occurrence (REV-004) — `c622c7073b03b89cb472c6d3c62b7a7eac39cc1f`
+- fix: route fallback-hop completions through the instant-one-shot gate — `8664cf904447e74b2d178c52e5698b8a0f3fc3b3`
+- fix(scheduler): resolve gateway-completed measurement workdir via repo_url (SCHED-GAP-17044) — `b2baadda3d83003ab300ff628e54ef94323839e6`
+- fix(scheduler): resolve push + code/board split workdir via repo_url (SCHED-GAP-17045) — `153304f2db4116d8db604b85a79b11f523f0e9d3`
+- fix(api): DOGFOOD-031 bound negative cooldown_s on project create/update (400 naming the field); document cooldown_s:0 — `aea8ec3defd14f502af155e39d5f1cd639fe35a1`
+- fix(scheduler): SCHED-GAP-1762 tool-active turns count as progress in the per-turn idle gate — `806ac4567b2d114d9f52191c63b9870b16ea941f`
+- feat: add read-only destination inventory. Addresses SCHED-GAP-17083. — `ced29be6f33d7a4fbfb8b50262b48d425449d6fb`
+- feat: persist group destination policy and preview. Addresses SCHED-GAP-17083. — `4f74d276bfeac91ffa5d5fcfac4f13f8fa52390c`
+- feat(scheduler): apply/rollback an approved destination migration, and prove the applied state survives a fresh process. Addresses SCHED-GAP-17084. — `736a3a2763bf691aaf7c7dc251517a32929f090e`
+- perf(db): PERF-010 expression index for metricsEscalations — `8f438dfe8030c4ca5208d9f1ec77a9504f52eb12`
+- fix: make queueprobe visible to default lint — `df8ca8e74141e14f5fce89cbc099e544e559b3a3`
+- fix: align fleet_status description with payload — `73398aa9f0e5c3d5c6fc2a5aa841b1ba4e424fb7`
+- fix: satisfy contract test lint — `338d0e4c7285bc5f4788ea85516fb431044acd5d`
+- fix: exclude lanehook PRE-hook vetoes from per-project failure rates. Addresses SCHED-GAP-17088. — `872a2a9942834633bf73b10609f79e7320597ac4`
+- fix: correct nil gateway deferral logging. Addresses DOGFOOD-038. — `803c158497cffff7be6019ccc0a1b17bb08289dc`
+- fix: sanitize MCP destination policies. Addresses SCHED-GAP-17087. — `c279d804860561440d742dad2a8a899be0cf960f`
+- fix: persist selected rows across abort resume — Addresses SCHED-GAP-17022 — `6c078a7ccf85e6247e6e67e58e5787b0be2ae971`
+- fix: wake-table admission pre-checks >=1 ready row before spending a spawn. Addresses SCHED-GAP-17039. — `25162255a7441a7ab48105efd890e7879811a79c`
+- fix: discriminate failure cause in tasks post-failure pacing — host-caused failures park on the short floor, not the full cooldown. Addresses SCHED-GAP-17036. — `441cc194f481d0604bba402ef98e60d61908c8ee`
+- fix: harvest stranded board rows at tick finalization. Addresses SCHED-GAP-17041. — `5668558fbb772a90e1ef2ffab7c98df9eb236186`
+- feat(admission): cheap-skip tasks-mode lanes at admission; event watermark stasis; window-based dry-run suspension (SCHED-GAP-17007) — `29a2edd114c193eb61ccc97b78159c5efd72117b`
+- fix(scheduler): parse string-error gateway envelopes and cap raw-body error detail (DOGFOOD-036) — `5da59fa6b73a3057b56b31679437de124e2e4b36`
+- fix(scheduler): never respawn a delivered tick on gateway retry exhaustion (SCHED-GAP-17038) — `480555010fccc74358d4b728e5de54ad3d5d2640`
+- feat(scheduler): capture gateway hang diagnostics — `e88588d6898a8d466c3a0b5b7368e9b9791076a0`
+- fix(spawn): routing outcomes open ZERO circuit pairs — no-hops storm (SCHED-GAP-17091) — `7d8a62e4737098e89d3a446d07df476c369546dc`
+- fix(sync): boot with no DuckBrain credential logs one line and disables sync (SCHED-GAP-17014) — `fbdc760fef72734725276364bb13b3a61c5923a0`
+- feat: born-tag scheduler lanes with memory-fabric bindings — mount project memory at initialize. Addresses SCHED-TAG-001. — `0faaccc2a8bc31667cf4866a5b051f9974a99089`
+- fix(guard): accept in-tree verdict evidence files for unguarded product commits. Addresses SCHED-GAP-17098. — `d6c81980e9d2ff802ce82c41ec990204ebdebcfa`
+- fix(circuit): never record router no-hops 503s as provider-health evidence (SCHED-GAP-17091) — `bd85017142dae26300d25d865ef9879142d82a2b`
+- fix(drain): stamp never-dispatched queued ticks terminal on shutdown (SCHED-GAP-17012) — `a03385f85fe2be6f2d83d175f427177379e679aa`
+
+Bookkeeping-only material commits in the same range ship no product behaviour and are declared here by SHA per the boundary rule: `66473bbd` (fix(scheduler): file SCHED-GAP-17088 — pre-hook veto failures count as project failures), `f991e389` (perf(scheduler): file PERF-010 metrics escalation index finding), `dff5a1b5` (perf(scheduler): record PERF-010 re-fire 2 landing proof).
+
 ### Not in this release
-- The `b37a1f69..origin/main` material list contains twelve `feat`/`fix`/`perf` commits. The entries above collapse the duplicate retention-tool subject (`05253993`/`a86b16bf`) and the three restart-waiver subject commits (`97d0b822`/`405ba9c4`/`4018dbd2`) into their unique user-visible changes; the PERF-008 and PERF-009 filing/remeasurement commits are cited with their corresponding shipped behavior. The five material commits inside the declared `v1.16.0..04ec8f88` span are likewise itemised above, named by the SCHED-429-001, SCHED-GAP-17007-M1, SCHED-GAP-16983-A, and SCHED-FAILCNT-001 rows (with the SCHED-GAP-17007-M1 feature/classification pair collapsed to one entry), and this RELEASE-060 reconcile is the corresponding CHANGELOG work item. This section makes no blanket claim about the remaining commits in those ranges beyond the seventeen material commits cited above; commits in scope beyond that list are named by row id in their own release entries when they ship.
+- The `b37a1f69..origin/main` material list contains twelve `feat`/`fix`/`perf` commits. The entries above collapse the duplicate retention-tool subject (`05253993`/`a86b16bf`) and the three restart-waiver subject commits (`97d0b822`/`405ba9c4`/`4018dbd2`) into their unique user-visible changes; the PERF-008 and PERF-009 filing/remeasurement commits are cited with their corresponding shipped behavior. The five material commits inside the declared `v1.16.0..04ec8f88` span are likewise itemised above, named by the SCHED-429-001, SCHED-GAP-17007-M1, SCHED-GAP-16983-A, and SCHED-FAILCNT-001 rows (with the SCHED-GAP-17007-M1 feature/classification pair collapsed to one entry), and this RELEASE-060 reconcile is the corresponding CHANGELOG work item. This section now cites every material commit in `v1.16.0..22e9b26f`: the "Landed after the 1.17.0 boundary" subsection above accounts for the 45 product-path commits that landed after the original boundary, and the three bookkeeping-only commits are declared by SHA there.
 
 <!-- ch:trace row=RELEASE-056 spec=board:RELEASE-056 wave=coding-hermes-scheduler-foreman-2026-11-11-10-13-04#RELEASE-056 test=bash -n scripts/release-prep.sh scripts/check-version-authority.sh; python3 -m pytest tests/test_release_prep_draft.py tests/test_check_version_authority.py -q doc=CHANGELOG.md prompt=/home/kara/.hermes/cache/scratch/coding-hermes-scheduler-foreman-2026-11-11-10-13-04/brief-RELEASE-056.txt evidence=CHANGELOG.md witness=CHANGELOG.md#1.17.0 verdict=none:foreman-will-run-post-merge commit=worker-sha-not-written-in-body memory=none:foreman-closeout STATUS: complete TIER: T1 EVIDENCE: CHANGELOG.md plus release-prep/version-authority output -->
 
