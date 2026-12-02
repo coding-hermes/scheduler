@@ -1,0 +1,158 @@
+{
+  "task_id": "SCHED-GAP-17097",
+  "task_title": "Gateway endpoint client derived eagerly at schedulerd start, not lazily hours later",
+  "task_criteria": [
+    "PROOF: on schedulerd start (or gateway endpoint/key config change) the gateway endpoint client is derived before the first admission pass - journal shows 'GATEWAY: derived endpoint client' within seconds of startup; if derivation cannot complete, admission emits a loud once-per-window warning naming the missing endpoint/key source instead of silent per-tick defers; a unit test covers the restart-with-unresolvable-endpoint path asserting ticks defer with the named reason while a recovery timer re-derives; go build ./... && go vet ./... exit 0 and env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test -short -count=1 ./internal/... exits 0. FAILIF: derivation remains lazy with no eager warm-up and no loud warning path, or the test only asserts compilation."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/coding-hermes-scheduler/coding-herms-scheduler",
+  "branch": "main",
+  "commit": "16b7d5e9fe67f366518e07b23f0c78a2cfd6cd11",
+  "pass_class": "degraded",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "c1c979921d93c527bab163337d0d18883f15bc8ce79cf6d119bb24b7d9ee2f96",
+  "working_tree_dirty_path_count": 0,
+  "items": [],
+  "merge_recommendation": "needs_review",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch",
+      "steps": [
+        {
+          "id": "guard",
+          "type": "script",
+          "passed": true,
+          "output": "WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-scheduler: the guard would be cut off mid-run and report a fail-open PASS. Raising this run's budget to 1920s \u2014 set guards.hook_timeout above guards.test_timeout to fix it at the source.\nTier 1: DEGRADED PASS (skips: go_build=No Go files staged, go_lint=No Go files staged, go_tests=No Go files staged)  (test mode: full, scope: staged (index))\n  \u2713 secrets \u2014 clean (gitleaks + builtin cross-check); scanners: nice=nice -n 10\n  ~ go_build \u2014 skipped (No Go files staged)\n  ~ go_lint \u2014 skipped (No Go files staged)\n  ~ go_tests \u2014 skipped (No Go files staged)\n  guard log: /home/kara/coding-hermes-scheduler/coding-herms-scheduler/.gitreins/logs/guard-20261202T175909.892822Z.log\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "INCOMPLETE\n  \u2717 Coverage FAILED \u2014 ungraded: PROOF: on schedulerd start (or gateway endpoint/key config change) the gateway endpoint client is derived before the first admission pass - journal shows 'GATEWAY: derived endpoint client' within seconds of startup; if derivation cannot complete, admission emits a loud once-per-window warning naming the missing endpoint/key source instead of silent per-tick defers; a unit test covers the restart-with-unresolvable-endpoint path asserting ticks defer with the named reason while a recovery timer re-derives; go build ./... && go vet ./... exit 0 and env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test -short -count=1 ./internal/... exits 0. FAILIF: derivation remains lazy with no eager warm-up and no loud warning path, or the test only asserts compilation.\nEvaluator error: LLM call failed: LLM request failed after 3 attempts (provider=openai model=glm-5.3-flash url=https://api.z.ai/api/coding/paas/v4/chat/completions key=<GITREINS_LLM_API_KEY>) \u2014 last error: 429 Client Error: Too Many Requests for url: https://api.z.ai/api/coding/paas/v4/chat/completions",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "INCOMPLETE\n  \u2717 Coverage FAILED \u2014 ungraded: PROOF: on schedulerd start (or gateway endpoint/key config change) the gateway endpoint client is derived before the first admission pass - journal shows 'GATEWAY: derived endpoint client' within seconds of startup; if derivation cannot complete, admission emits a loud once-per-window warning naming the missing endpoint/key source instead of silent per-tick defers; a unit test covers the restart-with-unresolvable-endpoint path asserting ticks defer with the named reason while a recovery timer re-derives; go build ./... && go vet ./... exit 0 and env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test -short -count=1 ./internal/... exits 0. FAILIF: derivation remains lazy with no eager warm-up and no loud warning path, or the test only asserts compilation.\nEvaluator error: LLM call failed: LLM request failed after 3 attempts (provider=openai model=glm-5.3-flash url=https://api.z.ai/api/coding/paas/v4/chat/completions key=<GITREINS_LLM_API_KEY>) \u2014 last error: 429 Client Error: Too Many Requests for url: https://api.z.ai/api/coding/paas/v4/chat/completions",
+          "error": "",
+          "data": {
+            "verdict": "INCOMPLETE",
+            "items": [],
+            "summary": "Evaluator error: LLM call failed: LLM request failed after 3 attempts (provider=openai model=glm-5.3-flash url=https://api.z.ai/api/coding/paas/v4/chat/completions key=<GITREINS_LLM_API_KEY>) \u2014 last error: 429 Client Error: Too Many Requests for url: https://api.z.ai/api/coding/paas/v4/chat/completions",
+            "ungraded_criteria": [
+              "PROOF: on schedulerd start (or gateway endpoint/key config change) the gateway endpoint client is derived before the first admission pass - journal shows 'GATEWAY: derived endpoint client' within seconds of startup; if derivation cannot complete, admission emits a loud once-per-window warning naming the missing endpoint/key source instead of silent per-tick defers; a unit test covers the restart-with-unresolvable-endpoint path asserting ticks defer with the named reason while a recovery timer re-derives; go build ./... && go vet ./... exit 0 and env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test -short -count=1 ./internal/... exits 0. FAILIF: derivation remains lazy with no eager warm-up and no loud warning path, or the test only asserts compilation."
+            ],
+            "coverage_arms": [
+              {
+                "criterion": "PROOF: on schedulerd start (or gateway endpoint/key config change) the gateway endpoint client is derived before the first admission pass - journal shows 'GATEWAY: derived endpoint client' within seconds of startup; if derivation cannot complete, admission emits a loud once-per-window warning naming the missing endpoint/key source instead of silent per-tick defers; a unit test covers the restart-with-unresolvable-endpoint path asserting ticks defer with the named reason while a recovery timer re-derives; go build ./... && go vet ./... exit 0 and env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test -short -count=1 ./internal/... exits 0. FAILIF: derivation remains lazy with no eager warm-up and no loud warning path, or the test only asserts compilation.",
+                "status": "ungraded",
+                "cause": "provider_fault"
+              }
+            ],
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 3891
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "ungraded_criteria": [
+        "PROOF: on schedulerd start (or gateway endpoint/key config change) the gateway endpoint client is derived before the first admission pass - journal shows 'GATEWAY: derived endpoint client' within seconds of startup; if derivation cannot complete, admission emits a loud once-per-window warning naming the missing endpoint/key source instead of silent per-tick defers; a unit test covers the restart-with-unresolvable-endpoint path asserting ticks defer with the named reason while a recovery timer re-derives; go build ./... && go vet ./... exit 0 and env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test -short -count=1 ./internal/... exits 0. FAILIF: derivation remains lazy with no eager warm-up and no loud warning path, or the test only asserts compilation."
+      ],
+      "coverage_arms": [
+        {
+          "criterion": "PROOF: on schedulerd start (or gateway endpoint/key config change) the gateway endpoint client is derived before the first admission pass - journal shows 'GATEWAY: derived endpoint client' within seconds of startup; if derivation cannot complete, admission emits a loud once-per-window warning naming the missing endpoint/key source instead of silent per-tick defers; a unit test covers the restart-with-unresolvable-endpoint path asserting ticks defer with the named reason while a recovery timer re-derives; go build ./... && go vet ./... exit 0 and env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test -short -count=1 ./internal/... exits 0. FAILIF: derivation remains lazy with no eager warm-up and no loud warning path, or the test only asserts compilation.",
+          "status": "ungraded",
+          "cause": "provider_fault"
+        }
+      ],
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 3891
+      }
+    }
+  },
+  "ungraded_criteria": [
+    "PROOF: on schedulerd start (or gateway endpoint/key config change) the gateway endpoint client is derived before the first admission pass - journal shows 'GATEWAY: derived endpoint client' within seconds of startup; if derivation cannot complete, admission emits a loud once-per-window warning naming the missing endpoint/key source instead of silent per-tick defers; a unit test covers the restart-with-unresolvable-endpoint path asserting ticks defer with the named reason while a recovery timer re-derives; go build ./... && go vet ./... exit 0 and env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test -short -count=1 ./internal/... exits 0. FAILIF: derivation remains lazy with no eager warm-up and no loud warning path, or the test only asserts compilation."
+  ],
+  "coverage_arms": [
+    {
+      "criterion": "PROOF: on schedulerd start (or gateway endpoint/key config change) the gateway endpoint client is derived before the first admission pass - journal shows 'GATEWAY: derived endpoint client' within seconds of startup; if derivation cannot complete, admission emits a loud once-per-window warning naming the missing endpoint/key source instead of silent per-tick defers; a unit test covers the restart-with-unresolvable-endpoint path asserting ticks defer with the named reason while a recovery timer re-derives; go build ./... && go vet ./... exit 0 and env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test -short -count=1 ./internal/... exits 0. FAILIF: derivation remains lazy with no eager warm-up and no loud warning path, or the test only asserts compilation.",
+      "status": "ungraded",
+      "cause": "provider_fault"
+    }
+  ],
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 3891
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "",
+    "error": "LLM call failed: LLM request failed after 3 attempts (provider=openai model=glm-5.3-flash url=https://api.z.ai/api/coding/paas/v4/chat/completions key=<GITREINS_LLM_API_KEY>) \u2014 last error: 429 Client Error: Too Many Requests for url: https://api.z.ai/api/coding/paas/v4/chat/completions",
+    "review_state": {
+      "emitted": [],
+      "carried": [],
+      "summary": {
+        "new": 0,
+        "carried": 0,
+        "resolved": 39
+      }
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "review_scope": "repo-read",
+  "criterion_source": "task",
+  "summary": "Stage tier1: PASS\n    \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch\n\nStage tier2: PASS\n  INCOMPLETE\n  \u2717 Coverage FAILED \u2014 ungraded: PROOF: on schedulerd start (or gateway endpoint/key config change) the gateway endpoint client is derived before the first admission pass - journal shows 'GATEWAY: derived endpoint client' within seconds of startup; if derivation cannot complete, admission emits a loud once-per-window warning naming the missing endpoint/key source instead of silent per-tick defers; a unit test covers the restart-with-unresolvable-endpoint path asserting ticks defer with the named reason while a recovery timer re-derives; go build ./... && go vet ./... exit 0 and env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test -short -count=1 ./internal/... exits 0. FAILIF: derivation remains lazy with no eager warm-up and no loud warning path, or the test only asserts compilation.\nEvaluator error: LLM call failed: LLM request failed after 3 attempts (provider=openai model=glm-5.3-flash url=https://api.z.ai/api/coding/paas/v4/chat/completions key=<GITREINS_LLM_API_KEY>) \u2014 last error: 429 Client Error: Too Many Requests for url: https://api.z.ai/api/coding/paas/v4/chat/completions\n\nReview scope: repo-read (whole worktree; criteria source: task)\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-02T17:59:22.096429",
+  "version": "0.23.0",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-02T17:59:22.118902+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 16732,
+        "truncated": false,
+        "source": "git show 16b7d5e9fe67"
+      }
+    ],
+    "task_id": "SCHED-GAP-17097"
+  }
+}
