@@ -1,0 +1,21 @@
+[Unit]
+Description=Coding Hermes scheduler idle-drain deploy check (SCHED-GAP-162)
+Documentation=https://github.com/coding-hermes/scheduler/blob/main/ops/deploy-loop/README.md
+After=coding-hermes-scheduler.service
+# Never run two checks at once; a second instance would re-poll the same window.
+RefuseManualStart=no
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/kara/coding-hermes-scheduler/coding-herms-scheduler
+Environment=MAX_WAIT_S=600
+Environment=CONSEC=3
+Environment=QUIET_EXTRA=4.0
+ExecStart=/home/kara/.hermes/scripts/deploy-scheduler-when-idle.sh
+# The script exits 8 when the restart is not owner-approved; that is a normal
+# report-only outcome, not a unit failure.
+SuccessExitStatus=0 8
+TimeoutStartSec=900
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

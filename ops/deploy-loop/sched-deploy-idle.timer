@@ -1,0 +1,13 @@
+[Unit]
+Description=Run the scheduler idle-drain deploy check every 30 minutes (SCHED-GAP-162)
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=30min
+AccuracySec=1min
+RandomizedDelaySec=120
+Persistent=false
+Unit=sched-deploy-idle.service
+
+[Install]
+WantedBy=timers.target
