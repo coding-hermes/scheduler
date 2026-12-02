@@ -776,6 +776,10 @@ func (d *requestDeadline) checkFederation(w http.ResponseWriter, q queryEnvelope
 // failure must not turn an answered query into a 500, hence the loud log
 // line.
 func (s *Server) federationAudit(r *http.Request, caller, corrID, op, outcome, detail string) {
+	if !s.beginAudit() {
+		return
+	}
+	defer s.endAudit()
 	msg := "federation.query: " + outcome + " op=" + op + " corr_id=" + corrID + " caller=" + caller
 	if detail != "" {
 		msg += " detail=" + detail
