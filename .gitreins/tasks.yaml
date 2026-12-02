@@ -7131,8 +7131,9 @@ tasks:
     default-on); go test internal/config internal/scheduler -count=1 exits 0 with
     the pinning test in place. FAILIF: the flag remains decorative, or default-on
     behaviour changes.'
-  status: in_progress
+  status: complete
   created_at: '2026-12-02T08:28:11.986372+00:00'
+  completed_at: '2026-12-02T22:15:40.842258+00:00'
 - id: DOGFOOD-043
   title: The scheduler-dispatch operator page must be followable on a fresh checkout
     and pinned to --help
@@ -7319,8 +7320,9 @@ tasks:
     value and How column consistent with cmd/schedulerd/main.go wiring. FAILIF: any
     SchedulerConfig toml key is absent from the table, or a documented Applies value
     contradicts the wiring in internal/config/config.go and cmd/schedulerd/main.go.'
-  status: in_progress
+  status: complete
   created_at: '2026-12-02T21:42:32.217319+00:00'
+  completed_at: '2026-12-02T22:10:51.384922+00:00'
 - id: DOC-43
   title: docs/ci-workflows.md job inventory must match the workflow YAML
   criteria:
@@ -7333,5 +7335,6 @@ tasks:
     from the ci.yaml race step. FAILIF: any documented job name is absent from the
     YAML it is attributed to, or any job of the two gating workflows is unnamed on
     the page, or a quoted bound differs from the YAML.'
-  status: in_progress
+  status: complete
   created_at: '2026-12-02T22:03:33.608227+00:00'
+  completed_at: '2026-12-02T22:14:10.881686+00:00'
