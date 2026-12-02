@@ -11,7 +11,21 @@ push.
 |---|---|---|
 | Workflow name | `CI` | `CI Pipeline` |
 | Triggers | push `main`, PR `main` | push `main` **+ tags `v*`**, PR `main` |
-| Jobs | `build`, `multiarch`, `lint`, `race` | `lint`, `test` (matrix), `simulation`, `integration`, `build-artifacts`, `all-clear` |
+| Jobs | `build`, `multiarch`, `lint`, `govulncheck`, `race-blocks`, `race-scheduler`, `guard-log` | `lint`, `guard-log`, `test` (Go matrix), `race-api`, `simulation`, `integration`, `build-artifacts`, `all-clear` |
+
+There is no job named `race` in either file: the race detector is split across
+three dedicated jobs, one per package tree (see the bounds below). A third
+workflow, `.github/workflows/release.yaml` (single job `release`), runs the
+tag-driven release path and does not gate pushes to `main`.
+
+Re-derive both inventories from the YAML rather than trusting this table:
+
+```sh
+for f in .github/workflows/ci.yml .github/workflows/ci.yaml; do
+  echo "== $f"
+  awk '/^jobs:/{f=1;next} f && /^  [a-z0-9_-]+:$/{print} f && /^[^ ]/{f=0}' "$f"
+done
+```
 
 ### What only ci.yml runs
 
@@ -26,28 +40,53 @@ push.
   missing all of reasoning/commit_hash/worker_summary exits 1 listing
   `VIOLATION <id>` lines). A damaged board can no longer pass CI.
 - End-to-end scheduler verify (`schedulerd --test-verify 3`)
-- Dedicated race job on `internal/blocks/...` + `internal/scheduler/...` with
-  a 900s timeout (CI-004)
+- TWO dedicated race jobs, one per package tree, both `-p 1`:
+  `race-blocks` runs `go test -short -race -count=1 -p 1 -timeout=300s
+  ./internal/blocks/...` (300s bound); `race-scheduler` runs
+  `go test -short -race -count=1 -p 1 -timeout=1800s ./internal/scheduler/...`
+  with `GOMAXPROCS: "8"` (CI-004) — `-race` overhead scales with goroutine
+  scheduling breadth on oversized hosted runners, and 1800s is a safety bound,
+  not a runtime target.
+- Toolchain/stdlib vulnerability gate (`govulncheck`, pinned scanner —
+  RELEASE-061; it is a required check on `main`). The scan is pinned because
+  the verdict is scanner-version sensitive.
+- Guard-log evidence enforcement (`guard-log`, SCHED-GAP-17021): rejects
+  non-board commits in the pushed range that carry neither a `Guard-Run:` /
+  `Evidence-Run:` trailer nor an in-tree verdict for that commit. It runs on
+  `push` only, and the same job exists in `ci.yaml`.
 - Org multi-arch build/attestation via the reusable
   `coding-hermes/.github` workflow (SCHED-GAP-159)
 
 ### What only ci.yaml runs
 
 - Simulation smoke test (`-sim-setup -sim-ticks 3` with output assertions)
-- Integration-tagged tests (`go test -run TestIntegration -tags integration`
-  over the root `integration_test.go` — the only place that build tag is
-  exercised; see also `docs/integration.md`)
+- Integration-tagged tests (`go test -v -run TestIntegration -tags integration
+  -count=1 -timeout 60s .` over the root `integration_test.go` — the only place
+  that build tag is exercised; see also `docs/integration.md`)
 - CHANGELOG structural hygiene (`scripts/check-version-authority.sh
-  --structure-only`, RELEASE-006)
+  --structure-only`, RELEASE-006, in the `lint` job)
+- `race-api`: `go test -short -race -count=1 -p 1 -timeout=1800s
+  ./internal/api/...` — `internal/api` exceeds the race step's shared 1200s
+  bound, so it gets its own job with a longer one (QA-CHS-178-R2)
 - Go matrix job with coverage artifact upload, plus an `all-clear` gate job
 - Runs on `v*` tag pushes (the release path's CI companion)
 
 ### Shared (duplicated) ground
 
-`go build ./...`, `go vet ./...`, `go test -count=1 -short ./...`, and
-`golangci-lint` run in both. The race detector also overlaps: `ci.yaml` races
-the whole tree (`go test -short -race`), while `ci.yml` races the two
-race-sensitive packages with `-p 1` and a longer timeout.
+`go build ./...`, `go vet ./...`, `go test -count=1 -short ./...` and
+`golangci-lint` (pinned, `--timeout=5m`) run in both, and the `guard-log`
+evidence job exists in both. The race detector is where they differ: `ci.yaml`'s
+`test` job races the tree MINUS the three heavy trees —
+
+```sh
+mapfile -t packages < <(go list ./... | grep -Ev '/internal/(api|scheduler|blocks)(/|$)')
+go test "${packages[@]}" -count=1 -short -race -p 1 -timeout=1200s
+```
+
+— so `internal/api`, `internal/scheduler` and `internal/blocks` are NOT raced
+there; they are covered by the dedicated `race-api` (`ci.yaml`) and
+`race-blocks` / `race-scheduler` (`ci.yml`) jobs, each with its own bound. A
+`go test -short -race` over the whole tree does not exist in either workflow.
 
 ## Canonical status: NEITHER — both are load-bearing
 
