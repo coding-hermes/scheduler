@@ -107,6 +107,14 @@ func lastTickFailureCause(db *sql.DB, project string) (cause string, ok bool) {
 // pass, keyed by lane name. A lane absent from the map (lookup failed, no
 // signature, or work-caused) paces on its full effective cooldown, exactly
 // as before this fix. Callers must treat the result as read-only.
+// SCHED-GAP-17093: 'timeout' is part of the infra class. SCHED-GAP-17089 made
+// an infra-class failure requeue instead of consuming the cadence, but this
+// query only selected lanes whose last tick was stamped 'failed' — a lane
+// whose last terminal tick was a TIMEOUT (the 3h tick-deadline wall, the same
+// tick/tool deadline signature failureCause already classifies as HOST) never
+// entered the set, so it paced on its full cooldown exactly as before 17089.
+// The status predicate now admits both terminal shapes; the cause filter below
+// is unchanged, so a WORK-caused timeout still falls through to full cooldown.
 func loadHostFailureLanes(db *sql.DB) map[string]bool {
 	host := make(map[string]bool)
 	if db == nil {
@@ -117,7 +125,7 @@ func loadHostFailureLanes(db *sql.DB) map[string]bool {
 		 FROM ticks t
 		 WHERE t.project_name IN (
 		     SELECT name FROM projects
-		     WHERE enabled = 1 AND COALESCE(last_tick_status, '') = 'failed'
+		     WHERE enabled = 1 AND COALESCE(last_tick_status, '') IN ('failed', 'timeout')
 		 ) AND t.completed_at IS NOT NULL
 		 GROUP BY t.project_name
 		 HAVING t.completed_at = MAX(t.completed_at)`)
