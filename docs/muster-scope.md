@@ -12,7 +12,7 @@ It changes no code, modifies no served surface, and starts no implementation row
 > not include (`/api/v1/cadence`, `/api/v1/peers/events`, `/api/v1/peers/{id}/events` and the
 > document's own `/api/v1/openapi.json`, all of them served and listed in
 > docs/reference/endpoints.md while invisible to an OpenAPI consumer). The surface is therefore
-> now **45 paths / 58 operations / 58 generated tools** instead of the 41 / 54 measured below.
+> now **60 paths / 79 operations / 79 generated tools** instead of the 41 / 54 measured below.
 > The two pins that changed are marked inline; the current contract is
 > [docs/reference/openapi.md](reference/openapi.md).
 

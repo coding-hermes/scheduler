@@ -2,7 +2,7 @@
 
 [muster](https://github.com/wojons/muster) turns an OpenAPI 3.x document into a typed CLI
 (`openapi-cli`), an MCP server (`openapi-mcp`), a daemon and a Go library. The scheduler's
-contract for it is the **served** document — `GET /api/v1/openapi.json`, 45 paths / 58
+contract for it is the **served** document — `GET /api/v1/openapi.json`, 60 paths / 79
 operations, every operation with an `operationId` — documented in
 [openapi.md](openapi.md). Nothing scheduler-side is muster-specific: same routes, same
 credential gate, same audit log.
@@ -56,7 +56,7 @@ absolute `http://127.0.0.1:9090`, and muster falls back to it when the flag is o
 ## Quickstart
 
 ```sh
-openapi-mcp --spec http://127.0.0.1:9090/api/v1/openapi.json --base-url http://127.0.0.1:9090   # MCP: "Generated 58 MCP tools"
+openapi-mcp --spec http://127.0.0.1:9090/api/v1/openapi.json --base-url http://127.0.0.1:9090   # MCP: "Generated 79 MCP tools"
 openapi-cli generate http://127.0.0.1:9090/api/v1/openapi.json -u http://127.0.0.1:9090           # CLI: persist one verb per operation
 openapi-cli get-api-v1-live                                                                      # drives the live daemon
 ```
@@ -82,12 +82,12 @@ never a spec edit.
 
 ## What a consumer gets
 
-- **58 MCP tools / 58 CLI verbs**, one per operation, named from the `operationId`.
+- **79 MCP tools / 79 CLI verbs**, one per operation, named from the `operationId`.
 - **The open read set** works with no credential: health, live, status, config, queue,
   metrics, events, ticks, projects, lanes, namespaces, groups, templates, features,
   cooldown residue, cadence, gateway errors, the Observatory snapshot and the document
   itself.
-- **29 operations are operator-gated** (25 mutating + the peer/federation reads), marked
+- **40 operations are operator-gated** (35 mutating + the 5 peer/federation/agent reads), marked
   per-operation with `security: [{"operatorToken": []}]` in the document. An agent calling
   one without a credential receives a well-formed, structured refusal (401, or 503 on a
   daemon with no credential configured — the fail-closed arm) and nothing is mutated. The
@@ -99,7 +99,7 @@ never a spec edit.
   mistaken stream call is bounded by the executor's HTTP client timeout (`MUSTER_HTTP_TIMEOUT`,
   default 30s) and returns as an error transcript rather than wedging an agent loop.
 - **The tool count is a contract, not a constant guess:** the startup line is
-  `Generated 58 MCP tools` for a tree at this document's shape. A different number means the
+  `Generated 79 MCP tools` for a tree at this document's shape. A different number means the
   surface moved — re-read [openapi.md](openapi.md), don't adjust the expectation.
 
 Credentials: the scheduler accepts `Authorization: Bearer <token>` (muster's single
@@ -115,7 +115,7 @@ the consumer config. Details, exposure-change triggers and the audit model:
 # 1. the document loads through muster's own strict validator (prints on stderr)
 ~/wojons/muster/bin/openapi-mcp --spec http://127.0.0.1:9090/api/v1/openapi.json \
   --base-url http://127.0.0.1:9090
-#    → Loaded spec: Coding Hermes Scheduler API (v…)  /  Generated 58 MCP tools
+#    → Loaded spec: Coding Hermes Scheduler API (v…)  /  Generated 79 MCP tools
 
 # 2. a read round-trips through the generated surface into the live service
 printf '%s\n%s\n%s\n' \
@@ -235,16 +235,17 @@ audit-readback closes the loop that the daemon saw the `operator:token` identity
 
 ### The withholder call
 
-An agent consumer must NOT be given (unprompted) the **29 marker-gated operations** — the
-25 mutating ops + these **4 gated reads**:
+An agent consumer must NOT be given (unprompted) the **40 marker-gated operations** — the
+35 mutating ops + these **5 gated reads**:
 
 - `getApiV1Peers` — peer registry (anti-enumeration, SCHED-GAP-1602)
 - `getApiV1PeersEvents` — aggregate federation event slice (REMOTE-006)
 - `getApiV1PeersIdEvents` — per-peer federation event slice (REMOTE-006)
 - `getApiV1FederationCatalogue` — federation catalogue
+- `getApiV1Agents` — agent roster (operator credential required)
 
 The contract withholds them by **two mechanisms composing** (see
-[openapi.md](openapi.md): the shape table's "credential markers — 29 operations"
+[openapi.md](openapi.md): the shape table's "credential markers — 40 operations"
 row, and the "Why there is no MCP-safe subset document" section for why the
 boundary is server-side, not doc-side):
 

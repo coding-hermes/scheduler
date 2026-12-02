@@ -615,13 +615,13 @@ Do not treat that as a bug to fix mid-release.
 
 ## 6. Semver policy
 
-This repository is a daemon with a fleet-facing HTTP API (`/api/v1/*` — 28 paths
+This repository is a daemon with a fleet-facing HTTP API (`/api/v1/*` — 60 paths
 in the OpenAPI spec at the time of writing, pinned against `docs/api.md`'s route
 table by `TestAPI_OpenAPI_Success`), an MCP surface at `/mcp`, and a CLI with a
 documented flag table. Those three surfaces are the contract; `scheduler.db` is
 durable operator state. Breaking any of them is what a major version is for.
 
-> The path count grows with features (19 at v1.1.0's `GAP-057`, 28 now). Treat
+> The path count grows with features (19 at v1.1.0's `GAP-057`, 60 now). Treat
 > the number as a reading, not a contract — the contract is that the spec and
 > `docs/api.md` agree, which the test above enforces.
 

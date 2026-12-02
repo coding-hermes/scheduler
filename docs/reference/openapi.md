@@ -11,15 +11,15 @@ There is deliberately **no `docs/reference/openapi.yaml` file**: the served docu
 
 Source of truth: the byte constant `openapiSpec` in [`internal/api/server_helpers.go`](../../internal/api/server_helpers.go), written verbatim by the handler with **no DB access** — so the document stays correct even when the SQLite route is wedged. `info.version` is stamped from the binary (`version.Current()`), which is how a consumer detects a stale copy.
 
-Current shape (measured on a daemon built from this tree — `/api/v1/openapi.json`, 2026-10-16):
+Current shape (derived from the `openapiSpec` byte constant in this tree — the exact bytes `/api/v1/openapi.json` writes; re-derive with the shape command in **Verify it yourself** below):
 
 | Property | Value |
 |---|---|
 | `openapi` | `3.0.3` |
-| `paths` | **45** |
-| operations | **58** (every one carrying an `operationId`) |
+| `paths` | **60** |
+| operations | **79** (every one carrying an `operationId`) |
 | `servers[]` | `[{"url": "http://127.0.0.1:9090", ...}]` — **absolute**, the daemon's default loopback bind |
-| credential markers | **29** operations carry `security: [{"operatorToken": []}]` (25 mutating + the 4 gated federation/peer reads) |
+| credential markers | **40** operations carry `security: [{"operatorToken": []}]` (35 mutating + the 5 gated reads: `GET /api/v1/peers`, `/api/v1/peers/events`, `/api/v1/peers/{id}/events`, `/api/v1/federation/catalogue`, `/api/v1/agents`) |
 | top-level keys | `openapi`, `info`, `servers`, `paths`, `components`, `x-security-note` |
 
 ## operationId rule (SCHED-GAP-1580)
@@ -100,7 +100,7 @@ curl -sS http://127.0.0.1:9090/api/v1/openapi.json \
 # muster's own strict loader (empty stderr on failure; the load line is the check)
 ~/wojons/muster/bin/openapi-mcp --spec http://127.0.0.1:9090/api/v1/openapi.json \
   --base-url http://127.0.0.1:9090
-# → Loaded spec: Coding Hermes Scheduler API (v…) / Generated 58 MCP tools
+# → Loaded spec: Coding Hermes Scheduler API (v…) / Generated 79 MCP tools
 
 # the repo's guards
 go test -count=1 -run 'TestServedOpenAPISpecParity|TestAgentsEndpointTableParity' ./internal/mcp/
