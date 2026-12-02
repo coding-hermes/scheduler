@@ -193,6 +193,56 @@ func TestGenerate_GeneratedAtIsRFC3339(t *testing.T) {
 	}
 }
 
+// TestGenerate_GeneratedAtIsUTCUnderPositiveOffsetTZ pins the QA-CHS-206
+// regression: the overview's GeneratedAt must render in UTC regardless of the
+// host's local zone. On a positive-UTC-offset host a local-zone render carries
+// a "+01:00" offset, which html/template escapes as "&#43;" — the timestamp
+// then stops parsing as RFC3339 and the page shows a corrupted meta line.
+func TestGenerate_GeneratedAtIsUTCUnderPositiveOffsetTZ(t *testing.T) {
+	// t.Setenv documents and pins the env, but time.Local is initialized
+	// once per process (sync.Once): in a package binary where an earlier
+	// test already touched the clock, a TZ change alone has no effect. Pin
+	// the location itself and restore it on exit.
+	t.Setenv("TZ", "Europe/Berlin")
+	berlin, err := time.LoadLocation("Europe/Berlin")
+	if err != nil {
+		t.Fatalf("LoadLocation: %v", err)
+	}
+	origLocal := time.Local
+	time.Local = berlin
+	t.Cleanup(func() { time.Local = origLocal })
+
+	db := newTestDB(t)
+	g := dashboard.NewGenerator(db, nil)
+
+	var buf strings.Builder
+	if err := g.Generate(&buf); err != nil {
+		t.Fatalf("Generate: %v", err)
+	}
+	out := buf.String()
+
+	if strings.Contains(out, "&#43;") {
+		t.Fatalf("rendered page contains the &#43; escaping artifact: %s", snippet(out, "&#43;"))
+	}
+	idx := strings.Index(out, "Generated ")
+	if idx < 0 {
+		t.Fatal("missing 'Generated ' marker")
+	}
+	rest := out[idx+len("Generated "):]
+	end := strings.Index(rest, "</div>")
+	if end < 0 {
+		t.Fatal("malformed 'Generated' line")
+	}
+	ts := rest[:end]
+	parsed, err := time.Parse(time.RFC3339, ts)
+	if err != nil {
+		t.Errorf("timestamp %q is not RFC3339: %v", ts, err)
+	}
+	if loc := parsed.Location(); loc != time.UTC {
+		t.Errorf("timestamp %q not in UTC (location %s)", ts, loc)
+	}
+}
+
 // snippet returns a small window of text centered on needle for diagnostic output.
 func snippet(haystack, needle string) string {
 	idx := strings.Index(haystack, needle)

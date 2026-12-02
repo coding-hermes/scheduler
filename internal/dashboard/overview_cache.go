@@ -292,7 +292,9 @@ func (g *Generator) degradeOverview(ctx context.Context, budget time.Duration, w
 	// invalidation): render the shell honestly instead of blocking.
 	data = FleetData{
 		Title:       "Fleet Overview",
-		GeneratedAt: g.clock().Now().Format(time.RFC3339),
+		// UTC render (QA-CHS-206): same contract as collect() — a host-local
+		// offset would be html/template-escaped into "&#43;" on the page.
+		GeneratedAt: g.clock().Now().UTC().Format(time.RFC3339),
 		Partial:     true,
 		PartialNote: fmt.Sprintf("overview still collecting: %s. This page is incomplete - cards and tables fill in on the next refresh (the 10s autorefresh, or reload now).", note),
 		BudgetTotal: 100,
