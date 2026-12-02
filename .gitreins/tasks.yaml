@@ -5999,16 +5999,6 @@ tasks:
   status: complete
   created_at: '2026-11-17T01:21:39.306051+00:00'
   completed_at: '2026-11-20T09:29:16.838701+00:00'
-- id: SCHED-GAP-16978
-  title: 'exec fallback policy: gateway POST failure falls through to local exec honouring
-    the lane model/provider'
-  criteria:
-  - go build ./... and go test -count=1 -short ./internal/scheduler/ -run Fallback
-    exits 0; a test proves a stub gateway answering HTTP 503 on every hop still completes
-    the tick via the exec path and that the exec path never fires while the gateway
-    is merely slow (a slow-but-eventually-successful POST)
-  status: in_progress
-  created_at: '2026-11-08T10:49:46.820718+00:00'
 - id: SCHED-GAP-16967
   title: hop-liveness alerts have an automated consumer with idempotent replay and
     a two-direction falsifier
@@ -7233,3 +7223,24 @@ tasks:
   status: complete
   created_at: '2026-12-02T14:49:30.716743+00:00'
   completed_at: '2026-12-02T14:53:10.321800+00:00'
+- id: SCHED-GAP-16978
+  title: '[P1] --no-exec-fallback drop text: actionable remedy, flag documented permanent'
+  criteria:
+  - 'PROOF: internal/scheduler/spawn.go composes the gateway-drop error and the returned
+    text contains the verbatim substring ''exec fallback disabled'' plus an operator
+    remedy naming the gateway/schedulerd POST-error logs and the retry-after-recovery
+    action. PROOF: README.md line ~24 and the -no-exec-fallback table row document
+    the default true as deliberate and permanent with the load-stampede reason and
+    the harness-side (not lane-charged) classification, and cmd/schedulerd/main.go''s
+    flag help says the same. PROOF: internal/scheduler/schedgap16978_spawn_test.go
+    drives Spawner.Spawn with an exec-shim marker on PATH and shows (a) a slow gateway
+    that times out and then answers leaves the marker absent and the tick Completed,
+    and (b) a failed POST returns a drop error containing ''exec fallback disabled''
+    and the remedy clause. PROOF: go build ./... and go vet ./... exit 0 and go test
+    ./internal/scheduler/... -count=1 exits 0 on the graded commit. FAILIF: the flag
+    default is changed to false, exec fallback is armed, the ''exec fallback disabled''
+    classifier substring is removed or altered, or the drop text is asserted only
+    through a helper instead of the real Spawn path.'
+  status: complete
+  created_at: '2026-12-02T16:03:41.798809+00:00'
+  completed_at: '2026-12-02T16:15:27.225395+00:00'

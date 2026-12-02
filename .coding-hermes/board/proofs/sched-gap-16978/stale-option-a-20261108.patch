@@ -1,0 +1,660 @@
+diff --git a/README.md b/README.md
+index 86ffb083..82e61520 100644
+--- a/README.md
++++ b/README.md
+@@ -21,7 +21,7 @@ Instead of 33 cron jobs like `*/120 * * * * hermes chat -q "foreman tick for pro
+ - **Evaluates on demand** — event-driven (startup, slot-freed debounce, or manual `POST /api/v1/evaluate`) with a 30s min-interval and a 5-min eval-stall watchdog
+ - **Packs greedily** — fills a weight budget with the most urgent projects
+ - **Spawns foremen via HTTP** — sends prompts to the Hermes gateway API (`POST /v1/responses`) instead of per-process `hermes chat`. Zero subprocess overhead, zero MCP duplication per tick
+-- **Falls back gracefully** — if the gateway is unreachable, exec.Command(`hermes`, ...) handles it. **Note:** exec fallback is DISABLED by default (`--no-exec-fallback` defaults to `true` for safety); pass `--no-exec-fallback=false` to re-enable it.
++- **Falls back gracefully** — if the gateway is unreachable, exec.Command(`hermes`, ...) handles it. **Note (SCHED-GAP-16978):** the exec fallback is now ARMED by default for every lane that is NOT router-pinned, so a gateway 5xx no longer kills a tick the harness could run locally; a ROUTER-PINNED lane never exec-fallbacks (a failed pin stays loud). Pass `--no-exec-fallback` for strict mode on every lane.
+ - **Tracks outcomes** — every tick is recorded (queued → running → completed/failed)
+ - **Exposes control** — REST API, MCP, dashboard, DuckBrain sync
+ - **Auto-approves** — scheduler agents send `require_approval: false` via the gateway API, so foremen run autonomously without pausing for user confirmation. User-facing chats (Telegram, Discord) keep approvals enabled.
+@@ -540,7 +540,7 @@ Every environment variable the daemon reads — precedence chain (flag > env > T
+ | `-sim-count` | `0` | Generate N simulated ticks and exit (0 = run loop) |
+ | `-gateway-url` | `http://127.0.0.1:8642` | Hermes gateway API URL (empty = use exec.Command) |
+ | `-gateway-key` | `$API_SERVER_KEY` | Hermes gateway API key |
+-| `-no-exec-fallback` | `true` | Disable exec.Command fallback when gateway fails (default true for safety) |
++| `-no-exec-fallback` | `false` | Disable exec.Command fallback on gateway failure (SCHED-GAP-16978: default false ARMS the fallback for non-router-pinned lanes; a router-pinned lane never exec-fallbacks; pass the flag for strict mode on every lane) |
+ | `-foreman-home` | `~/.hermes/foreman` | HERMES_HOME path for foreman sessions |
+ | `-sim-setup` | `false` | Create test fixture with 13 dry-run projects (12 enabled + 1 disabled) |
+ | `-sim-ticks` | `10` | Number of evaluation ticks to run in sim-setup mode |
+diff --git a/cmd/schedulerd/main.go b/cmd/schedulerd/main.go
+index 732eb3c4..09794c1b 100644
+--- a/cmd/schedulerd/main.go
++++ b/cmd/schedulerd/main.go
+@@ -187,7 +187,7 @@ func main() {
+ 	gatewayURL := flag.String("gateway-url", "http://127.0.0.1:8642", "Hermes gateway API URL (empty = use exec.Command)")
+ 	gatewayKey := flag.String("gateway-key", os.Getenv("API_SERVER_KEY"), "Hermes gateway API key")
+ 	modelRatesFile := flag.String("model-rates-file", os.Getenv("SCHEDULER_MODEL_RATES_FILE"), "JSON price-sticker file applied over the builtin model rates at startup (ADV-R09/G8): {as_of, models:{name:{in_per_m,out_per_m}}, providers:{...}} — refresh stickers without a rebuild")
+-	noExecFallback := flag.Bool("no-exec-fallback", true, "Disable exec.Command fallback when gateway fails (default true for safety)")
++	noExecFallback := flag.Bool("no-exec-fallback", false, "Disable exec.Command fallback on gateway failure (SCHED-GAP-16978: the default false ARMS the fallback for non-router-pinned lanes; a router-pinned lane never exec-fallbacks; pass the flag for strict mode on every lane)")
+ 	foremanHome := flag.String("foreman-home", os.ExpandEnv("$HOME/.hermes/foreman"), "HERMES_HOME path for foreman sessions")
+ 	simSetup := flag.Bool("sim-setup", false, "Create test fixture with 13 dry-run projects (12 enabled + 1 disabled)")
+ 	simTicks := flag.Int("sim-ticks", 10, "Number of evaluation ticks to run in sim-setup mode")
+@@ -1182,11 +1182,14 @@ func main() {
+ 				break
+ 			}
+ 		}
+-		// GAP-048: when the gateway is unreachable at startup, the daemon
+-		// must honor --no-exec-fallback instead of silently degrading to
+-		// exec.Command spawns. With the flag set (the default), the spawner
+-		// has no HTTP client and drops ticks until the background reconnector
+-		// re-engages HTTP. Without the flag, fall back to exec as before.
++		// GAP-048 + SCHED-GAP-16978: when the gateway is unreachable at
++		// startup, whether the daemon degrades to exec.Command spawns is a
++		// PER-LANE policy resolved at spawn time. The flag now DEFAULTS
++		// false: non-router-pinned lanes are ARMED and exec-spawn through
++		// the outage; router-pinned lanes always defer (the pin gate is
++		// unconditional). Passing --no-exec-fallback restores strict mode —
++		// every lane defers until the background reconnector re-engages
++		// HTTP.
+ 		if !gwConnected.Load() {
+ 			if *noExecFallback {
+ 				log.Printf("WARN: gateway %s unreachable after 10 retries — exec fallback disabled (--no-exec-fallback), staying idle", *gatewayURL)
+@@ -1196,7 +1199,7 @@ func main() {
+ 					"retries":          10,
+ 				})
+ 			} else {
+-				log.Printf("WARN: gateway %s unreachable after 10 retries — falling back to exec.Command", *gatewayURL)
++				log.Printf("WARN: gateway %s unreachable after 10 retries — exec fallback armed for non-pinned lanes (SCHED-GAP-16978), falling back to exec.Command", *gatewayURL)
+ 			}
+ 		}
+ 		// Launch background reconnector (GAP-048 fix): keeps trying if the
+diff --git a/cmd/schedulerd/show_config.go b/cmd/schedulerd/show_config.go
+index 4623351d..56b806e2 100644
+--- a/cmd/schedulerd/show_config.go
++++ b/cmd/schedulerd/show_config.go
+@@ -62,7 +62,7 @@ func printSchema() {
+         "url":          { "type": "string", "default": "http://127.0.0.1:8642", "env": "SCHEDULER_GATEWAY_URL", "cli": "--gateway-url" },
+         "key":          { "type": "string", "env": "SCHEDULER_GATEWAY_KEY", "cli": "--gateway-key" },
+         "foreman_home": { "type": "string", "default": "~/.hermes/foreman", "env": "SCHEDULER_FOREMAN_HOME", "cli": "--foreman-home" },
+-        "no_exec_fallback": { "type": "boolean", "default": true, "cli": "--no-exec-fallback" }
++        "no_exec_fallback": { "type": "boolean", "default": false, "cli": "--no-exec-fallback" }
+       }
+     },
+     "duckbrain": {
+diff --git a/cmd/schedulerd/show_config_test.go b/cmd/schedulerd/show_config_test.go
+index e38cac4d..116f8e01 100644
+--- a/cmd/schedulerd/show_config_test.go
++++ b/cmd/schedulerd/show_config_test.go
+@@ -148,8 +148,10 @@ func TestPrintSchema(t *testing.T) {
+ 	noExec, ok := gwProps["no_exec_fallback"].(map[string]interface{})
+ 	if !ok {
+ 		t.Error("gateway section missing no_exec_fallback property")
+-	} else if noExec["default"] != true {
+-		t.Errorf("no_exec_fallback default = %v, want true (main.go flag default)", noExec["default"])
++	} else if noExec["default"] != false {
++		// SCHED-GAP-16978: the default flipped to false — the exec fallback
++		// is armed for non-router-pinned lanes out of the box.
++		t.Errorf("no_exec_fallback default = %v, want false (main.go flag default)", noExec["default"])
+ 	}
+ 
+ 	// Project cooldown default must match what projectFromDef() applies in
+diff --git a/docs/integration.md b/docs/integration.md
+index d3701a5e..f6b481d3 100644
+--- a/docs/integration.md
++++ b/docs/integration.md
+@@ -11,8 +11,10 @@ The Coding Hermes Scheduler is a Go daemon that packs fleet projects into a weig
+ budget (default 100, max concurrency 10) and spawns foreman ticks through the Hermes
+ gateway HTTP API (`--gateway-url`, default `http://127.0.0.1:8642`) — gateway-first
+ spawns are the primary mechanism. The legacy `exec.Command("hermes", "chat", ...)`
+-fallback is disabled by default (`--no-exec-fallback=true`), so a gateway outage
+-drops ticks rather than silently degrading to local CLI spawns.
++fallback is ARMED by default since SCHED-GAP-16978 for every lane that is NOT
++router-pinned, so a gateway outage no longer drops ticks the harness could run
++locally; a router-pinned lane keeps the loud drop (`--no-exec-fallback=true`
++restores strict mode on every lane, the pre-16978 behavior).
+ It listens on `127.0.0.1:9090` (loopback only) and persists state in
+ `~/.hermes/coding-hermes/scheduler.db`.
+ 
+@@ -45,10 +47,11 @@ curl -s http://127.0.0.1:9090/api/v1/health
+ 
+ - `spawns_exec` / `spawns_http` — tick spawn mechanism. Gateway HTTP spawns are the
+   PRIMARY mechanism and the fleet norm: `spawns_http` rising with `spawns_exec=0`
+-  (the live fleet matches this shape). `spawns_exec > 0` occurs only when the gateway
+-  is unavailable AND the operator explicitly enabled the fallback
+-  (`--no-exec-fallback=false`); with the default `true`, a gateway outage drops ticks
+-  instead of exec-spawning (GAP-048). See `docs/dogfood/diagnostics.md`.
++  (the live fleet matches this shape). Since SCHED-GAP-16978, `spawns_exec > 0` occurs
++  when the gateway is unavailable and the lane is not router-pinned (the armed exec
++  fallback, now the default); with `--no-exec-fallback` (strict mode) a gateway
++  outage drops ticks on every lane instead of exec-spawning (GAP-048).
++  See `docs/dogfood/diagnostics.md`.
+ 
+ ```bash
+ curl -s http://127.0.0.1:9090/api/v1/status
+diff --git a/docs/reference/flags.md b/docs/reference/flags.md
+index d6d357d3..51907022 100644
+--- a/docs/reference/flags.md
++++ b/docs/reference/flags.md
+@@ -42,7 +42,7 @@ Defaults match `cmd/schedulerd/main.go` — the canonical source. This is the ag
+ | `--gateway-response-timeout` | `30m0s` | Per-turn deadline for a gateway /v1/responses POST; a stalled POST fails the tick before `--tick-timeout` (SCHED-GAP-117; 0 disables) |
+ | `--gateway-transient-retries` | `3` | Bounded transient-gateway retry count (SCHED-GAP-1681): a 5xx/refused-dial/SSE stream-drop is retried up to N times on the same model/provider pair with the SAME session key (`X-Hermes-Session-Key` = tick id, session continuation), so the agent resumes where the stream died. Every POST lands on `gateway_trace.Attempts` and the `ticks.attempts` column. `0` = single attempt (retry off). Env: `SCHEDULER_GATEWAY_TRANSIENT_RETRIES`; TOML `scheduler.gateway_transient_retries` |
+ | `--model-rates-file` | (none) | JSON price-sticker file applied over the builtin model rates at startup (ADV-R09/G8): `{as_of, models:{name:{in_per_m,out_per_m}}, providers:{...}}` — refresh stickers without a rebuild |
+-| `--no-exec-fallback` | `true` | Disable exec.Command fallback when gateway fails (default true for safety) |
++| `--no-exec-fallback` | `false` | Disable exec.Command fallback on gateway failure (SCHED-GAP-16978: default false ARMS the fallback for non-router-pinned lanes; a router-pinned lane never exec-fallbacks; pass the flag for strict mode on every lane) |
+ | `--version` | `false` | Print version/build info and exit; version resolves ldflags tag → tagless/archive `dev-<shortsha>` from the canonical `make build` path → vcs buildinfo → dev; same identity serves /api/v1/health, openapi info.version, MCP serverInfo.version. `ops/check-daemon-freshness.sh` compares the separate `build_sha` to the reference commit and returns 0 (fresh) or 1 (stale/diverged); 2 is reserved for unknown/unresolvable identity. Tagless/archive builds must retain the `dev-<shortsha>` identity rather than a bare `git describe --always` SHA.
+ | `--foreman-home` | `~/.hermes/foreman` | HERMES_HOME path for foreman sessions |
+ | `--sim-setup` | `false` | Create test fixture with 13 dry-run projects (12 enabled + 1 disabled) |
+diff --git a/internal/scheduler/gap048_spawn_test.go b/internal/scheduler/gap048_spawn_test.go
+index 3592099e..365e1453 100644
+--- a/internal/scheduler/gap048_spawn_test.go
++++ b/internal/scheduler/gap048_spawn_test.go
+@@ -7,7 +7,9 @@ import (
+ )
+ 
+ // Regression tests for GAP-048 (2026-08-14): when the Hermes gateway is
+-// unreachable at daemon startup and --no-exec-fallback is set (the default),
++// unreachable at daemon startup and --no-exec-fallback is set (explicitly —
++// the SCHED-GAP-16978 default arms non-pinned lanes, so strict mode is now
++// the operator's explicit choice),
+ // the spawner has no HTTP client (gateway is nil). Without the nil-gateway
+ // guard, Spawn() falls straight through to the exec.Command path, bypassing
+ // the noExecFallback check that only lives inside the gateway-fail branch —
+diff --git a/internal/scheduler/gap050_sync_death_test.go b/internal/scheduler/gap050_sync_death_test.go
+index 29b96225..d068c0c5 100644
+--- a/internal/scheduler/gap050_sync_death_test.go
++++ b/internal/scheduler/gap050_sync_death_test.go
+@@ -13,7 +13,8 @@ import (
+ // ── GAP-050 (P1): silent fleet-wide sync death on gateway state.db corruption ──
+ //
+ // When the gateway's state.db corrupts, every spawn fails with a gateway error
+-// and — with --no-exec-fallback (the default) — the tick is DROPPED. Before
++// and — with --no-exec-fallback passed (strict mode; the SCHED-GAP-16978
++// default arms non-pinned lanes) — the tick is DROPPED. Before
+ // this fix the drop was silent: a log line + consecutive_failures bump, no
+ // HIGH event, no alert, so fleet-wide sync death went unnoticed. These tests
+ // pin the GAP-050 contract:
+diff --git a/internal/scheduler/gateway_client.go b/internal/scheduler/gateway_client.go
+index 700f9884..5086d3fe 100644
+--- a/internal/scheduler/gateway_client.go
++++ b/internal/scheduler/gateway_client.go
+@@ -288,8 +288,9 @@ func ClassifyGatewayError(err error) string {
+ //     guess.
+ //
+ // "exec fallback disabled" is appended by the caller and stays in every
+-// variant: it is the real OUTCOME (this fleet runs --no-exec-fallback), not a
+-// cause, and several runbooks and tests key on it.
++// variant: it is the real OUTCOME for the not-armed lane class (every lane
++// under --no-exec-fallback, and router-pinned lanes always — SCHED-GAP-16978),
++// not a cause, and several runbooks and tests key on it.
+ func gatewayDropLabel(err error) string {
+ 	var gse *GatewayStatusError
+ 	if errors.As(err, &gse) {
+diff --git a/internal/scheduler/loop.go b/internal/scheduler/loop.go
+index a04e2e27..d0e35c92 100644
+--- a/internal/scheduler/loop.go
++++ b/internal/scheduler/loop.go
+@@ -534,7 +534,10 @@ func (l *Loop) SetForemanHome(path string) {
+ 	l.spawner.SetForemanHome(path)
+ }
+ 
+-// SetNoExecFallback disables exec.Command fallback on gateway failure.
++// SetNoExecFallback (SCHED-GAP-16978) disables the exec.Command fallback on
++// gateway failure. The flag default is now false: non-router-pinned lanes
++// are armed and exec-spawn locally; a router-pinned lane never exec-fallbacks
++// either way. Passing true restores strict mode on every lane.
+ func (l *Loop) SetNoExecFallback(v bool) {
+ 	l.spawner.SetNoExecFallback(v)
+ }
+diff --git a/internal/scheduler/schedgap16978_exec_fallback_test.go b/internal/scheduler/schedgap16978_exec_fallback_test.go
+new file mode 100644
+index 00000000..e3113a78
+--- /dev/null
++++ b/internal/scheduler/schedgap16978_exec_fallback_test.go
+@@ -0,0 +1,342 @@
++package scheduler
++
++import (
++	"net/http"
++	"net/http/httptest"
++	"os"
++	"path/filepath"
++	"strings"
++	"sync/atomic"
++	"testing"
++	"time"
++)
++
++// SCHED-GAP-16978 — the exec fallback is armed for lanes that are NOT
++// router-pinned.
++//
++// Measured 2026-11-03 20:21:15 (ten dead ticks across code-factory and
++// gitreins-rs lanes on "gateway HTTP 503 and exec fallback disabled") and in
++// the 2026-11-06 24h supervisor census (58 of 748 resolved ticks died on
++// gateway refusals; PINNED lanes were the worse cohort at 18 of 25), the
++// fleet ran with --no-exec-fallback defaulting true so a gateway 5xx killed
++// every tick even though the harness could have run locally. The policy now:
++//
++//   - the flag DEFAULT flips to false: every NON-router-pinned lane is
++//     ARMED — a failed gateway POST (HTTP error, refused dial, dead stream)
++//     exec-spawns the foreman locally with the lane's own resolved
++//     model/provider, and the tick completes instead of dying;
++//   - a ROUTER-PINNED lane (routing_mode resolves to fixed) never
++//     exec-fallbacks — the operator chose that pair, and re-homing the tick
++//     onto a local process would mask the pin's failure;
++//   - passing --no-exec-fallback restores strict mode on every lane
++//     (pre-16978 behavior byte-for-byte);
++//   - the boundary is FAILED POST vs SLOW gateway: a merely slow gateway
++//     trips the SCHED-GAP-117 per-turn deadline into the STALLED branch,
++//     which returns before any exec decision — local CLI spawns on a
++//     saturated host are exactly what the load gate exists to prevent, so
++//     slowness must never mint one.
++//
++// The armed/pinned/slow tests construct the spawner with NO
++// SetNoExecFallback call: the zero/default configuration is what boots, so
++// that is the configuration under test.
++
++// s16978Gateway503 is a stub gateway that refuses EVERY /v1/responses POST
++// with HTTP 503 — "503 on every hop" — counting the POSTs it saw.
++type s16978Gateway503 struct {
++	posts atomic.Int64
++	srv   *httptest.Server
++}
++
++func newS16978Gateway503(t *testing.T) *s16978Gateway503 {
++	t.Helper()
++	g := &s16978Gateway503{}
++	g.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		g.posts.Add(1)
++		w.WriteHeader(http.StatusServiceUnavailable)
++	}))
++	t.Cleanup(g.srv.Close)
++	return g
++}
++
++// s16978FakeHermes installs a fake `hermes` binary early on PATH (the
++// schedgap064 pattern) that records its argv and prints a session_id line so
++// the exec tick looks complete to the stdout scanner. The returned path is
++// the marker file; its absence proves the binary was never invoked.
++func s16978FakeHermes(t *testing.T) string {
++	t.Helper()
++	dir := t.TempDir()
++	capture := filepath.Join(dir, "capture.txt")
++	script := `#!/bin/bash
++echo "$@" > "` + capture + `"
++echo "session_id: sess-16978-exec"
++exit 0
++`
++	if err := os.WriteFile(filepath.Join(dir, "hermes"), []byte(script), 0o755); err != nil {
++		t.Fatalf("write fake hermes: %v", err)
++	}
++	t.Setenv("PATH", dir+":"+os.Getenv("PATH"))
++	return capture
++}
++
++// TestSCHEDGAP16978_Stub503ArmsExecFallbackForUnpinnedLane is the (a)
++// PASS criterion: with the flag at its production default (true) and a stub
++// gateway answering 503 on every POST, a non-router-pinned lane still yields
++// a COMPLETED tick via the exec path, and the exec argv carries the LANE's
++// model/provider — never the spawner's silent env defaults
++// (deepseek-v4-flash/deepseek-foreman).
++func TestSCHEDGAP16978_Stub503ArmsExecFallbackForUnpinnedLane(t *testing.T) {
++	if testing.Short() {
++		t.Skip("exec spawn test requires the fake hermes binary — skip in short mode")
++	}
++	db := newTestDB(t)
++	mustCreateProjectINFRA012(t, db, "s16978-armed")
++
++	gw := newS16978Gateway503(t)
++	capture := s16978FakeHermes(t)
++
++	spawner := NewSpawner(db, 4)
++	spawner.SetGatewayClient(NewGatewayClient(gw.srv.URL, "k", 5*time.Second))
++	// NO SetNoExecFallback call — the spawner default (flag default false)
++	// is the new boot configuration under test.
++	// Bound the GAP-080 retry loop: one retry proves the fallback survives
++	// the transient-retry path without paying the full 3.5s backoff ladder.
++	spawner.SetGatewayTransientRetries(1)
++
++	project := PackedProject{
++		Name:    "s16978-armed",
++		Workdir: t.TempDir(),
++		// The lane's own pair — deliberately different from the spawner env
++		// defaults so the argv proves the lane pair won.
++		Model:    "lane-model-16978",
++		Provider: "lane-provider-16978",
++		// No RoutingMode: the lane is NOT router-pinned (the default fleet
++		// lane shape).
++	}
++	tick, err := spawner.Spawn(project, "s16978-armed-2026-11-08-10-00-00")
++	if err != nil {
++		t.Fatalf("Spawn: %v", err)
++	}
++	if tick == nil {
++		t.Fatal("Spawn returned nil tick — the armed fallback must exec-spawn, not drop")
++	}
++	outcome := tick.Wait()
++	if outcome.Status != TickCompleted {
++		t.Fatalf("Wait() status = %s (error %q), want %s — a stub gateway 503 on every hop must still complete the tick via exec (SCHED-GAP-16978)",
++			outcome.Status, outcome.Error, TickCompleted)
++	}
++
++	// Every gateway POST the tick made failed with 503 — the exec path ran
++	// AFTER the gateway was proven dead, not instead of it.
++	if gw.posts.Load() == 0 {
++		t.Error("gateway POST count = 0 — the tick must have tried the gateway first")
++	}
++	httpCount, execCount := spawner.SpawnMethodCounts()
++	if httpCount != 0 {
++		t.Errorf("http spawn count = %d, want 0 — the gateway never answered 2xx", httpCount)
++	}
++	if execCount != 1 {
++		t.Errorf("exec spawn count = %d, want 1 — the armed fallback must exec-spawn exactly once", execCount)
++	}
++
++	// The exec path honours the LANE's model/provider.
++	args, err := os.ReadFile(capture)
++	if err != nil {
++		t.Fatalf("read fake-hermes capture (the exec spawn never ran the fake binary): %v", err)
++	}
++	joined := string(args)
++	if !strings.Contains(joined, "-m lane-model-16978") {
++		t.Errorf("exec args = %q — missing the lane's model (silent default?)", joined)
++	}
++	if !strings.Contains(joined, "--provider lane-provider-16978") {
++		t.Errorf("exec args = %q — missing the lane's provider (silent default?)", joined)
++	}
++	if strings.Contains(joined, "deepseek-v4-flash") || strings.Contains(joined, "deepseek-foreman") {
++		t.Errorf("exec args = %q — carries the spawner env defaults; the lane pair must win", joined)
++	}
++}
++
++// TestSCHEDGAP16978_PinnedLaneKeepsLoudNoExecOn503 is the boundary: the same
++// stub gateway (503 on every hop) at the same boot default, but the lane is
++// ROUTER-PINNED (routing_mode=fixed). The pin stays loud: no exec spawn, the
++// tick is dropped with the classified gateway error naming the disabled
++// fallback — a failed pin must stay visible, not silently re-homed onto a
++// local process the operator did not choose.
++func TestSCHEDGAP16978_PinnedLaneKeepsLoudNoExecOn503(t *testing.T) {
++	db := newTestDB(t)
++	mustCreateProjectINFRA012(t, db, "s16978-pinned")
++
++	gw := newS16978Gateway503(t)
++
++	spawner := NewSpawner(db, 4)
++	spawner.SetGatewayClient(NewGatewayClient(gw.srv.URL, "k", 5*time.Second))
++	// NO SetNoExecFallback call — the pin gate holds at the boot default.
++	spawner.SetGatewayTransientRetries(1)
++
++	project := PackedProject{
++		Name:        "s16978-pinned",
++		Workdir:     t.TempDir(),
++		Model:       "pin-model-16978",
++		Provider:    "pin-provider-16978",
++		RoutingMode: "fixed", // the operator hard-pinned this lane
++	}
++	tick, err := spawner.Spawn(project, "s16978-pinned-2026-11-08-10-00-00")
++	if err == nil {
++		t.Fatal("Spawn returned nil error — a pinned lane under the default flag must keep the loud drop on 503")
++	}
++	if tick != nil {
++		t.Fatal("Spawn returned a tick — a pinned lane must not run via exec fallback")
++	}
++	if !strings.Contains(err.Error(), "exec fallback disabled") {
++		t.Errorf("error = %q, want the classified drop wrapper naming the disabled fallback", err.Error())
++	}
++	_, execCount := spawner.SpawnMethodCounts()
++	if execCount != 0 {
++		t.Errorf("exec spawn count = %d, want 0 — the pinned lane must never exec-spawn on 503", execCount)
++	}
++}
++
++// TestSCHEDGAP16978_SlowGatewayNeverFiresExecFallback proves the SECOND
++// acceptance criterion in BOTH cases: the exec fallback NEVER fires while the
++// gateway is merely SLOW. The stub accepts the connection and stalls past the
++// per-turn deadline (SCHED-GAP-117 supervised POST) on every hop — no HTTP
++// error ever arrives. The lane is UNPINNED and the fallback IS armed (the
++// strongest form: even armed, slowness must not mint a local CLI spawn on a
++// host the load gate may be defending), so the tick must land the STALLED
++// failure and the fake hermes must never run.
++func TestSCHEDGAP16978_SlowGatewayNeverFiresExecFallback(t *testing.T) {
++	if testing.Short() {
++		t.Skip("exec-marker probe relies on the fake hermes binary — skip in short mode")
++	}
++	db := newTestDB(t)
++	mustCreateProjectINFRA012(t, db, "s16978-slow")
++
++	// A gateway that never answers within the turn deadline: park the
++	// handler well past the (shrunken) per-turn deadline.
++	release := make(chan struct{})
++	gw := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		<-release
++		w.WriteHeader(http.StatusOK)
++	}))
++	t.Cleanup(gw.Close)
++	t.Cleanup(func() { close(release) })
++
++	capture := s16978FakeHermes(t)
++
++	spawner := NewSpawner(db, 4)
++	spawner.SetGatewayClient(NewGatewayClient(gw.URL, "k", 5*time.Second))
++	// NO SetNoExecFallback call — armed at the boot default, and still no
++	// exec on a slow gateway.
++	// The per-turn deadline is what classifies SLOW: 80ms of zero progress
++	// trips the SCHED-GAP-117 supervised stall well inside the test budget.
++	spawner.SetGatewayResponseTimeout(80 * time.Millisecond)
++
++	project := PackedProject{
++		Name:     "s16978-slow",
++		Workdir:  t.TempDir(),
++		Model:    "lane-model-16978",
++		Provider: "lane-provider-16978",
++		// No RoutingMode — unpinned, so the fallback IS armed.
++	}
++	tick, err := spawner.Spawn(project, "s16978-slow-2026-11-08-10-00-00")
++	if err != nil {
++		t.Fatalf("Spawn: %v", err)
++	}
++	if tick == nil {
++		t.Fatal("Spawn returned nil tick — a stalled turn must return the classified row")
++	}
++	outcome := tick.Wait()
++	if outcome.Status != TickFailed {
++		t.Fatalf("Wait() status = %s (error %q), want %s — a merely slow gateway is a STALLED failure, not a completion",
++			outcome.Status, outcome.Error, TickFailed)
++	}
++	if !strings.Contains(outcome.Error, "stalled: no progress") {
++		t.Errorf("error = %q, want the SCHED-GAP-117 stall classification", outcome.Error)
++	}
++
++	// The load-gate invariant: slowness never minted a local CLI spawn.
++	if _, execCount := spawner.SpawnMethodCounts(); execCount != 0 {
++		t.Errorf("exec spawn count = %d, want 0 — the exec fallback must never fire while the gateway is merely slow", execCount)
++	}
++	if _, err := os.Stat(capture); err == nil {
++		args, _ := os.ReadFile(capture)
++		t.Errorf("fake hermes was invoked (args %q) — a slow gateway must not exec-spawn", string(args))
++	}
++}
++
++// TestSCHEDGAP16978_ExecFallbackArmedPolicy pins the policy MATRIX itself so
++// the arming verdict cannot drift silently: the boot default (flag unset →
++// false) arms non-pinned lanes only; a lane- or namespace-level routing pin
++// disarms unconditionally; passing the flag restores strict mode on every
++// lane, pins included.
++func TestSCHEDGAP16978_ExecFallbackArmedPolicy(t *testing.T) {
++	s := NewSpawner(nil, 1)
++	cases := []struct {
++		name       string
++		flag       *bool
++		project    PackedProject
++		wantArmed  bool
++		wantPinned bool
++	}{
++		{
++			name:      "boot default, unpinned lane: ARMED",
++			flag:      nil,
++			project:   PackedProject{Name: "lane"},
++			wantArmed: true, wantPinned: false,
++		},
++		{
++			name: "boot default, lane pin: NOT armed",
++			flag: nil,
++			project: PackedProject{
++				Name: "lane", RoutingMode: "fixed",
++			},
++			wantArmed: false, wantPinned: true,
++		},
++		{
++			name: "boot default, namespace pin: NOT armed",
++			flag: nil,
++			project: PackedProject{
++				Name: "lane", NamespaceRoutingMode: "fixed",
++			},
++			wantArmed: false, wantPinned: true,
++		},
++		{
++			name: "flag true, unpinned lane: NOT armed (strict mode)",
++			flag: boolPtr(true),
++			project: PackedProject{
++				Name: "lane",
++			},
++			wantArmed: false, wantPinned: false,
++		},
++		{
++			name: "flag true, lane pin: NOT armed",
++			flag: boolPtr(true),
++			project: PackedProject{
++				Name: "lane", RoutingMode: "fixed",
++			},
++			wantArmed: false, wantPinned: true,
++		},
++		{
++			name: "flag false explicit, lane pin: still NOT armed (pin gate unconditional)",
++			flag: boolPtr(false),
++			project: PackedProject{
++				Name: "lane", RoutingMode: "fixed",
++			},
++			wantArmed: false, wantPinned: true,
++		},
++	}
++	for _, tc := range cases {
++		if tc.flag != nil {
++			s.SetNoExecFallback(*tc.flag)
++		} else {
++			s.SetNoExecFallback(false) // the boot default
++		}
++		if got := s.routerPinned(tc.project); got != tc.wantPinned {
++			t.Errorf("%s: routerPinned = %v, want %v", tc.name, got, tc.wantPinned)
++		}
++		if got := s.execFallbackArmed(tc.project); got != tc.wantArmed {
++			t.Errorf("%s: execFallbackArmed = %v, want %v", tc.name, got, tc.wantArmed)
++		}
++	}
++}
++
++func boolPtr(v bool) *bool { return &v }
+diff --git a/internal/scheduler/spawn.go b/internal/scheduler/spawn.go
+index 44762e2e..fda00244 100644
+--- a/internal/scheduler/spawn.go
++++ b/internal/scheduler/spawn.go
+@@ -1012,11 +1012,48 @@ func (s *Spawner) guardAborted(tickID string) bool {
+ 	return v
+ }
+ 
+-// SetNoExecFallback disables the exec.Command fallback when gateway spawns fail.
++// SetNoExecFallback disables the exec.Command fallback on gateway failure
++// (SCHED-GAP-16978 semantics). The flag DEFAULT flips to false: out of the
++// box the fallback is ARMED for every lane that is NOT router-pinned, so a
++// gateway 5xx no longer kills a tick the harness could run locally
++// (measured 2026-11-03 and in the 2026-11-06 census: 58 of 748 resolved
++// ticks died on gateway refusals). Passing the flag restores strict mode —
++// no exec spawn on any lane, the pre-16978 behavior byte-for-byte. A
++// router-pinned lane never exec-fallbacks either way (execFallbackArmed):
++// the operator chose that pair, and re-homing the tick onto a local
++// process would mask the pin's failure.
+ func (s *Spawner) SetNoExecFallback(v bool) {
+ 	s.noExecFallback = v
+ }
+ 
++// routerPinned reports whether the lane's routing policy resolves to FIXED —
++// the operator hard-pinned the lane through the layered routing_mode
++// (projects.routing_mode > namespaces.routing_mode > the daemon-wide
++// SCHEDULER_FOREMAN_ROUTING_MODE env default; foreman_routing.go). This is
++// the same pin mechanism the SCHED-GAP-16978 census measured as the worse
++// cohort on gateway refusals.
++func (s *Spawner) routerPinned(project PackedProject) bool {
++	return s.routingMode(project) == "fixed"
++}
++
++// execFallbackArmed (SCHED-GAP-16978) resolves whether THIS lane may fall
++// back to a local exec spawn when its gateway POST fails:
++//
++//	armed = --no-exec-fallback NOT passed (the new default)
++//	        AND the lane is NOT router-pinned
++//
++// The knob is a global disable (flag true = strict mode on every lane, the
++// pre-16978 behavior byte-for-byte); the pin gate is unconditional — no flag
++// value arms a router-pinned lane. The SLOW-gateway boundary is deliberate
++// and unchanged (SCHED-GAP-117): a merely slow gateway trips the per-turn
++// deadline into the STALLED branch, which returns before any exec decision —
++// only a FAILED POST (HTTP error, refused dial, dead stream) reaches this
++// fallback. Local CLI spawns on a saturated host are exactly what the load
++// gate exists to prevent; slowness must never mint one.
++func (s *Spawner) execFallbackArmed(project PackedProject) bool {
++	return !s.noExecFallback && !s.routerPinned(project)
++}
++
+ // SetTickPushDisabled (SCHED-GAP-1594) turns the per-tick git push at tick
+ // exit (tick_push.go) on or off. Default is off — disabled=false keeps the
+ // SCHED-GAP-1694 push-at-exit behavior byte-identical. When disabled=true a
+@@ -1711,15 +1748,20 @@ func (s *Spawner) Spawn(project PackedProject, tickID string) (*SpawnedTick, err
+ 
+ 		prompt := s.buildSpawnPrompt(project, tickID)
+ 
+-		// GAP-048: when the gateway was unreachable at startup and
+-		// noExecFallback is set, the spawner has no HTTP client (gateway is
+-		// nil) and must NOT silently degrade to exec.Command. Without this
+-		// guard the nil-gateway path falls straight through to the exec spawn
+-		// block below, bypassing the noExecFallback check that only lives
+-		// inside the gateway-fail branch — the daemon exec-spawns forever
+-		// even though the flag says to stay idle. The background reconnector
+-		// will SetGatewayClient when the gateway recovers, re-engaging HTTP.
+-		if s.gateway == nil && s.noExecFallback {
++		// GAP-048 + SCHED-GAP-16978: when the gateway was unreachable at
++		// startup the spawner has no HTTP client (gateway is nil). Whether
++		// that may degrade to the exec spawn block below is a PER-LANE
++		// policy: execFallbackArmed arms the fallback for every lane that
++		// is NOT router-pinned (the new default), so an unpinned lane
++		// exec-spawns through the outage and the background reconnector
++		// re-engages HTTP when the gateway recovers. A router-pinned lane —
++		// or every lane when --no-exec-fallback is passed — keeps the
++		// GAP-048 contract: defer, never silently degrade to a local
++		// process. Without the armed check here the nil-gateway path would
++		// fall straight through to the exec spawn block below, bypassing
++		// the no-exec decision that otherwise lives inside the gateway-fail
++		// branch.
++		if s.gateway == nil && !s.execFallbackArmed(project) {
+ 			// SCHED-GAP-1664: a nil gateway client with exec fallback
+ 			// disabled is a TRANSPORT DEFERRAL, not a lane failure. This is
+ 			// the residual nil-client race SCHED-GAP-170's pre-pick health
+@@ -1759,6 +1801,12 @@ func (s *Spawner) Spawn(project PackedProject, tickID string) (*SpawnedTick, err
+ 			return s.transientGatewayDeferral(project, tickID, dropErr, s.clock().Now(), model, provider, routerRate{}), nil
+ 		}
+ 
++		if s.gateway == nil {
++			// SCHED-GAP-16978: armed + nil client = exec-spawn through the
++			// outage. Name it, so scheduler.log shows why the tick went
++			// local instead of looking like a silent gateway skip.
++			log.Printf("GATEWAY: %s tick=%s no gateway client — exec fallback armed for this lane (non-pinned, SCHED-GAP-16978) — spawning local foreman", project.Name, tickID)
++		}
+ 		// Try HTTP gateway spawn first (zero process overhead).
+ 		if s.gateway != nil {
+ 			reqStart := s.clock().Now() // SCHED-GAP-029: capture before SendResponse for git window
+@@ -2716,7 +2764,12 @@ func (s *Spawner) Spawn(project PackedProject, tickID string) (*SpawnedTick, err
+ 			if errors.Is(gwErr, ErrGatewayKeyRejected) {
+ 				return nil, s.gatewayKeyRejected(project.Name, tickID, gwErr)
+ 			}
+-			if s.noExecFallback {
++			if !s.execFallbackArmed(project) {
++				// SCHED-GAP-16978: this block is the NOT-ARMED lane class —
++				// every lane when --no-exec-fallback is passed, and
++				// router-pinned lanes always. An ARMED lane never enters
++				// here: its gateway failure falls through to the exec
++				// fallback below and the tick still runs locally.
+ 				// SCHED-GAP-203: a TRANSIENT gateway blip is a DEFERRAL, not a
+ 				// lane failure. Everything classified ErrGatewayTransient —
+ 				// including the two shapes measured on the live daemon
