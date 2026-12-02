@@ -190,6 +190,12 @@ type Spawner struct {
 	gatewayEndpoints map[string]*GatewayClient
 	gwMu             sync.Mutex
 
+	// SCHED-GAP-17097: the fleet-level voice for a nil client. The per-tick
+	// DEFERRED line and HIGH event already exist; this adds ONE line per
+	// window naming the missing endpoint/key source, so hours of deferrals
+	// read as one outage instead of routine lane noise.
+	gwMissingWarn gatewayClientMissingWarner
+
 	// events is an optional EventLogger. When set, terminal gateway-key
 	// rejections (GAP-035) emit a HIGH event so a key regression is
 	// immediately visible instead of producing thousands of silent failed
@@ -1892,6 +1898,11 @@ func (s *Spawner) Spawn(project PackedProject, tickID string) (*SpawnedTick, err
 			// DEFERRED lines per deferred tick, one of them blaming a
 			// transient blip on a gateway the daemon never had a client for.
 			dropErr := fmt.Errorf("no gateway client and exec fallback disabled for %s", project.Name)
+			// SCHED-GAP-17097: one fleet-level line per window naming the
+			// endpoint/key source that never resolved. Additive only — the
+			// outcome, the per-tick DEFERRED line and the HIGH event below
+			// are unchanged.
+			s.gwMissingWarn.note(s.clock().Now(), s.gatewayURL, s.gatewayKey, project.Name, log.Printf)
 			log.Printf("DEFERRED: %s tick=%s no gateway client and exec fallback disabled — deferring (NOT a lane failure)", project.Name, tickID)
 			if s.events != nil {
 				s.events.Emit(context.Background(), SeverityHigh, "spawn",

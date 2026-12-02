@@ -1205,6 +1205,16 @@ func main() {
 	}
 
 	// Wire gateway HTTP client with retry (FEAT-003).
+	// SCHED-GAP-17097: an unconfigured endpoint/key used to be silent here —
+	// the only signal was the health gate's "NOT ARMED" line, while every
+	// admission deferred with "no gateway client and exec fallback disabled".
+	// Name the missing input once, at the same moment the client would have
+	// been built, so the cause is readable from the first deferral.
+	if *gatewayURL == "" || *gatewayKey == "" {
+		log.Printf("GATEWAY-CLIENT: NOT CONFIGURED — gateway-url=%s gateway-key=%s; spawns will defer with "+
+			"'no gateway client and exec fallback disabled' until a client is installed (SCHED-GAP-17097)",
+			presenceLabel(*gatewayURL), presenceLabel(*gatewayKey))
+	}
 	if *gatewayURL != "" && *gatewayKey != "" {
 		gwClient := scheduler.NewGatewayClient(*gatewayURL, *gatewayKey, *tickTimeout)
 		gwClient.SetClock(clk)
@@ -1230,6 +1240,13 @@ func main() {
 		// has no HTTP client and drops ticks until the background reconnector
 		// re-engages HTTP. Without the flag, fall back to exec as before.
 		if !gwConnected.Load() {
+			// SCHED-GAP-17097: name the consequence in fleet terms. The
+			// existing WARNs describe the retry ladder; this line states
+			// what an operator will actually see for the next hours.
+			log.Printf("GATEWAY-CLIENT: startup warm-up FAILED after 10 attempts — endpoint=%s key_source=%s; "+
+				"every admission defers with 'no gateway client and exec fallback disabled' until the "+
+				"background reconnector (60s cadence) derives one (SCHED-GAP-17097)",
+				*gatewayURL, keySourceLabel(*gatewayKey))
 			if *noExecFallback {
 				log.Printf("WARN: gateway %s unreachable after 10 retries — exec fallback disabled (--no-exec-fallback), staying idle", *gatewayURL)
 				loop.EmitHighEvent("gateway", "gateway unreachable at startup and exec fallback disabled — staying idle", map[string]any{
