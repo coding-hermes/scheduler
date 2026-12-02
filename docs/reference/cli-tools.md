@@ -604,6 +604,13 @@ a thin adapter too: it parses its surface, builds a `bus.WorkItem`, and hands it
 to `bus.Client.Dispatch` — it resolves no target, looks up no lane and retries
 nothing, because those belong to the scheduler.
 
+**A reply target is mandatory.** Every dispatch names the inbox its answer must
+reach (`payload.reply_to`), resolved from `--reply-to`, then `CRIER_REPLY_TO`,
+then `[crier].reply_to` in the TOML file named by `--config`/`SCHEDULER_CONFIG`.
+With all three empty the run exits 2 before any bus validation, so every example
+below carries a reply target and runs rc=0 in a fresh checkout with no config
+file and no environment.
+
 **It never names a task.** The envelope carries the lane the scheduler picked, a
 board/workdir reference the agent resolves against its own checkout, and a
 correlation id: the scheduler picks the LANE, the foreman picks the TASK. That
@@ -623,13 +630,21 @@ go run ./cmd/scheduler-dispatch --help
 
 go build -o /tmp/scheduler-dispatch ./cmd/scheduler-dispatch/
 
+# 0. A reply target is MANDATORY (it names the inbox the answer reaches).
+#    Any one of these three sources is enough:
+#      --reply-to sched-inbox                    (the flag, used below)
+#      export CRIER_REPLY_TO=sched-inbox         (the env var)
+#      [crier] reply_to = "sched-inbox"          (in the file given via
+#      --config <path> or SCHEDULER_CONFIG — see "Config file" below)
+
 # 1. Evidence before action: render the endpoint and the exact body, send nothing.
+#    Passes --reply-to, so this runs rc=0 with no config file and no environment.
 /tmp/scheduler-dispatch auger --lane docs --board /srv/fleet/tasks.jsonl \
-  --text-file /tmp/directive.txt --dry-run
+  --text-file /tmp/directive.txt --reply-to sched-inbox --dry-run
 
 # 2. The real hand-out (same flags, minus --dry-run).
 /tmp/scheduler-dispatch auger --lane docs --board /srv/fleet/tasks.jsonl \
-  --text-file /tmp/directive.txt --corr-id docs-2026-11-07-1
+  --text-file /tmp/directive.txt --reply-to sched-inbox --corr-id docs-2026-11-07-1
 ```
 
 The usage stanza of that probe (measured; exit status **2**), with the
@@ -656,91 +671,141 @@ flags:
   --text-file <path>     read the directive from a file (same member; mutually
                          exclusive with --text — quoting a long prompt in argv
                          is how a shell mangles it)
-  --url <url>            Crier relay base URL (env CRIER_URL; default http://127.0.0.1:8767)
+  --url <url>            Crier relay base URL (env CRIER_URL; config [crier].url; default http://127.0.0.1:8767)
   --scheduler-id <id>    sender identity (env SCHEDULER_ID; default karaHermes-mde-7840hs)
+  --reply-to <id>        reply inbox identity (env CRIER_REPLY_TO; config [crier].reply_to)
+  --config <path>        TOML config file (env SCHEDULER_CONFIG)
   --dry-run              print the endpoint + exact body, send nothing
   --json                 print the receipt as JSON
 
-env: CRIER_URL, CRIER_AUTH_TOKEN (the credential — never a flag), SCHEDULER_ID
+env: CRIER_URL, CRIER_AUTH_TOKEN (the credential — never a flag), SCHEDULER_ID, CRIER_REPLY_TO, SCHEDULER_CONFIG
 
 exit: 0 accepted; 1 not accepted (refused / unknown target / unreachable); 2 usage
 ```
+
+The flag and `env:` lines above are pinned to the binary by
+`TestDocsPageMatchesSchedulerDispatchHelp` (`cmd/scheduler-dispatch/
+docs_reference_test.go`), which fails the suite if the block drifts from the
+built surface.
 
 ### Positional
 
 | Position | Rule |
 |----------|------|
-| `<agent-id>` | exactly one, required — the registered agent the work is addressed to (`main.go:131-140`) |
+| `<agent-id>` | exactly one, required — the registered agent the work is addressed to (`main.go:143-152`) |
 
 Zero or more than one positional prints the usage block and exits **2**
-(`main.go:136-139`). The id is trimmed; a whitespace-only id passes the count
+(`main.go:147-151`). The id is trimmed; a whitespace-only id passes the count
 check and is then refused by `BuildDispatch` as `bus: dispatch refused: agent id
-is required` (exit 2). Positionals may appear anywhere among the flags
-(`splitPositionals`, `main.go:246-276`), and `--` ends flag parsing.
+is required` (exit 2) — but the reply-target check (validation step 7 below)
+runs first, so with no reply target configured the refusal names that instead
+(measured). Positionals may appear anywhere among the flags
+(`splitPositionals`, `main.go:283-315`), and `--` ends flag parsing.
 
 ### Flags
 
 | Flag | Type | Default | Effect | Source |
 |------|------|---------|--------|--------|
-| `--lane <lane>` | string | `""` | lane whose work this is; **required** (validated in the bus, not the flag surface) | `main.go:119`, `dispatch.go:147-149` |
-| `--board <ref>` | string | `""` | a reference the agent resolves (path, or `path@host`); one of board/workdir is required | `main.go:120`, `dispatch.go:150-152` |
-| `--workdir <ref>` | string | `""` | a workdir reference the agent resolves; one of board/workdir is required | `main.go:121` |
-| `--corr-id <id>` | string | `""` → minted | correlation id; also the relay `request_id` and `idempotency_key`, so retrying the same id is safe | `main.go:122`, `dispatch.go:274-285` |
-| `--text <directive>` | string | `""` | inline directive; sent base64 as `payload.text_b64` | `main.go:123`, `dispatch.go:196-203` |
-| `--text-file <path>` | string | `""` | read the directive from a file; mutually exclusive with `--text` | `main.go:124,203-221` |
-| `--url <url>` | string | `""` → `CRIER_URL` → `http://127.0.0.1:8767` | relay base URL | `main.go:125,142` |
-| `--scheduler-id <id>` | string | `""` → `SCHEDULER_ID` → short hostname → `scheduler` | sender identity (`payload.scheduler_id`, `sender`) | `main.go:126,63-76,143` |
-| `--dry-run` | bool | `false` | render the endpoint and exact body, open no connection | `main.go:127,168-171` |
-| `--json` | bool | `false` | print the accept receipt as indented JSON | `main.go:128,182-187` |
+| `--lane <lane>` | string | `""` | lane whose work this is; **required** (validated in the bus, not the flag surface) | `main.go:129`, `dispatch.go:147-149` |
+| `--board <ref>` | string | `""` | a reference the agent resolves (path, or `path@host`); one of board/workdir is required | `main.go:130`, `dispatch.go:150-152` |
+| `--workdir <ref>` | string | `""` | a workdir reference the agent resolves; one of board/workdir is required | `main.go:131` |
+| `--corr-id <id>` | string | `""` → minted | correlation id; also the relay `request_id` and `idempotency_key`, so retrying the same id is safe | `main.go:132`, `dispatch.go:274-285` |
+| `--text <directive>` | string | `""` | inline directive; sent base64 as `payload.text_b64` | `main.go:133`, `dispatch.go:196-203` |
+| `--text-file <path>` | string | `""` | read the directive from a file; mutually exclusive with `--text` | `main.go:134,240-258` |
+| `--url <url>` | string | `""` → `CRIER_URL` → `[crier].url` (config) → `http://127.0.0.1:8767` | relay base URL | `main.go:135,167` |
+| `--scheduler-id <id>` | string | `""` → `SCHEDULER_ID` → short hostname → `scheduler` | sender identity (`payload.scheduler_id`, `sender`) | `main.go:136,65-80,168` |
+| `--reply-to <id>` | string | `""` → `CRIER_REPLY_TO` → `[crier].reply_to` | the **mandatory** reply target: `payload.reply_to`, the inbox the agent's answer is addressed to; all three sources empty ⇒ exit 2 before any bus validation | `main.go:137,169,176-179`, `dispatch.go:189-191` |
+| `--config <path>` | string | `""` → `SCHEDULER_CONFIG` | TOML config file read for `[crier].url` and `[crier].reply_to` (see [Config file](#config-file)); a set-but-unreadable or unparseable path exits 2 | `main.go:138,154-166` |
+| `--dry-run` | bool | `false` | render the endpoint and exact body, open no connection | `main.go:139,196-199` |
+| `--json` | bool | `false` | print the accept receipt as indented JSON | `main.go:140,210-215` |
 
 All value-taking flags are mirrored in the hoister's map
-(`main.go:247-256`), so `--flag V` and `--flag=V` both work here — including
+(`main.go:284-294`), so `--flag V` and `--flag=V` both work here — including
 `--text` and `--text-file`, whose omission from that map would have turned their
-argument into a positional and produced a phantom usage error (`main.go:250-254`).
+argument into a positional and produced a phantom usage error (`main.go:288-293`);
+`--reply-to` and `--config` are mirrored too (`main.go:287`).
 
 ### Environment
 
 | Variable | Read at | Effect |
 |----------|---------|--------|
-| `CRIER_URL` | `main.go:54,142` | relay base URL; overridden by `--url` |
-| `CRIER_AUTH_TOKEN` | `main.go:144` | relay credential, sent as `Authorization: Bearer …` **only when non-empty** |
-| `SCHEDULER_ID` | `main.go:64` | sender identity; overridden by `--scheduler-id`, else the short hostname, else the literal `scheduler` |
+| `CRIER_URL` | `main.go:167` | relay base URL; overridden by `--url`; consulted before the config file's `[crier].url` |
+| `CRIER_AUTH_TOKEN` | `main.go:170` | relay credential, sent as `Authorization: Bearer *** **only when non-empty** |
+| `SCHEDULER_ID` | `main.go:68,168` | sender identity; overridden by `--scheduler-id`, else the short hostname, else the literal `scheduler` |
+| `CRIER_REPLY_TO` | `main.go:169` | the reply target (`payload.reply_to`); overridden by `--reply-to`, consulted before the config file's `[crier].reply_to`; all three sources empty ⇒ exit 2 |
+| `SCHEDULER_CONFIG` | `main.go:154` | TOML config file path; overridden by `--config` |
 
 No other variable is read (`grep os.Getenv cmd/scheduler-dispatch/*.go` finds only
 `envOr`'s keys).
 
-### Validation — all of it happens before I/O, all of it exits 2
+### Config file
 
-| Rule | Exact message |
-|------|---------------|
-| lane required | `bus: dispatch: lane is required` |
-| board **or** workdir required | `bus: dispatch: a board or workdir reference is required` |
-| directive must not parse as JSON | `bus: dispatch: text is a JSON blob, not a directive` |
-| `--text` + `--text-file` together | `--text and --text-file are mutually exclusive` |
-| `--text-file` unreadable | `--text-file <path>: open <path>: no such file or directory` |
-| `--text-file` empty | `--text-file <path> is empty` |
-| positional count ≠ 1 | the usage block |
+`--config <path>` (or `SCHEDULER_CONFIG`) names a scheduler TOML file the CLI
+reads for the two values the daemon configures under `[crier]`. The decode is
+the CLI's own — `internal/config`'s loader is not involved, and exactly these
+two keys are read (`main.go:154-166`):
 
-The first three come from `bus.WorkItem.validate` (`dispatch.go:146-168`), so
-they print a single `scheduler-dispatch: …` line and exit 2 **without** the
-usage block. The JSON refusal exists because a harness handed a JSON blob is
+| Key | Feeds | Precedence |
+|-----|-------|------------|
+| `[crier] url` | relay base URL | after `--url` and `CRIER_URL`, before the built-in default |
+| `[crier] reply_to` | the mandatory reply target (`payload.reply_to`) | after `--reply-to` and `CRIER_REPLY_TO` |
+
+Every other key in the file is ignored. A configured path that cannot be read
+or parsed is a usage error — `scheduler-dispatch: config <path>: ...`, exit 2 —
+reported after the flag and positional checks but before the directive and
+reply-target resolution, so a broken config file is named even when the run
+would fail a later check too.
+
+### Validation — measured order, all of it before I/O, all of it exits 2
+
+The checks run in this exact order on the built binary; the first refusal wins.
+Each message below is the full stderr line:
+
+| # | Check | Exact message |
+|---|-------|---------------|
+| 1 | flag parse error (unknown flag, missing value) | the flag package's error line, then the usage block |
+| 2 | positional count ≠ 1 | the usage block |
+| 3 | `--config`/`SCHEDULER_CONFIG` file unreadable or unparseable | `scheduler-dispatch: config <path>: open <path>: no such file or directory` |
+| 4 | `--text` + `--text-file` together | `scheduler-dispatch: --text and --text-file are mutually exclusive` |
+| 5 | `--text-file` unreadable | `scheduler-dispatch: --text-file <path>: open <path>: no such file or directory` |
+| 6 | `--text-file` empty | `scheduler-dispatch: --text-file <path> is empty` |
+| 7 | **no reply target** — `--reply-to`, `CRIER_REPLY_TO` and `[crier].reply_to` all empty | `scheduler-dispatch: reply target is required (--reply-to, CRIER_REPLY_TO, or [crier].reply_to)` |
+| 8 | agent id empty/whitespace | `scheduler-dispatch: bus: dispatch refused: agent id is required` |
+| 9 | lane required | `scheduler-dispatch: bus: dispatch: lane is required` |
+| 10 | board **or** workdir required | `scheduler-dispatch: bus: dispatch: a board or workdir reference is required` |
+| 11 | directive must not parse as JSON | `scheduler-dispatch: bus: dispatch: text is a JSON blob, not a directive` |
+
+Rows 1-2 print the usage block; rows 3-11 print a single
+`scheduler-dispatch: …` line and nothing else. Rows 8-11 come from
+`bus.BuildDispatch` and `bus.WorkItem.validate` (`dispatch.go:266-273,
+146-168`); rows 3-7 are the CLI's own post-parse checks
+(`main.go:154-179,240-258`). The order is load-bearing and measured: with no
+reply target configured, `auger --dry-run` refuses on row 7 — the reply-target
+refusal **precedes** lane-required, board-or-workdir-required and the
+JSON-blob refusal — while the text-file checks (rows 4-6) precede the
+reply-target check, so `--text a --text-file f` with no reply target names the
+mutual exclusion, not the missing target.
+
+The JSON refusal exists because a harness handed a JSON blob is
 asked to execute an envelope rather than a task (CF-139): the test is "parses as
 JSON", not "starts with a bracket", so a real directive opening with
 `[Scheduler tick: …]` still passes.
 
 ### The `--dry-run` contract
 
-Measured with `--lane docs --board /tmp/board.jsonl`:
+Measured with `--lane docs --board /tmp/board.jsonl --reply-to scheduler-inbox`:
 
 ```
 DRY RUN (nothing sent)
   POST http://127.0.0.1:8767/agents/auger/inbox
-  corr_id: q-karaHermes-mde-7840hs-1794047773390669368-0000000000000001
-  body: {"payload":{"board":"/tmp/board.jsonl","corr_id":"q-karaHermes-mde-7840hs-1794047773390669368-0000000000000001","issued_at":"2026-11-07T10:36:13.390669368Z","kind":"work.dispatch","lane":"docs","scheduler_id":"karaHermes-mde-7840hs"},"sender":"scheduler-karaHermes-mde-7840hs","request_id":"q-karaHermes-mde-7840hs-1794047773390669368-0000000000000001","idempotency_key":"q-karaHermes-mde-7840hs-1794047773390669368-0000000000000001"}
+  corr_id: q-karaHermes-mde-7840hs-1796200466813648506-0000000000000001
+  body: {"payload":{"board":"/tmp/board.jsonl","corr_id":"q-karaHermes-mde-7840hs-1796200466813648506-0000000000000001","issued_at":"2026-12-02T08:34:26.813648506Z","kind":"work.dispatch","lane":"docs","reply_to":"scheduler-inbox","scheduler_id":"karaHermes-mde-7840hs","text_b64":"W1NjaGVkdWxlciBkaXNwYXRjaF0gQ2Fycnkgb3V0IGxhbmUgImRvY3MiIHVzaW5nIGJvYXJkICIvdG1wL2JvYXJkLmpzb25sIiBhbmQgd29ya2RpciAiIi4="},"sender":"scheduler-karaHermes-mde-7840hs","request_id":"q-karaHermes-mde-7840hs-1796200466813648506-0000000000000001","idempotency_key":"q-karaHermes-mde-7840hs-1796200466813648506-0000000000000001"}
 ```
 
 - It performs **no** HTTP request (a stub relay on `--url` records zero
-  requests), opens no socket and exits **0**.
+  requests), opens no socket and exits **0** — but only after validation
+  passes: a missing reply target exits 2 even under `--dry-run` (measured),
+  which is why the example above carries `--reply-to`.
 - The body is rendered by the same `bus.BuildDispatch` call the live path uses,
   so the member set and bytes match that invocation exactly.
 - The correlation id and `issued_at` are minted **per invocation**: to send the
@@ -760,7 +825,7 @@ DRY RUN (nothing sent)
 | `payload.board` | only when `--board` is set | the board reference |
 | `payload.workdir` | only when `--workdir` is set | the workdir reference |
 | `payload.text_b64` | only when a directive resolved | **base64** (std encoding) of the directive — never plain `text` (`dispatch.go:196-203`) |
-| `payload.reply_to` | **never from this CLI** | no flag sets `WorkItem.ReplyTo` |
+| `payload.reply_to` | always (mandatory) | `--reply-to`, else `CRIER_REPLY_TO`, else `[crier].reply_to`; an absent target exits 2 before validation (`main.go:169,176-179`) |
 | `payload.limits.wall_s` | **never from this CLI** | no `--wall-s` flag |
 | `sender` | always | `scheduler-<scheduler-id>` |
 | `request_id` | always | same value as `payload.corr_id` |
@@ -818,74 +883,94 @@ dispatch unreachable: Post "http://127.0.0.1:1/agents/auger/inbox": dial tcp
 |------|---------|----------|
 | `0` | the relay **accepted** the delivery | any 2xx accept (`201` inbox, `200` blocking webhook, `202` async/held), including an idempotent replay; `--dry-run` |
 | `1` | **not** accepted — the job was not handed out | relay `404` (unknown target, `bus: dispatch target unknown`), any other 4xx (`bus: dispatch refused`), any 5xx (`bus: dispatch unreachable`), or a dial/timeout failure |
-| `2` | usage or configuration error — nothing was attempted | positional count, unknown flag, missing `--lane`, missing board/workdir, JSON-looking directive, `--text` + `--text-file`, unreadable or empty `--text-file` |
+| `2` | usage or configuration error — nothing was attempted | positional count, unknown flag, missing `--lane`, missing board/workdir, JSON-looking directive, `--text` + `--text-file`, unreadable or empty `--text-file`, **no reply target** (`--reply-to`/`CRIER_REPLY_TO`/`[crier].reply_to` all empty), unreadable or unparseable `--config`/`SCHEDULER_CONFIG` file |
 
 Exit `0` means *accepted by the relay*, not *executed by the agent*: the
 dispatcher's own run is a separate fact (`docs/dispatch-spec.md`).
 
-Measured probes on the built binary (accept/refusal cases against local stubs):
+Measured probes on the built binary (2026-12-02; accept/refusal cases against
+local stub relays; the bus-validation refusals set `CRIER_REPLY_TO` so the
+reply-target check passes and the named rule is the one that fires):
 
 ```
 $ /tmp/scheduler-dispatch --help                                   → usage block on stderr, rc=2
 $ /tmp/scheduler-dispatch                                          → usage block, rc=2
 $ /tmp/scheduler-dispatch auger extra --lane docs --board b        → usage block, rc=2
 $ /tmp/scheduler-dispatch --bogus auger --lane docs --board b      → "flag provided but not defined: -bogus" + usage, rc=2
-$ /tmp/scheduler-dispatch auger --workdir /tmp/x --dry-run         → "bus: dispatch: lane is required", rc=2
-$ /tmp/scheduler-dispatch auger --lane docs --dry-run              → "a board or workdir reference is required", rc=2
-$ /tmp/scheduler-dispatch '   ' --lane docs --board b --dry-run    → "bus: dispatch refused: agent id is required", rc=2
-$ /tmp/scheduler-dispatch auger --lane docs --board b --text '{"x":1}' --dry-run
-                                                                   → "text is a JSON blob, not a directive", rc=2
+$ /tmp/scheduler-dispatch auger --lane docs --board b --dry-run
+      (no reply target anywhere) → "scheduler-dispatch: reply target is required (--reply-to, CRIER_REPLY_TO, or [crier].reply_to)", rc=2
+$ /tmp/scheduler-dispatch auger --dry-run
+      (no reply target AND no --lane) → the SAME reply-target refusal, rc=2 — it precedes lane-required
+$ /tmp/scheduler-dispatch auger --lane docs --board b --config /tmp/absent.toml --dry-run
+      → "scheduler-dispatch: config /tmp/absent.toml: open /tmp/absent.toml: no such file or directory", rc=2
+$ CRIER_REPLY_TO=sched-inbox /tmp/scheduler-dispatch auger --workdir /tmp/x --dry-run
+      → "scheduler-dispatch: bus: dispatch: lane is required", rc=2
+$ CRIER_REPLY_TO=sched-inbox /tmp/scheduler-dispatch auger --lane docs --dry-run
+      → "scheduler-dispatch: bus: dispatch: a board or workdir reference is required", rc=2
+$ CRIER_REPLY_TO=sched-inbox /tmp/scheduler-dispatch auger --lane docs --board b --text '{"x":1}' --dry-run
+      → "scheduler-dispatch: bus: dispatch: text is a JSON blob, not a directive", rc=2
+$ CRIER_REPLY_TO=sched-inbox /tmp/scheduler-dispatch '   ' --lane docs --board b --dry-run
+      → "scheduler-dispatch: bus: dispatch refused: agent id is required", rc=2
 $ /tmp/scheduler-dispatch auger --lane docs --board b --text a --text-file /etc/hostname --dry-run
-                                                                   → "--text and --text-file are mutually exclusive", rc=2
-$ /tmp/scheduler-dispatch auger --lane docs --board b --text-file /tmp/empty.txt --dry-run
-                                                                   → "--text-file /tmp/empty.txt is empty", rc=2
-$ /tmp/scheduler-dispatch auger --lane docs --board b --url http://127.0.0.1:1
-                                                                   → "NOT dispatched: … dispatch unreachable: … connection refused", rc=1
-$ /tmp/scheduler-dispatch auger --lane docs --board b --url <relay answering 404>
-                                                                   → "NOT dispatched: … dispatch target unknown: unknown agent", rc=1
-$ /tmp/scheduler-dispatch auger --lane docs --board b --url <relay answering 500>
-                                                                   → "NOT dispatched: … dispatch unreachable (500): relay exploded", rc=1
-$ /tmp/scheduler-dispatch auger --lane docs --board b --url <relay accepting>
-                                                                   → "DISPATCHED agent=auger lane=docs corr=… transport=inbox message=msg_01HSTUB replay=false", rc=0
+      → "scheduler-dispatch: --text and --text-file are mutually exclusive", rc=2 (fires BEFORE the reply-target check — no reply target set here)
+$ CRIER_REPLY_TO=sched-inbox /tmp/scheduler-dispatch auger --lane docs --board b --text-file /tmp/empty.txt --dry-run
+      → "scheduler-dispatch: --text-file /tmp/empty.txt is empty", rc=2
+$ CRIER_REPLY_TO=sched-inbox /tmp/scheduler-dispatch auger --lane docs --board b --url http://127.0.0.1:1
+      → "NOT dispatched: … dispatch unreachable: … connection refused", rc=1
+$ CRIER_REPLY_TO=sched-inbox /tmp/scheduler-dispatch auger --lane docs --board b --url <relay answering 404>
+      → "NOT dispatched: … dispatch target unknown: unknown agent", rc=1
+$ CRIER_REPLY_TO=sched-inbox /tmp/scheduler-dispatch auger --lane docs --board b --url <relay answering 500>
+      → "NOT dispatched: … dispatch unreachable (500): relay exploded", rc=1
+$ CRIER_REPLY_TO=sched-inbox /tmp/scheduler-dispatch auger --lane docs --board b --url <relay accepting>
+      → "DISPATCHED agent=auger lane=docs corr=… transport=inbox message=msg_01HSTUB replay=false", rc=0
 ```
 
 ### Where the help text and the code disagree
 
 1. **`--help` exits 2, not 0.** The flag set is built with `ContinueOnError` and
    `-h` is not defined, so `fs.Parse` returns `flag.ErrHelp` and `run` maps every
-   parse error — help included — to 2 (`main.go:117,132-134`). The block printed
+   parse error — help included — to 2 (`main.go:127,144-146`). The block printed
    is the same one a usage error prints. `go run ./cmd/scheduler-dispatch --help`
    also appends `exit status 2` to stderr and itself exits 1 (`go run`'s own
    wrapper), so measure the exit code on the built binary.
 2. **The help block is host-specific.** `--scheduler-id`'s default is resolved
-   and interpolated into the text at print time (`main.go:100,107`), so on this
+   and interpolated into the text at print time (`main.go:104,113`), so on this
    host it reads `default karaHermes-mde-7840hs`. Do not diff the block across
    hosts, and do not treat the printed hostname as a configured value.
 3. **Both `--board` and `--workdir` may be supplied**, although the usage line
    shows `(--board <ref> | --workdir <ref>)`. `validate` requires *at least*
    one, and the payload then carries both (measured; `dispatch.go:146-168,
    175-214`).
-4. **Half the validation prints no usage block.** A missing `--lane`, a missing
-   board/workdir reference, or a JSON-looking `--text` produces a single
-   `scheduler-dispatch: …` line and exit 2, because those rules live in the bus
-   library rather than the flag surface (`main.go:163-167`).
+4. **Half the validation prints no usage block.** A broken `--config` file, a
+   directive-flag conflict, an unreadable/empty `--text-file`, a missing reply
+   target, a missing `--lane`, a missing board/workdir reference, or a
+   JSON-looking `--text` produces a single `scheduler-dispatch: …` line and
+   exit 2: the bus rules live in the library (`dispatch.go:146-168`), and the
+   config/text/reply-target checks are the CLI's own post-parse checks
+   (`main.go:154-179,240-258`). Only the flag and positional errors print the
+   usage block; the measured order is the table above.
 5. **An empty `--text-file` is refused** (`is empty`) even though an absent
    directive is legal. The help's "Without it the payload has no directive
    member at all" describes omitting both directive flags, not pointing
    `--text-file` at an empty file.
 6. **`--json` only changes the success path.** A failure prints the human error
    line on stderr and nothing on stdout.
-7. **No `--wall-s` and no `--reply-to` flag.** A dispatch from this CLI therefore
-   never carries `payload.limits.wall_s` or `payload.reply_to`; the scheduler's
-   internal dispatch path sets both, which is why the fields exist on
-   `bus.WorkItem` (`dispatch.go:124,141`).
+7. **`--reply-to` exists; only `--wall-s` is unsettable from this CLI.**
+   `payload.reply_to` is populated from `--reply-to`, else `CRIER_REPLY_TO`,
+   else `[crier].reply_to` (`main.go:169`), and the reply target is MANDATORY:
+   an absent one exits 2 before any bus validation (`main.go:176-179`) —
+   measured: `auger --dry-run` with nothing else set refuses on the reply
+   target, not on lane-required. A dispatch from this CLI therefore never
+   carries only `payload.limits.wall_s` (there is no `--wall-s` flag); the
+   scheduler's internal dispatch path sets it, which is why the field exists on
+   `bus.WorkItem` (`dispatch.go:141`).
 8. **`--dry-run`'s body is byte-identical for that invocation only** — the
    correlation id and `issued_at` are minted per run, so a later real run differs
    unless you pass the printed id back via `--corr-id`.
-9. The `env:` line of the help lists the three variables correctly, but it is
+9. The `env:` line of the help lists the five variables correctly, but it is
    the only place `SCHEDULER_ID`'s host fallback (`short hostname`, then the
    literal `scheduler`) is not spelled out — the code path is
-   `main.go:63-76`.
+   `main.go:65-80`.
 
 ### Credentials
 
