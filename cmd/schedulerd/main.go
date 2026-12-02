@@ -513,7 +513,15 @@ func main() {
 	// SCHED-GAP-085 machine-checkable pass criterion. Runs BEFORE the main
 	// database is opened (no DB needed — board JSONL only). Prints each
 	// violation (id + missing fields), exits 0 when none / 1 when any.
+	//
+	// DOGFOOD-041: structural verification runs FIRST and refuses a torn,
+	// truncated, or otherwise malformed board with a line-numbered error —
+	// the lenient closure scan below skips damaged lines (by design, for the
+	// live tick gate), which would otherwise let a damaged board pass CI.
 	if *verifyBoardPath != "" {
+		if err := scheduler.VerifyBoardJSONL(*verifyBoardPath); err != nil {
+			log.Fatalf("VERIFY-BOARD FAILED: %v", err)
+		}
 		violations, err := scheduler.BoardClosureViolations(*verifyBoardPath)
 		if err != nil {
 			log.Fatalf("VERIFY-BOARD FAILED: %v", err)
