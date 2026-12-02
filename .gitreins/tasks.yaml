@@ -7293,3 +7293,15 @@ tasks:
   status: complete
   created_at: '2026-12-02T16:52:01.312977+00:00'
   completed_at: '2026-12-02T17:46:41.878856+00:00'
+- id: SCHED-GAP-17001
+  title: Board scan reads a truncated segment and concludes IDLE over real pending
+    rows
+  criteria:
+  - Run the scheduler's board-selection test fixture or add the regression test in
+    the existing scheduler test suite, then run `go test ./internal/scheduler/...`;
+    the test must read the complete board/event input and must print PASS when pending
+    dispatchable rows are present. Run the relevant dry-run path against a fixture
+    containing pending rows and quote its non-IDLE result; the command must exit 0.
+  status: complete
+  created_at: '2026-12-02T18:54:04.597009+00:00'
+  completed_at: '2026-12-02T19:54:07.796967+00:00'

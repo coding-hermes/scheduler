@@ -1,0 +1,30 @@
+{
+  "tick": "coding-hermes-scheduler-foreman-2026-12-02-18-26-27",
+  "block": "SCHED-GAP",
+  "path": "serial",
+  "path_reason": "slots=1: nproc 16, loadavg 41.48 at tick start -> max(1, min(6, 16-42)) = 1 (loaded box means ONE worker, not idle)",
+  "base": "c75ef4d0f70a7e98873e9e92148a72200d17e7b3",
+  "base_ref": "origin/main",
+  "worker_model": "z-ai/glm-5.3-flashx",
+  "worker_provider": "commandcode",
+  "wave_budget": 12,
+  "slots": 1,
+  "started_at": "2026-12-02T18:40:00-05:00",
+  "rows": [
+    {
+      "id": "SCHED-GAP-17001",
+      "branch": "wt/SCHED-GAP-17001",
+      "worktree": "/home/kara/worktrees/coding-hermes-scheduler/coding-herms-scheduler-SCHED-GAP-17001",
+      "base_sha": "c75ef4d0",
+      "scope": "board scan completeness in internal/scheduler (board_awareness/freshness/harvest/stale_pick) + regression test",
+      "independence": "serial tick: single worker; no depends_on edges on the row",
+      "brief": "/tmp/brief-SCHED-GAP-17001-182627.txt"
+    }
+  ],
+  "foreman_direct_in_parallel": [
+    {
+      "id": "SCHED-GAP-16977",
+      "mode": "closeout-only verification (implementation already landed as 918892ac): run idle+loaded probe arms, then close via sub-row SCHED-GAP-16977-R1"
+    }
+  ]
+}
