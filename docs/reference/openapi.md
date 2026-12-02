@@ -44,7 +44,7 @@ Split the path on `/`, brace-strip path parameters, split each segment again on 
 
 Why derived rather than hand-chosen: a muster consumer names its CLI verbs and MCP tools from the `operationId`, so the id is contract, not a nicety. Two forms were available — semantic ids (`pauseProject`, the shape [docs/muster-integration.md §5](../muster-integration.md) sketched and the shape the in-fleet boardctl precedent uses) or the derived form above. The derived form is the one this repo can **verify**: boardctl derives its ids from a route registry that it generates the whole spec from, while this repo's document is a hand-maintained constant, so a hand-authored id list would be one more artifact that drifts — exactly the failure mode the parity guard exists for. The derived ids are also the *same words* the unconsumed surface already produced (`get_api_v1_live` → `getApiV1Live`), so nothing a reader of the scope document learned is invalidated.
 
-If the owner prefers semantic ids, that is now a deliberate rename of 58 ids in one constant — i.e. exactly the breaking change [muster-scope.md §1](../muster-scope.md) warns about, and the reason they land **before** v1 instead of after a consumer exists.
+If the owner prefers semantic ids, that is now a deliberate rename of 79 ids in one constant — i.e. exactly the breaking change [muster-scope.md §1](../muster-scope.md) warns about, and the reason they land **before** v1 instead of after a consumer exists.
 
 ## Why there is no "MCP-safe subset" document (deltas considered)
 

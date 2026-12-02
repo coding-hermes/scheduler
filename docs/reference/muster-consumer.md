@@ -250,7 +250,7 @@ row, and the "Why there is no MCP-safe subset document" section for why the
 boundary is server-side, not doc-side):
 
 1. **Per-operation `security: [{"operatorToken": []}]` markers** in the served document —
-   the transport of the route-split classification to OpenAPI consumers. All 29 are visible
+   the transport of the route-split classification to OpenAPI consumers. All 40 are visible
    in `cli-discover.txt`'s discover output (every one prints its id but the agent has no
    credential); the marker is metadata-open, enforcement server-side.
 2. **The server-side credential gate** (`internal/api/auth.go`, SCHED-GAP-1602) —
@@ -259,8 +259,8 @@ boundary is server-side, not doc-side):
    mutation; the structured refusal (DF-038) tells it WHY.
 
 Note that muster-scope.md §4's 27-row gated table predates SCHED-GAP-1580's four new served
-routes: of the current 29 markers, the 2 additions beyond the §4 table are the NEW
-REMOTE-006 peer-events reads (`getApiV1PeersEvents` + `getApiV1PeersIdEvents`), marked and
-enforced since 1580. The withholder call (agent gets only open reads + structured refusals;
+routes: of the current 40 markers, the additions beyond the §4 table include the NEW
+REMOTE-006 peer-events reads (`getApiV1PeersEvents` + `getApiV1PeersIdEvents`) and the agent
+roster (`getApiV1Agents`), marked and enforced since 1580 and 1707 respectively. The withholder call (agent gets only open reads + structured refusals;
 operator token travels only in MUSTER_AUTH_TOKEN / --auth-token-file / request headers, never
 argv or configs) is unchanged in discipline, not a drift.

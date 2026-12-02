@@ -34,6 +34,14 @@ var (
 	reScopeLine      = regexp.MustCompile(`now \*\*(\d+) paths / (\d+) operations / (\d+) generated tools\*\*`)
 	reReleasesPaths  = regexp.MustCompile(`— (\d+) paths`)
 	reReleasesNow    = regexp.MustCompile(`GAP-057\S*, (\d+) now\)`)
+	// Residual present-tense statements outside the stripped historical blocks
+	// (DOC-37 judge run 12bd61ae found these as unguarded stale numbers).
+	reConsumer29Visible = regexp.MustCompile(`All (\d+) are visible`)
+	reConsumerCurrentN  = regexp.MustCompile(`of the current (\d+) markers`)
+	reOpenAPIRenameN    = regexp.MustCompile(`rename of (\d+) ids`)
+	reScopeMeasuredThen = regexp.MustCompile(`(\d+) measured at this row, (\d+) now`)
+	reScopeNumberToday  = regexp.MustCompile(`the number is \*\*(\d+)\*\* today`)
+	reScopeOpenOf       = regexp.MustCompile(`(\d+) of (\d+) served operations are open`)
 )
 
 type specShape struct {
@@ -174,4 +182,17 @@ func TestServedOpenAPIShapeMatchesReaderPages(t *testing.T) {
 	}
 	assertCapture(t, "docs/releases.md semver path count", reReleasesPaths, releases, wantPaths)
 	assertCapture(t, "docs/releases.md path-count reading", reReleasesNow, releases, wantPaths)
+
+	// Residual present-tense statements the first pass missed (judge run 12bd61ae).
+	assertCapture(t, "docs/reference/muster-consumer.md 'All N are visible'", reConsumer29Visible, consumer, wantSecurity)
+	assertCapture(t, "docs/reference/muster-consumer.md 'of the current N markers'", reConsumerCurrentN, consumer, wantSecurity)
+	assertCapture(t, "docs/reference/openapi.md 'rename of N ids'", reOpenAPIRenameN, openapiDoc, wantOperations)
+	assertCapture(t, "docs/muster-scope.md measured-then/now", reScopeMeasuredThen, scope, 54, wantOperations)
+	assertCapture(t, "docs/muster-scope.md 'the number is N today'", reScopeNumberToday, scope, wantOperations)
+	openOps := wantOperations - wantSecurity
+	for _, m := range reScopeOpenOf.FindAllStringSubmatch(scope, -1) {
+		if m[1] != strconv.Itoa(openOps) || m[2] != strconv.Itoa(wantOperations) {
+			t.Errorf("docs/muster-scope.md: states '%s of %s served operations are open' where the served spec has %d open of %d", m[1], m[2], openOps, wantOperations)
+		}
+	}
 }

@@ -81,8 +81,7 @@ Why no trimming:
 
 **Tool-shape consequence pinned NOW (avoids a breaking change later):** the served spec carries
 **no `operationId` on any operation**, so muster names tools `method_path`
-(`get_api_v1_live`, `post_api_v1_projects_name_pause`, `delete_api_v1_projects_name`, … — 54
-measured). Muster prefers `operationId` for tool names when present; ADDING operationIds later
+(`get_api_v1_live`, `post_api_v1_projects_name_pause`, `delete_api_v1_projects_name`, … — 54 measured at this row, 79 now). Muster prefers `operationId` for tool names when present; ADDING operationIds later
 renames every tool and breaks recorded agent sessions (PROTOCOLS.md §5.3: MCP tool names stay
 byte-identical). **Decision: do not add operationIds in v1.** If the spec row ever wants prettier
 names, that is a deliberate, separately-gated breaking change.
@@ -236,8 +235,9 @@ printf '%s\n%s\n%s\n' \
 Assertions (non-vacuous):
 
 - exit 0; stderr contains `Generated 54 MCP tools` — **54**, matching the served operation count;
-  a drift in either direction fails the test. (Post-SCHED-GAP-1580 the number is **58** — three
-  served-but-undescribed routes plus the document's own route joined the spec — and the rule is
+  a drift in either direction fails the test. (the number is **79** today — 58 after SCHED-GAP-1580's three served-but-undescribed
+  routes plus the document's own route joined the spec, 79 after the later surface growth — and
+  the rule is
   unchanged: the count must equal the served operation count, so measure it, never assume it.)
 - The `id:2` response parses as JSON and `len(result.tools) == 54`.
 - Spot-check the schema fidelity that muster's DF-034 path guarantees: the
@@ -390,7 +390,7 @@ gated, and all are present (callable-by-operator, refused-for-agents) in the mus
 | 26 | `POST /api/v1/federation/query` | query a peer (read-only by construction, still gated) |
 | 27 | `GET /api/v1/federation/catalogue` | gated READ — federation catalogue |
 
-**Agent-safe through MCP without any credential — the 27 open reads:** `GET` on `/api/v1/health`,
+**Agent-safe through MCP without any credential — the 27 open reads (39 of 79 served operations are open):** `GET` on `/api/v1/health`,
 `/api/v1/live`, `/api/v1/status`, `/api/v1/config`, `/api/v1/queue`, `/api/v1/metrics`,
 `/api/v1/events`, `/api/v1/events/stream`*, `/api/v1/observatory`, `/api/v1/observatory/stream`*,
 `/api/v1/ticks`, `/api/v1/ticks/{id}`, `/api/v1/projects`, `/api/v1/projects/{name}`,
@@ -460,8 +460,8 @@ configuration available:**
 
 - Bind is `127.0.0.1:9090` only (default `--listen`; tailnet-forwarded via socat for the
   dashboard). Only same-host processes reach the port.
-- An **agent consumer with no credential** (the §2.1 first block) gets exactly the 27 open reads
-  and structured, audited refusals on all 27 gated operations. That is the §4 boundary, holding
+- An **agent consumer with no credential** (the §2.1 first block) gets exactly the 27 pinned open reads (39 of 79 served operations are open)
+  and structured, audited refusals on all gated operations (40 markers today). That is the §4 boundary, holding
   without any muster-side enforcement at all.
 - An **operator consumer** adds `--auth-token-file` (0600 file). The credential never appears in
   the config JSON, argv-visible env, or muster's logs.
