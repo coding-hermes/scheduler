@@ -19,7 +19,8 @@ func TestBuildSpawnPrompt_WaveBudgetInjected(t *testing.T) {
 	db := newTestDB(t)
 	if err := database.CreateNamespace(context.Background(), db, &database.Namespace{
 		ID: "capped", Weight: 10, Reserved: 1, HardCap: 100,
-		Enabled: true, WaveWorkersCap: 3,
+		// SCHED-GAP-17095: a wave-capable namespace carries the flag.
+		Enabled: true, WaveEnabled: true, WaveWorkersCap: 3,
 	}); err != nil {
 		t.Fatalf("CreateNamespace: %v", err)
 	}
@@ -50,7 +51,7 @@ func TestBuildSpawnPrompt_WaveBudgetPartialDepth(t *testing.T) {
 	ns := "capped5"
 	if err := database.CreateNamespace(ctx, db, &database.Namespace{
 		ID: ns, Weight: 10, Reserved: 1, HardCap: 100,
-		Enabled: true, WaveWorkersCap: 5,
+		Enabled: true, WaveEnabled: true, WaveWorkersCap: 5,
 	}); err != nil {
 		t.Fatalf("CreateNamespace: %v", err)
 	}
@@ -87,7 +88,7 @@ func TestBuildSpawnPrompt_WaveBudgetZeroOnLiveWave(t *testing.T) {
 	ns := "capped2"
 	if err := database.CreateNamespace(ctx, db, &database.Namespace{
 		ID: ns, Weight: 10, Reserved: 1, HardCap: 100,
-		Enabled: true, WaveWorkersCap: 3,
+		Enabled: true, WaveEnabled: true, WaveWorkersCap: 3,
 	}); err != nil {
 		t.Fatalf("CreateNamespace: %v", err)
 	}

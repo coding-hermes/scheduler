@@ -35,7 +35,8 @@ func TestWaveBudgetIgnoresHostLoad(t *testing.T) {
 	ns := "ruling-capped"
 	if err := database.CreateNamespace(ctx, db, &database.Namespace{
 		ID: ns, Weight: 10, Reserved: 1, HardCap: 100,
-		Enabled: true, WaveWorkersCap: 12,
+		// SCHED-GAP-17095: a wave-capable namespace carries the flag.
+		Enabled: true, WaveEnabled: true, WaveWorkersCap: 12,
 	}); err != nil {
 		t.Fatalf("CreateNamespace: %v", err)
 	}
@@ -62,7 +63,8 @@ func TestWaveBudgetStillCapMinusDepth(t *testing.T) {
 	ns := "ruling-depth"
 	if err := database.CreateNamespace(ctx, db, &database.Namespace{
 		ID: ns, Weight: 10, Reserved: 1, HardCap: 100,
-		Enabled: true, WaveWorkersCap: 5,
+		// SCHED-GAP-17095: a wave-capable namespace carries the flag.
+		Enabled: true, WaveEnabled: true, WaveWorkersCap: 5,
 	}); err != nil {
 		t.Fatalf("CreateNamespace: %v", err)
 	}

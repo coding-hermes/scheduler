@@ -341,7 +341,8 @@ func TestBuildSpawnPrompt_CleanProjectByteIdentical(t *testing.T) {
 	ctx := context.Background()
 	if err := database.CreateNamespace(ctx, db, &database.Namespace{
 		ID: "capped", Weight: 10, Reserved: 1, HardCap: 100,
-		Enabled: true, WaveWorkersCap: 3,
+		// SCHED-GAP-17095: a wave-capable namespace carries the flag.
+		Enabled: true, WaveEnabled: true, WaveWorkersCap: 3,
 	}); err != nil {
 		t.Fatalf("CreateNamespace: %v", err)
 	}

@@ -255,8 +255,9 @@ func (l *Loop) evaluate() {
 		}
 	}
 	// SCHED-GAP-113: arm the per-cycle wave-shed scan (S12 §6.2 admission
-	// layer). The scan itself is inert unless a namespace sets
-	// wave_workers_cap > 0 (resolveWaveShed returns nil before any query).
+	// layer). The scan itself is inert unless a namespace is wave_enabled
+	// with wave_workers_cap > 0 (resolveWaveShed returns nil before any
+	// query — SCHED-GAP-17095 gates it on the flag too).
 	if l.multiPoolPacker != nil {
 		l.multiPoolPacker.SetWaveShedDB(l.db)
 	}

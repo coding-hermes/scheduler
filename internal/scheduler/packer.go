@@ -83,9 +83,11 @@ type PackedProject struct {
 	// no carry-forward happened).
 	ResumeSelectedRowIDs string
 	// WaveSerial (SCHED-GAP-113, S12 §6.2 admission layer): set by the
-	// packer when the project's namespace has wave_workers_cap > 0 AND a
-	// live wave (running tick with worker_count > 0) was in flight at pack
-	// time — the namespace is in wave-shed, so this tick must run SERIAL.
+	// packer when the project's namespace is wave_enabled with
+	// wave_workers_cap > 0 (SCHED-GAP-17095: the flag gates the shed too —
+	// a wave-off namespace is never shed) AND a live wave (running tick
+	// with worker_count > 0) was in flight at pack time — the namespace is
+	// in wave-shed, so this tick must run SERIAL.
 	// Spawn()'s WAVE_BUDGET resolution treats it as authoritative: budget 0,
 	// no re-read of live depth. It carries NO slot semantics (W1/W3): the
 	// tick still occupies exactly one slot / RunningSet entry.
