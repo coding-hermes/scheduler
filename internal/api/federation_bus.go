@@ -266,6 +266,10 @@ func busErrorFrom(e *federationError) *bus.FederationError {
 // deadline context is not threaded here (the entry point's ctx may already
 // be cancelled by the time a 504 renders).
 func (s *Server) federationExecAudit(caller, corrID, op, outcome string) {
+	if !s.beginAudit() {
+		return
+	}
+	defer s.endAudit()
 	msg := "federation.query: " + outcome + " op=" + op + " corr_id=" + corrID + " caller=" + caller
 	e := &database.Event{
 		Severity:  database.SeverityInfo,

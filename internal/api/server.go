@@ -161,6 +161,16 @@ type Server struct {
 
 	// healthRefresherStarted makes StartHealthRefresher idempotent.
 	healthRefresherStarted atomic.Bool
+
+	// auditMu/auditClosing/auditWG form the audit-write lifecycle. An audit
+	// write runs on whatever goroutine produced the answer; a test (or a
+	// future graceful-shutdown path) must be able to stop new writes and
+	// wait for in-flight ones BEFORE closing the *sql.DB, otherwise a late
+	// audit reports "sql: database is closed" during TempDir teardown.
+	// DrainAudits takes the mutex, flips auditClosing, then waits.
+	auditMu      sync.Mutex
+	auditClosing bool
+	auditWG      sync.WaitGroup
 }
 
 // SetAuthConfig installs the resolved operator-authentication configuration

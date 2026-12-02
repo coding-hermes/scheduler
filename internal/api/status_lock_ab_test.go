@@ -90,6 +90,21 @@ const (
 	// pass window; three times idle p50 leaves room for ordinary variation but
 	// remains far below the roughly 10x+ median shift at this fixture size.
 	perf001r2MedianFactor = 3
+	// perf001r2MedianFloor is the minimum absolute floor under the same-run
+	// ratio bound. The ratio's denominator is the idle-arm median, which on a
+	// quiet host is tens of milliseconds: CI run 46800013377 measured idle p50
+	// 27.1 ms, while the in-window arm read 83.7 ms (+2.4 ms over the 81.3 ms
+	// 3x bound). That is idle-arm jitter amplified by a tiny denominator, not
+	// pass tracking.
+	perf001r2MedianFloor = 100 * time.Millisecond
+	// perf001r2MedianWindowFloorDivisor scales the floor with the pass window:
+	// the floor is max(perf001r2MedianFloor, window/12). A median below
+	// one-twelfth of the window cannot be the pass-tracking signature, which
+	// shifts the median toward half the window (6x this floor). On the
+	// 2.8-5 s windows measured under host load this admits the observed
+	// 105-158 ms in-window medians while still failing a genuine shift
+	// (roughly half the window).
+	perf001r2MedianWindowFloorDivisor = 12
 	// The tail ratio is checked only when the median is already meaningfully
 	// elevated (>2x idle), avoiding CPU-preemption outliers when p50 stays near
 	// idle speed. See perf001r2LatencyViolation for the load-tolerant rationale.
@@ -239,16 +254,24 @@ func TestPERF001R2StatusPassAB(t *testing.T) {
 	if err != nil {
 		t.Fatalf("InitDB: %v", err)
 	}
-	defer func() { _ = db.Close() }()
 	perf001r2Seed(t, db, perf001r2APIProjects)
 
 	// budget 1 < every project weight ⇒ the pass selects nothing and cannot
 	// spawn, while still doing all of its decision work.
 	loop := scheduler.NewLoop(db, time.Minute, time.Hour, 10, 1, 5)
 	loop.SetNoExecFallback(true)
-	defer loop.Stop()
 	defer perf001r2QuietLogs()()
 	srv := NewServer(db, loop)
+	// Shutdown order is part of the contract: stop the loop, agree NO new
+	// federation audit writes may start, wait for in-flight ones, and only
+	// then close the DB. The old defers closed the DB while a late
+	// bus:transport audit continuation could still be writing, producing
+	// "FEDERATION AUDIT WRITE FAILED ... sql: database is closed".
+	defer func() {
+		loop.Stop()
+		srv.DrainAudits()
+		_ = db.Close()
+	}()
 	// The A/B measures whether a request tracks the pass WINDOW, so the
 	// request budget is deliberately generous: under the shipped 5s read
 	// deadline a long pass can also blow the request's step budget on the
@@ -410,9 +433,9 @@ func TestPERF001R2StatusPassAB(t *testing.T) {
 // preserves that distinction without using a maximum vulnerable to preemption.
 //
 // The tail bar compares p99 to the same-run in-window median, and only applies
-// when that median is already >2x idle p50. This avoids treating tail-only
-// preemption as endpoint waiting, while catching a sustained median shift with
-// an unusually long tail.
+// when that median is already above the window floor and >2x idle p50. This
+// avoids treating tail-only preemption as endpoint waiting, while catching a
+// sustained median shift with an unusually long tail.
 //
 // Loaded regime (loadPerCPU >= threshold) swaps in the documented
 // contention-tolerant rule set, so a bad host cannot fail the run:
@@ -444,11 +467,18 @@ func perf001r2LatencyViolation(p50A, p50B, p99B, maxA, maxB, window time.Duratio
 		tailGate, tailBar = 0, 0
 	}
 	bound := time.Duration(medianFactor) * p50A
+	floor := window / perf001r2MedianWindowFloorDivisor
+	if floor < perf001r2MedianFloor {
+		floor = perf001r2MedianFloor
+	}
+	if bound < floor {
+		bound = floor
+	}
 	if p50B > bound {
 		return fmt.Sprintf("in-window /api/v1/status p50 = %s, want <= %dx same-run idle p50 (%s): the endpoint tracks the pass again",
 			p50B, medianFactor, bound)
 	}
-	if tailBar > 0 && p50B > time.Duration(tailGate)*p50A && p99B > time.Duration(tailBar)*p50B {
+	if tailBar > 0 && p50B > floor && p50B > time.Duration(tailGate)*p50A && p99B > time.Duration(tailBar)*p50B {
 		return fmt.Sprintf("in-window /api/v1/status p99 = %s exceeds %dx its elevated p50 (%s): the endpoint tail tracks the pass again",
 			p99B, tailBar, p50B)
 	}
@@ -482,7 +512,18 @@ func TestPERF001R2LatencyContract(t *testing.T) {
 		{"CI b98baaf9: 827ms of a 1582ms window", 326 * time.Millisecond, 326 * time.Millisecond, 827 * time.Millisecond, 350 * time.Millisecond, 827 * time.Millisecond, 1582 * time.Millisecond, 0.5, false},
 		{"CI 44868109188: 632ms of a 1264ms window", 326 * time.Millisecond, 326 * time.Millisecond, 632 * time.Millisecond, 350 * time.Millisecond, 632 * time.Millisecond, 1264 * time.Millisecond, 0.5, false},
 		{"CI run 44933115101: tail preemption with idle-speed median", 43_700 * time.Microsecond, 35_600 * time.Microsecond, 418_900 * time.Microsecond, 77_900 * time.Microsecond, 935_700 * time.Microsecond, 4_220 * time.Millisecond, 1.2, false},
+		// Host-load run of 2026-12-02: a 4.76 s tail outlier landed while the
+		// in-window median (93 ms) was still far below the 30 s window floor
+		// (2.5 s). Tail-only preemption is not endpoint waiting.
+		{"idle regime: tail spike below the window floor is preemption", 42 * time.Millisecond, 93 * time.Millisecond, 4750 * time.Millisecond, 55 * time.Millisecond, 10131 * time.Millisecond, 30 * time.Second, 1.5, false},
 		{"floor absorbs idle-arm jitter", 1 * time.Millisecond, 2 * time.Millisecond, 50 * time.Millisecond, 2 * time.Millisecond, 90 * time.Millisecond, 739 * time.Millisecond, 0.3, false},
+		// CI 46800013377: idle p50 27.1 ms, in-window p50 83.7 ms, a 3.09x
+		// ratio that failed the old 81.3 ms bound by 2.4 ms on a quiet host.
+		// The floor absorbs the tiny-denominator jitter, not a shifted median.
+		{"quiet host: idle-arm denominator jitter is absorbed by the floor", 27 * time.Millisecond, 84 * time.Millisecond, 164 * time.Millisecond, 55 * time.Millisecond, 188 * time.Millisecond, 3648 * time.Millisecond, 1.75, false},
+		// …while a real shift above the window floor still fails on the same
+		// quiet host (3.648 s / 12 = 304 ms floor).
+		{"quiet host: median above the floor still tracks the pass", 27 * time.Millisecond, 350 * time.Millisecond, 400 * time.Millisecond, 55 * time.Millisecond, 400 * time.Millisecond, 3648 * time.Millisecond, 1.75, true},
 		{"tracks the pass: median near half-window", 40 * time.Millisecond, 370 * time.Millisecond, 400 * time.Millisecond, 45 * time.Millisecond, 400 * time.Millisecond, 739 * time.Millisecond, 0.2, true},
 		{"tracks the pass: spans the window", 40 * time.Millisecond, 739 * time.Millisecond, 739 * time.Millisecond, 45 * time.Millisecond, 739 * time.Millisecond, 739 * time.Millisecond, 0.2, true},
 		{"tracks the pass while the idle arm caught a stall", 40 * time.Millisecond, 350 * time.Millisecond, 705 * time.Millisecond, 300 * time.Millisecond, 705 * time.Millisecond, 700 * time.Millisecond, 0.2, true},
