@@ -25,7 +25,10 @@
 #        instead of reporting green.
 #     6. --unit CHECKS ONLY WHAT IT IS TOLD — a broken unit outside the filter is
 #        not reported when another unit is named.
-#     7. THE SELFTEST CAN FAIL — a mutated copy of the checker (missing-target
+#     7. EVERY EXECSTART COMMAND IS CHECKED — a oneshot unit with two ExecStart
+#        commands whose FIRST executable vanished is red; reading only the last
+#        command was a silent miss caught in review.
+#     8. THE SELFTEST CAN FAIL — a mutated copy of the checker (missing-target
 #        downgraded to ok) makes claim 2 fail; if the mutation passes, this
 #        selftest is decoration.
 #
@@ -151,7 +154,17 @@ out=$(run_check --unit good-abs.service --log "$TMP/log-filter.txt"); rc=$?
 expect_rc "filtered run exits 0" "$rc" 0
 expect_absent "unfiltered broken unit is not reported" "$out" "dead-abs.service"
 
-hdr "7. the selftest can fail (mutation)"
+hdr "7. every ExecStart command is checked"
+# A oneshot unit may repeat ExecStart; systemd renders both on one property line.
+unit multi-dead.service loaded "{ path=$TMP/store/gone-first-bin ; argv[]=$TMP/store/gone-first-bin ; ignore_errors=no } { path=$TMP/store/present-bin ; argv[]=$TMP/store/present-bin ; ignore_errors=no }"
+out=$(run_check --unit multi-dead.service --log "$TMP/log-multi.txt"); rc=$?
+expect_rc "first of two ExecStart commands missing exits 1" "$rc" 1
+expect_has "finding names the vanished first command" "$out" "target=$TMP/store/gone-first-bin"
+unit multi-good.service loaded "{ path=$TMP/store/present-bin ; argv[]=$TMP/store/present-bin ; ignore_errors=no } { path=envonly-bin ; argv[]=envonly-bin ; ignore_errors=no }"
+out=$(run_check --unit multi-good.service --log "$TMP/log-multi2.txt"); rc=$?
+expect_rc "two resolvable ExecStart commands exit 0" "$rc" 0
+
+hdr "8. the selftest can fail (mutation)"
 MUT="$TMP/mutant-check.sh"
 sed 's/FIND_CLASS="missing-target"/FIND_CLASS="none"/' "$CHECK" > "$MUT"
 chmod +x "$MUT"

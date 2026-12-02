@@ -15,7 +15,8 @@
 #
 # WHAT IT DOES
 #   For every enabled user service unit (or each --unit named), it reads
-#   LoadState and ExecStart from systemd and resolves ExecStart's target:
+#   LoadState and ExecStart from systemd and resolves EVERY command in
+#   ExecStart (a oneshot unit may repeat the directive):
 #
 #     direct  path=/usr/local/bin/foo -> must be a regular executable file
 #     env     path=/usr/bin/env ...   -> argv[0] after `env` must resolve
@@ -136,8 +137,39 @@ env_command() { # argv-string -> command token (rc 1 if none)
   return 1
 }
 
-check_one() { # unit  -> sets FIND_CLASS / FIND_DETAIL
-  local unit="$1" props load exec es_path es_argv target resolved
+# One ExecStart command block -> FIND_CLASS ("") when it resolves, else the class.
+# A block carries exactly one path= and one argv[]= (blocks are pre-split), so the
+# greedy substitutions here cannot swallow a sibling command.
+check_block() { # unit block
+  local unit="$1" block="$2" es_path es_argv target resolved
+  es_path=$(printf '%s' "$block" | sed -n 's/^.*path=\([^ ;]*\).*$/\1/p')
+  es_argv=$(printf '%s' "$block" | sed -n 's/^.*argv\[\]=\([^;]*\);.*$/\1/p' | sed 's/[[:space:]]*$//')
+  FIND_DETAIL="$es_path"
+  if [ -z "$es_path" ]; then
+    FIND_CLASS="unit-unreadable"; FIND_DETAIL="ExecStart has no path field"
+    return 0
+  fi
+
+  if [ "$(basename "$es_path")" = "env" ]; then
+    target=$(env_command "$es_argv") || { FIND_CLASS="no-env-command"; FIND_DETAIL="$es_argv"; return 0; }
+    if resolved=$(resolve_in_manager_path "$target"); then
+      FIND_CLASS=""; FIND_DETAIL="$target -> $resolved"
+    else
+      FIND_CLASS="missing-env-target"; FIND_DETAIL="$target (not in manager PATH: $MGR_PATH)"
+    fi
+    return 0
+  fi
+
+  if resolved=$(resolve_in_manager_path "$es_path"); then
+    FIND_CLASS=""; FIND_DETAIL="$es_path -> $resolved"
+  else
+    FIND_CLASS="missing-target"; FIND_DETAIL="$es_path (absent or not executable; manager PATH: $MGR_PATH)"
+  fi
+  return 0
+}
+
+check_one() { # unit  -> sets FIND_CLASS / FIND_DETAIL (first failing command wins)
+  local unit="$1" props load exec blocks block n=0
   FIND_CLASS=""
   FIND_DETAIL=""
   props=$("$SYSTEMCTL" --user show "$unit" -p LoadState -p ExecStart 2>/dev/null)
@@ -152,28 +184,21 @@ check_one() { # unit  -> sets FIND_CLASS / FIND_DETAIL
     FIND_CLASS="none"; return 0            # no executor: nothing to resolve
   fi
 
-  es_path=$(printf '%s' "$exec" | sed -n 's/.*path=\([^ ;]*\).*/\1/p')
-  es_argv=$(printf '%s' "$exec" | sed -n 's/.*argv\[\]=\([^;]*\);.*/\1/p' | sed 's/[[:space:]]*$//')
-  if [ -z "$es_path" ]; then
-    FIND_CLASS="unit-unreadable"; FIND_DETAIL="ExecStart has no path field"
-    return 0
-  fi
-
-  if [ "$(basename "$es_path")" = "env" ]; then
-    target=$(env_command "$es_argv") || { FIND_CLASS="no-env-command"; FIND_DETAIL="$es_argv"; return 0; }
-    if resolved=$(resolve_in_manager_path "$target"); then
-      FIND_CLASS="none"; FIND_DETAIL="$target -> $resolved"
-    else
-      FIND_CLASS="missing-env-target"; FIND_DETAIL="$target (not in manager PATH: $MGR_PATH)"
-    fi
-    return 0
-  fi
-
-  if resolved=$(resolve_in_manager_path "$es_path"); then
-    FIND_CLASS="none"; FIND_DETAIL="$es_path -> $resolved"
-  else
-    FIND_CLASS="missing-target"; FIND_DETAIL="$es_path (absent or not executable; manager PATH: $MGR_PATH)"
-  fi
+  # A unit may carry SEVERAL ExecStart commands (oneshot units with repeated
+  # ExecStart lines); systemd renders them as `{ ... } { ... }` on the one
+  # property line. Check every block: reading only the last one let a vanished
+  # first executable read as green (tier-2 finding, fire 4).
+  blocks=$(printf '%s' "$exec" | sed 's/} *{/}\n{/g')
+  while IFS= read -r block; do
+    [ -n "$block" ] || continue
+    n=$((n + 1))
+    check_block "$unit" "$block"
+    [ -n "$FIND_CLASS" ] && return 0       # report the first broken command
+    FIND_LAST="$FIND_DETAIL"
+  done <<BLOCKS
+$blocks
+BLOCKS
+  FIND_CLASS="none"; FIND_DETAIL="${n} ExecStart command(s) resolved; last=${FIND_LAST:-none}"
   return 0
 }
 
