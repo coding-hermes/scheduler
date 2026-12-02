@@ -263,10 +263,11 @@ Two resolution rules matter, and both were learned from real units:
   an interactive shell's PATH but **not** in the manager's. Checking with the
   caller's PATH would call that unit healthy.
 
-`ops/unit-execstart-target-check-selftest.sh` proves both directions: seven
+`ops/unit-execstart-target-check-selftest.sh` proves both directions: nine
 claims against a stub `systemctl` (green set, deleted binary, env-form miss,
-env flags, named refusals, `--unit` filter) and a mutation that downgrades
-`missing-target` to `ok` so the selftest fails if the detector stops
+env flags, named refusals, `--unit` filter, a multi-command `ExecStart` whose
+first executable vanished, a vanished `env` binary) and a mutation that
+downgrades `missing-target` to `ok` so the selftest fails if the detector stops
 discriminating.
 
 ## What this does NOT cover
@@ -284,8 +285,9 @@ discriminating.
 * **ExecStart targets are enabled-only.** `ops/unit-execstart-target-check.sh`
   covers every unit `list-unit-files --state=enabled` names. A *disabled* unit
   whose binary vanished (`digest.service`, 127, not enabled on this box) is dead
-  residue it does not report — and the check is not itself armed on a timer yet,
-  so a green host is only as current as its last manual run.
+  residue it does not report. The check is armed as
+  `unit-execstart-target-check.timer` (30 min after the last run, managed by the
+  user manager), so a green host is as current as that run.
 * **Delivery of the alert used to be a log write**, to
   `~/.hermes/logs/hop-liveness-watch.log` + `hop-liveness-alerts.jsonl`.
   Since SCHED-GAP-16967 the JSONL has an automated consumer
