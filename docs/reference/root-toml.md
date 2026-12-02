@@ -55,13 +55,17 @@ Keys outside this pattern:
 |---|---|---|---|
 | `blackout_windows` | **Yes** | Direct set (no flag/env layer exists) | Advertised by **no** schema — see below. |
 | `id` | Yes | env `SCHEDULER_ID` wins | No CLI flag by design. |
+| `foreman_routing_mode` | Yes | env `SCHEDULER_FOREMAN_ROUTING_MODE` > TOML > `router` (`cmd/schedulerd/foreman_routing.go:9-20`; printed by `cmd/schedulerd/show_config.go:163-171`) | `router` \| `fixed`; invalid values fail at boot. Resolution rules live in [env-vars.md](env-vars.md) (spawner defaults). |
 | `auto_disable_failure_rate` | Yes | Default-guard (`--auto-disable-failure-rate` default 0) | |
 | `auto_disable_window` | Yes | Default-guard (flag default 100) | |
 | `auto_disable_min_ticks` | Yes | Default-guard (flag default 50) | |
 | `failure_window` | Yes | Default-guard (flag default 100) | |
 | `weight_budget` | Yes | Default-guard (`--budget` default 100) | |
+| `budget_exempt` | Yes | Direct set at boot: `cmd/schedulerd/main.go:780-781` → `loop.SetBudgetExempt` | Exact namespace IDs and lane/project names exempt from the flat packer's per-tick weight budget (`internal/scheduler/packer.go` `SetBudgetExempt`). No flag and no env layer; advertised by **neither** `--schema` nor `config.example.toml` — the "works but no schema" case this page exists for. |
+| `oversubscription_policy` | Yes | Direct set (default `proportional`, `internal/config/loader.go:660-661`) | Only `proportional` is defined today. When reserved namespace floors exceed the global weight budget the allocator scales them proportionally; see the worked example in [fleet-config-model.md](../fleet-config-model.md) (§ over-subscription). |
 | `gateway_response_timeout` | Yes | Default-guard (flag default 30m) | Invalid duration logs a WARN and keeps the default. |
 | `gateway_transient_retries` | Yes | Default-guard (flag default 3) | Non-negative int only (0 = single attempt, retry off); negative logs a WARN and keeps the default. |
+| `gateway_hang_capture_after` | Yes | env `SCHEDULER_GATEWAY_HANG_CAPTURE_AFTER` > TOML > 3m default (`cmd/schedulerd/main.go:1176-1184`) | Duration; TOML applies only when the env is unset, so env keeps precedence. `0s` disables capture. Best-effort diagnostics — never masks the tick failure. |
 | `slot_patience` | Yes | Default-guard (flag default 5m) | Strictly positive only; TOML `0` = keep default. |
 | `load_gate_threshold` | Yes | Default-guard (flag default 0) | Positive value arms the gate and the wave-load ceiling. |
 | `tasks_pacing` | Yes | Default-guard (flag default 60s) | `0s` disables pacing explicitly. |
