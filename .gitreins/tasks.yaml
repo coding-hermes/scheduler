@@ -7244,3 +7244,51 @@ tasks:
   status: complete
   created_at: '2026-12-02T16:03:41.798809+00:00'
   completed_at: '2026-12-02T16:15:27.225395+00:00'
+- id: SCHED-GAP-17097
+  title: Gateway endpoint client derived eagerly at schedulerd start, not lazily hours
+    later
+  criteria:
+  - 'PROOF: on schedulerd start (or gateway endpoint/key config change) the gateway
+    endpoint client is derived before the first admission pass - journal shows ''GATEWAY:
+    derived endpoint client'' within seconds of startup; if derivation cannot complete,
+    admission emits a loud once-per-window warning naming the missing endpoint/key
+    source instead of silent per-tick defers; a unit test covers the restart-with-unresolvable-endpoint
+    path asserting ticks defer with the named reason while a recovery timer re-derives;
+    go build ./... && go vet ./... exit 0 and env -u SCHEDULER_OPERATOR_RESTART_APPROVED
+    go test -short -count=1 ./internal/... exits 0. FAILIF: derivation remains lazy
+    with no eager warm-up and no loud warning path, or the test only asserts compilation.'
+  status: in_progress
+  created_at: '2026-12-02T16:51:46.194979+00:00'
+- id: SCHED-GAP-17037
+  title: Tick probes and verification arms resolve the session-reported repo, not
+    the lane workdir
+  criteria:
+  - 'PROOF ARM 1 (red-prove): enumerate the scheduler-side probe/verification call
+    sites that derive a git target from the project workdir (grep internal/ for exec
+    git fed p.Workdir) and record the count with a file:line list that is nonzero
+    at the pre-fix commit. ARM 2: a repo-resolution helper prefers the session/tick-reported
+    repo and falls back to the workdir only when it is a git root; a go test drives
+    a lane whose workdir is a non-git stand-in directory and asserts the probe reads
+    the session-reported repo, red at parent HEAD and green after the fix. go build
+    ./... && go vet ./... exit 0 and env -u SCHEDULER_OPERATOR_RESTART_APPROVED go
+    test -short -count=1 ./internal/... exits 0. FAILIF: the helper is absent, the
+    call sites still read the workdir first, or the red proof is missing.'
+  status: in_progress
+  created_at: '2026-12-02T16:51:55.324826+00:00'
+- id: SCHED-GAP-16930
+  title: 'Federation aggregate is enableable from shipped docs: fleet.aggregate named
+    in the allow recipe'
+  criteria:
+  - 'PROOF: an operator following only shipped docs can enable the aggregate - either
+    GET /api/v1/federation/catalogue lists fleet.aggregate with count 7 and README''s
+    allow recipe/examples name it for a caller presenting operator:token, or the docs
+    state explicitly that fleet.aggregate must be granted in addition to the six catalogue
+    ops; the README allow recipe and examples name the ledger op in the caller-grant
+    stanza; a grep of README.md and docs/ for fleet.aggregate hits the recipe (not
+    just api.md); existing catalogue-purity tests stay green (go test ./internal/api
+    -run Federation -count=1 exits 0). FAILIF: the allow recipe still instructs only
+    the six catalogue op ids, or the docs change contradicts the catalogue-purity
+    test.'
+  status: complete
+  created_at: '2026-12-02T16:52:01.312977+00:00'
+  completed_at: '2026-12-02T17:46:41.878856+00:00'
