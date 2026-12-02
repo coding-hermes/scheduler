@@ -728,6 +728,46 @@ func (s *Spawner) transientGatewayDeferral(project PackedProject, tickID string,
 	return s.bookGatewayTransportDeferral(project, tickID, gwErr, reqStart, model, provider, rate)
 }
 
+// measureProjectWindow (SCHED-GAP-17029) is the spawn path's commit/file
+// measurement for one tick window, resolved through the SAME seam every other
+// settlement path uses (resolveWorkdirOrDefault → resolveMeasureWorkdir): the
+// registered workdir when it IS a git checkout, else the local: checkout that
+// repo_url names.
+//
+// Why it exists. Stand-in workdirs are deliberately NOT git roots on this
+// fleet — a lane's workspace is a plain directory under ~/.hermes/stand-in/
+// while its product (commits the gateway session makes and pushes) lands in
+// the checkout repo_url names. Measuring project.Workdir blind returned (0,0)
+// from every terminal site in this file, and a pre-counted (0,0) is exactly
+// what lifecycle.Complete TRUSTS: it only falls back to measureTerminalWindow
+// when the outcome carries no count at all, and deferred rows are never
+// re-measured. So a real commit-and-push turn booked as no work — the
+// SCHED-GAP-17044 defect on the completed path, here on the deferral,
+// tick-deadline, poll-loop, session-silence, builder-guard and stall paths.
+//
+// Contract:
+//   - a git workdir measures exactly as countGitChanges(project.Workdir, …)
+//     did before this seam existed — same call, same window;
+//   - a non-git workdir whose repo_url resolves to a git checkout measures
+//     THAT checkout (the lane's real product);
+//   - nothing resolvable (no projects row, remote-scheme repo_url, missing or
+//     non-git local: path) falls back to the registered workdir, where
+//     countGitChanges keeps its documented (0,0) for a non-git dir. The count
+//     stays an honest "nothing measurable here", never a fabricated commit;
+//     lifecycle's -1/-1 unmeasured sentinel remains reachable exactly as
+//     before.
+//
+// Measurement only: nothing in this helper decides dispatch, exec, or the
+// outcome class — it feeds the same gwFailCommits/gwFailFiles payload the
+// call sites always carried.
+func (s *Spawner) measureProjectWindow(project PackedProject, start, end time.Time) (commits, files int) {
+	var db *sql.DB
+	if s != nil {
+		db = s.db
+	}
+	return countGitChanges(resolveWorkdirOrDefault(db, project.Name, project.Workdir), start, end)
+}
+
 // bookGatewayTransportDeferral books a SCHED-GAP-203 transport deferral
 // WITHOUT a log announcement: the caller emits its own DEFERRED line naming
 // the actual cause. It carries transientGatewayDeferral's full booking
@@ -738,7 +778,7 @@ func (s *Spawner) transientGatewayDeferral(project PackedProject, tickID string,
 // the "transient blip" wording of a gateway the daemon never had.
 func (s *Spawner) bookGatewayTransportDeferral(project PackedProject, tickID string, gwErr error, reqStart time.Time,
 	model, provider string, rate routerRate) *SpawnedTick {
-	commits, files := countGitChanges(project.Workdir, reqStart, s.clock().Now())
+	commits, files := s.measureProjectWindow(project, reqStart, s.clock().Now())
 	reason := gwErr.Error()
 	if ClassifyGatewayError(gwErr) == GatewayErrClassRateLimited429 {
 		reason = "gateway_rate_limited: " + reason
@@ -803,7 +843,7 @@ func (s *Spawner) bookGatewayTransportDeferral(project PackedProject, tickID str
 // pre-count (gwFailCommits/gwFailFiles) keeps its SCHED-GAP-119 rule.
 func (s *Spawner) tickDeadlineTimeout(project PackedProject, tickID string, gwErr error, reqStart time.Time,
 	wall time.Duration, model, provider string, rate routerRate, postTrace *GatewayPOSTTrace) *SpawnedTick {
-	commits, files := countGitChanges(project.Workdir, reqStart, s.clock().Now())
+	commits, files := s.measureProjectWindow(project, reqStart, s.clock().Now())
 	// SCHED-GAP-16941: a 3h wall only says "the budget ran out"; it cannot say
 	// WHICH phase consumed it. This booking happens inside the gateway POST, so
 	// the phase is gateway_call — name it, its elapsed time, and the related
@@ -2330,7 +2370,7 @@ func (s *Spawner) Spawn(project PackedProject, tickID string) (*SpawnedTick, err
 				// unconsumed entry would leak the map and could mislabel a
 				// later retry of the same tick id.
 				s.guardAborted(tickID)
-				commits, files := countGitChanges(project.Workdir, reqStart, s.clock().Now())
+				commits, files := s.measureProjectWindow(project, reqStart, s.clock().Now())
 				return &SpawnedTick{
 					TickID:        tickID,
 					Project:       project.Name,
@@ -2375,7 +2415,7 @@ func (s *Spawner) Spawn(project PackedProject, tickID string) (*SpawnedTick, err
 				// unconsumed entry would leak the map and could mislabel a
 				// later retry of the same tick id.
 				s.guardAborted(tickID)
-				commits, files := countGitChanges(project.Workdir, reqStart, s.clock().Now())
+				commits, files := s.measureProjectWindow(project, reqStart, s.clock().Now())
 				return &SpawnedTick{
 					TickID:        tickID,
 					Project:       project.Name,
@@ -2418,7 +2458,7 @@ func (s *Spawner) Spawn(project PackedProject, tickID string) (*SpawnedTick, err
 				// rule): a cancelled turn may have committed mid-window,
 				// and the guard-aborted row must keep those commits instead
 				// of zero-accounting them.
-				gCommits, gFiles := countGitChanges(project.Workdir, reqStart, s.clock().Now())
+				gCommits, gFiles := s.measureProjectWindow(project, reqStart, s.clock().Now())
 				return &SpawnedTick{
 					TickID:        tickID,
 					Project:       project.Name,
@@ -2780,7 +2820,7 @@ func (s *Spawner) Spawn(project PackedProject, tickID string) (*SpawnedTick, err
 				if postTrace != nil && postTrace.SessionID != "" {
 					stallSessionID = postTrace.SessionID
 				}
-				stallCommits, stallFiles := countGitChanges(project.Workdir, reqStart, s.clock().Now())
+				stallCommits, stallFiles := s.measureProjectWindow(project, reqStart, s.clock().Now())
 				if s.events != nil {
 					s.events.Emit(context.Background(), SeverityHigh, "spawn",
 						"gateway turn stalled — tick failed before tick-timeout", map[string]any{
