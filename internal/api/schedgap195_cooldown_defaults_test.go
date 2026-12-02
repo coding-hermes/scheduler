@@ -49,10 +49,7 @@ func TestSCHEDGAP195_CooldownDefaultSplit(t *testing.T) {
 	// cooldown_s must resolve to 7200 through the real producer chain
 	// (LoadFleetConfig → ApplyFleetConfig → defaultProjectCooldown).
 	t.Run("config_seeded_defaults_7200", func(t *testing.T) {
-		db, err := database.InitDB(":memory:")
-		if err != nil {
-			t.Fatalf("InitDB: %v", err)
-		}
+		db := newTestDB(t)
 		defer db.Close()
 
 		path := filepath.Join(t.TempDir(), "fleet.toml")

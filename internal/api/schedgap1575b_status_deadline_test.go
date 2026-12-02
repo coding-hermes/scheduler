@@ -46,12 +46,10 @@ import (
 	"log"
 	"net/http"
 	"net/http/httptest"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/coding-hermes/scheduler/internal/database"
 	"github.com/coding-hermes/scheduler/internal/scheduler"
 )
 
@@ -64,10 +62,7 @@ const gap1575StalledStep = "spendByCostSource"
 // the real handlers run end to end.
 func newGap1575Server(t *testing.T) *Server {
 	t.Helper()
-	db, err := database.InitDB(filepath.Join(t.TempDir(), "scheduler.db"))
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	t.Cleanup(func() { _ = db.Close() })
 	// budget=0 keeps Pick empty so no real spawn can be triggered.
 	loop := scheduler.NewLoop(db, time.Minute, time.Hour, 10, 0, 5)

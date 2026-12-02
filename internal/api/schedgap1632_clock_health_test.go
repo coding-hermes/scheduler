@@ -15,7 +15,6 @@ import (
 
 	"github.com/coding-hermes/scheduler/internal/api"
 	"github.com/coding-hermes/scheduler/internal/clock"
-	"github.com/coding-hermes/scheduler/internal/database"
 	"github.com/coding-hermes/scheduler/internal/scheduler"
 )
 
@@ -24,10 +23,7 @@ import (
 // clock, SCHED-GAP-169), exec fallback disabled so nothing can spawn.
 func newClockHealthServer(t *testing.T, clk clock.Clock) (*api.Server, *httptest.Server) {
 	t.Helper()
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	t.Cleanup(func() { _ = db.Close() })
 
 	loop := scheduler.NewLoop(db, time.Minute, time.Hour, 10, 0, 5)

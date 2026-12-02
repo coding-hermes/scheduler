@@ -42,10 +42,7 @@ type blocksTestServer struct {
 
 func newBlocksTestServer(t *testing.T) *blocksTestServer {
 	t.Helper()
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	t.Cleanup(func() { db.Close() })
 
 	// budget=0 keeps ForceEvaluate a no-op (no real spawning from tests).

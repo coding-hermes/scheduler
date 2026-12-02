@@ -100,10 +100,7 @@ type fconfStack struct {
 // op_not_allowed classification arm.
 func newFedConfStack(t *testing.T, withPolicy bool) *fconfStack {
 	t.Helper()
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	t.Cleanup(func() { _ = db.Close() })
 	sim := clock.NewManualSimClock(time.Now())
 	loop := scheduler.NewLoop(db, time.Minute, time.Hour, 10, 0, 5)

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -51,6 +52,73 @@ func perfCreateProject(t perfT, db *sql.DB, name string) {
 	}
 }
 
+// seedTicksTx inserts the standard failure-rate fixture ticks (nTicksPer per
+// project; every tenth tick failed; one-minute spacing ending at now) for
+// projects that already exist.
+//
+// The rows go in as multi-row INSERT statements inside ONE transaction. The
+// fixtures assert query COUNT and window arithmetic, not insert throughput:
+// the original per-row auto-commit Exec loop cost ~285s per 73.6k-row
+// fixture under `-race` and pushed the api package past its CI timeout
+// (INT-CI-4201). The seeded rows are identical — same ids, statuses and
+// timestamps.
+func seedTicksTx(t perfT, db *sql.DB, projectNames []string, nTicksPer int, now time.Time) {
+	t.Helper()
+	const rowsPerStmt = 500
+	const cols = `INSERT INTO ticks (id, project_name, status, completed_at, spawned_at, created_at) VALUES `
+	fullSQL := cols + strings.TrimSuffix(strings.Repeat("(?,?,?,?,?,?),", rowsPerStmt), ",")
+
+	tx, err := db.Begin()
+	if err != nil {
+		t.Fatalf("begin tick seed: %v", err)
+	}
+	args := make([]any, 0, rowsPerStmt*6)
+	flush := func() {
+		n := len(args) / 6
+		if n == 0 {
+			return
+		}
+		q := fullSQL
+		if n != rowsPerStmt {
+			q = cols + strings.TrimSuffix(strings.Repeat("(?,?,?,?,?,?),", n), ",")
+		}
+		if _, err := tx.Exec(q, args...); err != nil {
+			_ = tx.Rollback()
+			t.Fatalf("seed ticks (%d-row batch): %v", n, err)
+		}
+		args = args[:0]
+	}
+	for _, name := range projectNames {
+		for j := 0; j < nTicksPer; j++ {
+			status := "completed"
+			if j%10 == 0 {
+				status = "failed"
+			}
+			ts := now.Add(-time.Duration(nTicksPer-j) * time.Minute).Format(time.RFC3339)
+			args = append(args, fmt.Sprintf("%s-%04d", name, j), name, status, ts, ts, ts)
+			if len(args) == rowsPerStmt*6 {
+				flush()
+			}
+		}
+	}
+	flush()
+	if err := tx.Commit(); err != nil {
+		t.Fatalf("commit tick seed: %v", err)
+	}
+}
+
+// perfSeedFailureRateFixture creates the nProjects projects and seeds the
+// nProjects×nTicksPer tick fixture the failure-rate tests measure over.
+func perfSeedFailureRateFixture(t perfT, db *sql.DB, nProjects, nTicksPer int, now time.Time) {
+	t.Helper()
+	names := make([]string, nProjects)
+	for i := range names {
+		names[i] = fmt.Sprintf("p-%04d", i)
+		perfCreateProject(t, db, names[i])
+	}
+	seedTicksTx(t, db, names, nTicksPer, now)
+}
+
 // TestComputeProjectFailureRates_OneRoundTrip (SCHED-PERF-002) — the
 // load-bearing proof that the rewrite is a single round trip, not the
 // pre-fix N+1. The test seeds a 368-project × 200-tick fixture
@@ -65,28 +133,20 @@ func perfCreateProject(t perfT, db *sql.DB, name string) {
 // fixture) and is deterministic — it counts operations, not wall time,
 // so it does not flake on shared CI hosts.
 func TestComputeProjectFailureRates_OneRoundTrip(t *testing.T) {
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	defer db.Close()
 	ctx := context.Background()
 
-	const nProjects = 368
+	nProjects := 368
+	if raceDetectorEnabled {
+		// Row count is incidental to the counted-round-trip property; the
+		// race build seeds fewer projects so the instrumented inserts fit
+		// the job's time budget (see race_enabled_test.go).
+		nProjects = 46
+	}
 	const nTicksPer = 200
 	now := time.Now()
-	for i := 0; i < nProjects; i++ {
-		name := fmt.Sprintf("p-%04d", i)
-		perfCreateProject(t, db, name)
-		for j := 0; j < nTicksPer; j++ {
-			status := "completed"
-			if j%10 == 0 {
-				status = "failed"
-			}
-			perfInsertTick(t, db, fmt.Sprintf("%s-%04d", name, j), name, status,
-				now.Add(-time.Duration(nTicksPer-j)*time.Minute))
-		}
-	}
+	perfSeedFailureRateFixture(t, db, nProjects, nTicksPer, now)
 
 	resetFailureRateQueryCountForTest()
 	before := failureRateQueryCountForTest()
@@ -128,18 +188,7 @@ func BenchmarkComputeProjectFailureRates(b *testing.B) {
 	const nProjects = 368
 	const nTicksPer = 200
 	now := time.Now()
-	for i := 0; i < nProjects; i++ {
-		name := fmt.Sprintf("p-%04d", i)
-		perfCreateProject(b, db, name)
-		for j := 0; j < nTicksPer; j++ {
-			status := "completed"
-			if j%10 == 0 {
-				status = "failed"
-			}
-			perfInsertTick(b, db, fmt.Sprintf("%s-%04d", name, j), name, status,
-				now.Add(-time.Duration(nTicksPer-j)*time.Minute))
-		}
-	}
+	perfSeedFailureRateFixture(b, db, nProjects, nTicksPer, now)
 
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {

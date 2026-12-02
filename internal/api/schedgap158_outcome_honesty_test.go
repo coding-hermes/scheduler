@@ -209,10 +209,7 @@ func gap158IntMap(t *testing.T, parent map[string]interface{}, field string) map
 //	                     26h59m ago: outside the 24h completed_at window —
 //	                     would land in 120+ if the window filter were wrong)
 func TestSCHEDGAP158_Stalls(t *testing.T) {
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	defer db.Close()
 	gap158SeedProjects(t, db, "gap158p")
 
@@ -276,10 +273,7 @@ func TestSCHEDGAP158_Stalls(t *testing.T) {
 //	MEDIUM   loop  1h ago, 1 row       -> NOT an alert severity (SCHED-GAP-061 demoted tier)
 //	INFO     api   2h ago, 1 row       -> not an alert severity
 func TestSCHEDGAP158_Escalations(t *testing.T) {
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	defer db.Close()
 
 	day := func(ago time.Duration) string { return gap158Now.Add(-ago).Format("2006-01-02") }
@@ -361,10 +355,7 @@ func TestSCHEDGAP158_Escalations(t *testing.T) {
 // plus one cascade-resume enable event 4h ago (component api) and one INFO
 // event that is NOT an enable.
 func TestSCHEDGAP158_LaneChurn(t *testing.T) {
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	defer db.Close()
 	gap158SeedProjects(t, db, "g158-paused", "g158-put", "g158-deleted", "g158-casc", "g158-legacy", "g158-live")
 
@@ -446,10 +437,7 @@ func TestSCHEDGAP158_LaneChurn(t *testing.T) {
 // TestSCHEDGAP158_SourcesNameEveryNewBlock pins AC3: each new block key has a
 // non-trivial entry in the sources map of the same response.
 func TestSCHEDGAP158_SourcesNameEveryNewBlock(t *testing.T) {
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	defer db.Close()
 	s := NewServer(db, nil)
 
@@ -475,10 +463,7 @@ func TestSCHEDGAP158_SourcesNameEveryNewBlock(t *testing.T) {
 // blocks: with the DB closed each block reports available=false with a
 // non-empty reason — never a fabricated 0.
 func TestSCHEDGAP158_UnavailableWhenUnsourced(t *testing.T) {
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	s := NewServer(db, nil)
 	if err := db.Close(); err != nil {
 		t.Fatalf("close db: %v", err)
@@ -503,10 +488,7 @@ func TestSCHEDGAP158_UnavailableWhenUnsourced(t *testing.T) {
 // on a live DB with NO rows the blocks are available=true and the zero totals
 // come from real queries — with every map marshalling as {} never null.
 func TestSCHEDGAP158_EmptyDBRealZeros(t *testing.T) {
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	defer db.Close()
 	s := NewServer(db, nil)
 	s.SetClock(clock.NewFixed(gap158Now))
@@ -562,10 +544,7 @@ func TestSCHEDGAP158_EmptyDBRealZeros(t *testing.T) {
 // top-level block present, deferrals still honestly unavailable without a
 // Loop, POST still 405) — nothing about the existing contract regressed.
 func TestSCHEDGAP158_GetStillDecodes(t *testing.T) {
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	defer db.Close()
 	s := NewServer(db, nil)
 

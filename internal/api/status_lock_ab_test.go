@@ -44,7 +44,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"path/filepath"
 	"runtime"
 	"sort"
 	"strconv"
@@ -52,7 +51,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/coding-hermes/scheduler/internal/database"
 	"github.com/coding-hermes/scheduler/internal/scheduler"
 )
 
@@ -250,10 +248,7 @@ func TestPERF001R2StatusPassAB(t *testing.T) {
 	if testing.Short() {
 		t.Skip("PERF-001-R2 A/B seeds a production-shaped project list; run without -short")
 	}
-	db, err := database.InitDB(filepath.Join(t.TempDir(), "scheduler.db"))
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	perf001r2Seed(t, db, perf001r2APIProjects)
 
 	// budget 1 < every project weight ⇒ the pass selects nothing and cannot

@@ -239,10 +239,7 @@ func gap156Map(t *testing.T, parent map[string]interface{}, path string) map[str
 // TestSCHEDGAP156_Metrics is the acceptance test: one request must answer all
 // eight questions with exact, sourced numbers.
 func TestSCHEDGAP156_Metrics(t *testing.T) {
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	defer db.Close()
 	gap156Seed(t, db)
 
@@ -468,10 +465,7 @@ func TestSCHEDGAP156_Metrics(t *testing.T) {
 // the SCHED-GAP-155 admission counters (all reasons at 0 for a Loop that has
 // never evaluated, which is a real query result, not a placeholder).
 func TestSCHEDGAP156_MetricsWithLoop(t *testing.T) {
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	defer db.Close()
 	gap156Seed(t, db)
 
@@ -527,10 +521,7 @@ func TestSCHEDGAP156_MetricsWithLoop(t *testing.T) {
 // with the DB closed the windowed blocks must report {"available": false,
 // "reason": ...} — never a fabricated 0.
 func TestSCHEDGAP156_UnavailableWhenUnsourced(t *testing.T) {
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	s := NewServer(db, nil)
 	if err := db.Close(); err != nil {
 		t.Fatalf("close db: %v", err)
@@ -559,10 +550,7 @@ func TestSCHEDGAP156_UnavailableWhenUnsourced(t *testing.T) {
 // empty sample reports count 0 with p50/p90/p99 JSON null, NOT 0 (zero
 // milliseconds would claim a measured duration).
 func TestSCHEDGAP156_DurationPercentilesEmptyWindow(t *testing.T) {
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	defer db.Close()
 	if err := database.CreateProject(context.Background(), db, &database.Project{
 		Name:      "gap156a",
@@ -666,10 +654,7 @@ func TestSCHEDGAP156_OpenAPIDocumentsMetrics(t *testing.T) {
 	}
 
 	// The same bytes the daemon serves must parse too.
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	defer db.Close()
 	s := NewServer(db, nil)
 	rec := httptest.NewRecorder()

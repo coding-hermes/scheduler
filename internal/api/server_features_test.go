@@ -17,10 +17,7 @@ import (
 // external api_test package), matching the metrics test's convention.
 func featureTestDB(t *testing.T) *sql.DB {
 	t.Helper()
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	t.Cleanup(func() { db.Close() })
 	return db
 }

@@ -511,10 +511,7 @@ func TestREMOTE012_AggregateFailClosed(t *testing.T) {
 // TestREMOTE008_AuthFailClosed's bare arm uses.
 func newBareFederationServer(t *testing.T) string {
 	t.Helper()
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	t.Cleanup(func() { db.Close() })
 	bare := api.NewServer(db, nil)
 	ts := httptest.NewServer(bare.Handler())

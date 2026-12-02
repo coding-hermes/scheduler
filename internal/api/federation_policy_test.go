@@ -21,13 +21,11 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/coding-hermes/scheduler/internal/bus"
-	"github.com/coding-hermes/scheduler/internal/database"
 	"github.com/coding-hermes/scheduler/internal/scheduler"
 )
 
@@ -50,10 +48,7 @@ func fedGrantAllOps() FederationReadGrant {
 // real spawn can ever fire) with the given read grants armed.
 func newFedPolicyServer(t *testing.T, grants ...FederationReadGrant) *Server {
 	t.Helper()
-	db, err := database.InitDB(filepath.Join(t.TempDir(), "scheduler.db"))
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	t.Cleanup(func() { _ = db.Close() })
 	loop := scheduler.NewLoop(db, time.Minute, time.Hour, 10, 0, 5)
 	loop.SetNoExecFallback(true)

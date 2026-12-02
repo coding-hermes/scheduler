@@ -34,10 +34,7 @@ import (
 )
 
 func TestAPI_Cadence_TasksAdmissionGovernorContext(t *testing.T) {
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	t.Cleanup(func() { db.Close() })
 	s := NewServer(db, nil)
 	s.SetClock(clock.NewFixed(cadenceNow))

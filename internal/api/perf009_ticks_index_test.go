@@ -9,8 +9,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/coding-hermes/scheduler/internal/database"
 )
 
 const perf009ListTicksSQL = "SELECT id, project_name, COALESCE(session_id,'') as session_id, status, COALESCE(outcome,'') as outcome, COALESCE(spawned_at,'') as spawned_at, COALESCE(completed_at,'') as completed_at, COALESCE(exit_code,0) as exit_code, COALESCE(commits,0) as commits, COALESCE(files_changed,0) as files_changed, COALESCE(tokens_in,0) as tokens_in, COALESCE(tokens_out,0) as tokens_out, COALESCE(cost_usd,0.0) as cost_usd, COALESCE(error,'') as error, created_at, COALESCE(dispatch_outcome,'') as dispatch_outcome, COALESCE(dispatch_reason,'') as dispatch_reason FROM ticks WHERE 1=1 ORDER BY ticks.spawned_at DESC LIMIT ?"
@@ -33,10 +31,7 @@ func TestPERF009_ListTicksUsesSpawnedIndex(t *testing.T) {
 		t.Fatal("explained SQL differs from actual listTicks SQL")
 	}
 
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	t.Cleanup(func() { _ = db.Close() })
 
 	var indexCount int
@@ -47,7 +42,14 @@ func TestPERF009_ListTicksUsesSpawnedIndex(t *testing.T) {
 		t.Fatalf("idx_ticks_spawned count = %d, want 1", indexCount)
 	}
 
-	const rowCount = 100001
+	// 100k ticks is the live-scale claim (the query-plan assertions do not
+	// depend on it). The race build seeds a smaller fixture because the
+	// instrumented SQLite driver costs ~1ms per row — 100k rows alone blew
+	// the race job's budget (see race_enabled_test.go).
+	rowCount := 100001
+	if raceDetectorEnabled {
+		rowCount = 5001
+	}
 	if _, err := db.Exec(`INSERT INTO projects (name, repo_url, workdir, created_at, updated_at) VALUES ('perf009', '', '', datetime('now'), datetime('now'))`); err != nil {
 		t.Fatalf("seed project: %v", err)
 	}

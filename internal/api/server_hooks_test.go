@@ -9,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/coding-hermes/scheduler/internal/database"
 	"github.com/coding-hermes/scheduler/internal/lanehook"
 )
 
@@ -17,10 +16,7 @@ import (
 // unknown lane must 404 rather than resolving to an empty plan (an empty plan
 // reads as "nothing to do", which is a different claim).
 func TestHooksRoutesPlanAndMutate(t *testing.T) {
-	db, err := database.InitDB(filepath.Join(t.TempDir(), "scheduler.db"))
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	t.Cleanup(func() { db.Close() })
 
 	dir := t.TempDir()

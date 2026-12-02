@@ -41,7 +41,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/coding-hermes/scheduler/internal/database"
 	"github.com/coding-hermes/scheduler/internal/scheduler"
 )
 
@@ -150,10 +149,7 @@ func gap173InsertTick(t *testing.T, db *sql.DB, id, project, status, errText str
 // gap173Projects with the exact row mix described there.
 func gap173FixtureDB(t *testing.T) *sql.DB {
 	t.Helper()
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	now := time.Now()
 
 	// seq keeps spawned_at strictly increasing so the windowed

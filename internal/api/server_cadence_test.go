@@ -52,10 +52,7 @@ func TestAPI_Cadence_ConfiguredVsAchieved(t *testing.T) {
 		t.Fatalf("cadenceWindow = %v, want 7d", cadenceWindow)
 	}
 
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	t.Cleanup(func() { db.Close() })
 	s := NewServer(db, nil)
 	s.SetClock(clock.NewFixed(cadenceNow))

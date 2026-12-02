@@ -131,19 +131,28 @@ func TestSCHEDGAP17090_DirtyDryTickNudgesSameSession(t *testing.T) {
 	if !strings.Contains(dirtyPaths, "seed.txt") {
 		t.Fatalf("ledger dirty_paths = %q, want the dirty sample paths", dirtyPaths)
 	}
-	// The nudge tick row exists and is queued — visible in /ticks, never a
-	// stranded spawn outside the lifecycle (the SCHED-GAP-091 machinery: the
+	// The nudge tick row exists inside the lifecycle — visible in /ticks,
+	// never a stranded spawn outside it (the SCHED-GAP-091 machinery: the
 	// prompt itself rides the PackedProject into SpawnEnqueued, so the
 	// prompt-content contract is pinned separately by
 	// TestSCHEDGAP17090_BuildPrompt).
+	//
+	// Do NOT assert one transient status. SpawnEnqueued is fire-and-forget
+	// (slot_pool.go `go func()`), so the row legitimately advances
+	// queued → running as soon as the spawn goroutine acquires its slot.
+	// INT-CI-4201 caught that race in hosted CI — the assertion read
+	// "running" while demanding exactly "queued" 0.02s into the test, with
+	// ADMIT/SPAWN lines already logged — and the same read was green here
+	// only because the goroutine had not been scheduled yet. A live row is
+	// the property; the exact snapshot is spawn timing.
 	var status string
 	if err := db.QueryRow(
 		`SELECT status FROM ticks WHERE id = ?`, nudgeTickID,
 	).Scan(&status); err != nil {
 		t.Fatalf("nudge tick row %s: %v", nudgeTickID, err)
 	}
-	if status != string(TickQueued) {
-		t.Fatalf("nudge tick status = %q, want queued", status)
+	if status != string(TickQueued) && status != string(TickRunning) {
+		t.Fatalf("nudge tick status = %q, want a live lifecycle row (queued or running)", status)
 	}
 	if !strings.HasPrefix(nudgeTickID, tickID+"-cdn") {
 		t.Fatalf("nudge tick id %q not derived from the from-tick %s", nudgeTickID, tickID)

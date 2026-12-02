@@ -41,10 +41,7 @@ const testOperatorToken = "api-test-operator-token"
 
 func newAPITestServer(t *testing.T) *apiTestServer {
 	t.Helper()
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	t.Cleanup(func() { db.Close() })
 
 	// budget=0 ensures Pick returns empty so ForceEvaluate is a no-op (no real spawning).

@@ -91,7 +91,16 @@ func applyGap060Pragmas(t *testing.T, db *sql.DB) {
 	for _, p := range []string{
 		"PRAGMA foreign_keys=ON",
 		"PRAGMA busy_timeout=5000",
-		"PRAGMA synchronous=NORMAL",
+		// QA-CHS-182: synchronous=OFF is the test-only fsync bypass. NORMAL
+		// still fsyncs on every WAL autocheckpoint (wal_autocheckpoint=200),
+		// and under host load each checkpoint sync measured ~150ms — that
+		// alone pushed the package past its CI budget. OFF is
+		// correctness-neutral for a running process: transaction atomicity
+		// and writer serialization are unchanged, only power-loss durability
+		// is given up, which no unit test can observe. Production
+		// connections keep InitDB's synchronous=NORMAL — schema.go is
+		// untouched.
+		"PRAGMA synchronous=OFF",
 		"PRAGMA wal_autocheckpoint=200",
 	} {
 		if _, err := db.Exec(p); err != nil {

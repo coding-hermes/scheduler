@@ -19,7 +19,6 @@ import (
 
 	"github.com/coding-hermes/scheduler/internal/blocks"
 	"github.com/coding-hermes/scheduler/internal/clock"
-	"github.com/coding-hermes/scheduler/internal/database"
 	"github.com/coding-hermes/scheduler/internal/scheduler"
 )
 
@@ -33,10 +32,7 @@ const fedToken = "api-test-operator-token"
 // blocks store installed. Returns the pieces the cells drive.
 func newFedSimStack(t *testing.T) (loop *scheduler.Loop, srv *Server, sim *clock.SimClock, ts *httptest.Server) {
 	t.Helper()
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	t.Cleanup(func() { db.Close() })
 	sim = clock.NewManualSimClock(time.Now())
 	t.Cleanup(sim.Close)

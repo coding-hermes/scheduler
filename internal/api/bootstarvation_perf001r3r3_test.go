@@ -37,10 +37,7 @@ import (
 func seedBootStarvationFixture(t *testing.T) (*sql.DB, string) {
 	t.Helper()
 	dbPath := filepath.Join(t.TempDir(), "scheduler.db")
-	writeDB, err := database.InitDB(dbPath)
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	writeDB := newTestDBAt(t, dbPath)
 	t.Cleanup(func() { _ = writeDB.Close() })
 	if _, err := writeDB.Exec(`INSERT INTO projects (name, repo_url, workdir, created_at, updated_at)
 VALUES ('perf-lane', 'https://example.invalid/perf-lane', '/tmp/perf-lane', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')`); err != nil {

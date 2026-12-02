@@ -74,10 +74,7 @@ func setupGap137bRestartTest(t *testing.T) (*Server, *sql.DB, string) {
 		t.Fatalf("LoadFleetConfig: %v", err)
 	}
 
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	t.Cleanup(func() { db.Close() })
 
 	if err := config.ApplyFleetConfig(context.Background(), db, cfg); err != nil {

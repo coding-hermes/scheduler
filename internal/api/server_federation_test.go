@@ -530,10 +530,7 @@ func TestREMOTE008_AuthFailClosed(t *testing.T) {
 	// (a) Bare server: SetAuthConfig never called → authOff → 503 on both
 	// federation routes. Fail-closed is structural: a query must not slip
 	// through just because its body is invalid.
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	t.Cleanup(func() { db.Close() })
 	bare := api.NewServer(db, nil)
 	ts := httptest.NewServer(bare.Handler())

@@ -23,7 +23,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/coding-hermes/scheduler/internal/database"
 	"github.com/coding-hermes/scheduler/internal/scheduler"
 )
 
@@ -103,10 +102,7 @@ func gap1608ResolvedConfig() ResolvedConfig {
 // mirror the same verdict for the legacy text-only rows, and must keep a
 // genuine failure counted on the same shape of data.
 func TestSCHEDGAP1608_StatusFailureRatesExcludeOperatorReaps(t *testing.T) {
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	defer db.Close()
 
 	const (
@@ -227,10 +223,7 @@ func TestSCHEDGAP1608_StatusMatchesEnforcerOnReapFixture(t *testing.T) {
 // surface and the enforcer then evaluate.
 func gap1608EnforcerFixture(t *testing.T) *sql.DB {
 	t.Helper()
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	for _, p := range []string{"p-reaps", "p-genuine"} {
 		mustCreateHelperTestProject(t, db, p)
 	}

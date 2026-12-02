@@ -12,7 +12,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/coding-hermes/scheduler/internal/database"
 	"github.com/coding-hermes/scheduler/internal/scheduler"
 )
 
@@ -64,10 +63,7 @@ func TestCountActiveTicks_QueryBoundedByRunningIndex(t *testing.T) {
 // TestHealthRunningIndexExists proves the partial index object exists on a
 // fresh DB (migration v46 ran) in its PARTIAL form (arm 2).
 func TestHealthRunningIndexExists(t *testing.T) {
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	defer db.Close()
 
 	rows, err := db.Query(`SELECT name, sql FROM sqlite_master WHERE type = 'index' AND name = ?`, healthCountRunningIndex)
@@ -98,10 +94,7 @@ func TestHealthRunningIndexExists(t *testing.T) {
 // full-table scan disguised as a fast count (arm 1's source pin then makes
 // the removal impossible to miss in review).
 func TestCountActiveTicks_ForcedPlanParityAndError(t *testing.T) {
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	defer db.Close()
 	ctx := context.Background()
 
@@ -156,10 +149,7 @@ func TestCountActiveTicks_ForcedPlanParityAndError(t *testing.T) {
 func TestHealth_UnderBudgetWithSeededRuns(t *testing.T) {
 	// Build the same shape newGap1575Server does, but keep the *sql.DB handle
 	// so the fixture can seed running ticks directly.
-	db, err := database.InitDB(filepath.Join(t.TempDir(), "scheduler.db"))
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	t.Cleanup(func() { _ = db.Close() })
 	loop := scheduler.NewLoop(db, time.Minute, time.Hour, 10, 0, 5)
 	loop.SetNoExecFallback(true)

@@ -245,10 +245,7 @@ func TestSCHEDGAP180_PUTCascade(t *testing.T) {
 // mustOpenGap180DB opens a fresh in-memory DB with the full schema.
 func mustOpenGap180DB(t *testing.T) *sql.DB {
 	t.Helper()
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	t.Cleanup(func() { db.Close() })
 	return db
 }

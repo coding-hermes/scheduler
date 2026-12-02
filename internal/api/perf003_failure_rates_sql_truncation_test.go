@@ -139,10 +139,7 @@ func perf003StatusFor(i int) string {
 // — 10+10+2 = 22 here; the shipped pre-PERF-003 query scanned 35 (20+10+2
 // real plus 3 ghost rows). The ghost project stays absent from the map.
 func TestComputeProjectFailureRates_TruncatesInSQL(t *testing.T) {
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	defer db.Close()
 	ctx := context.Background()
 
@@ -226,10 +223,7 @@ func TestComputeProjectFailureRates_TruncatesInSQL(t *testing.T) {
 // (SCHED-GAP-173), operator-drain reaps (SCHED-GAP-1608), an uncompleted
 // tick and a ghost project (DOGFOOD-009).
 func TestComputeProjectFailureRates_Equivalence(t *testing.T) {
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	defer db.Close()
 	ctx := context.Background()
 

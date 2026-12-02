@@ -45,10 +45,7 @@ func mustCreateHelperTestProject(t *testing.T, db *sql.DB, name string) {
 // internal/scheduler/alert_escalation.go CheckFailureRateAutoDisable:
 // armed = threshold > 0 && total >= minTicks && rate >= threshold.
 func TestComputeProjectFailureRates_AutoDisableArmed(t *testing.T) {
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	defer db.Close()
 	ctx := context.Background()
 
@@ -110,10 +107,7 @@ func TestComputeProjectFailureRates_AutoDisableArmed(t *testing.T) {
 // boundary semantics: rate exactly equal to the threshold arms, and the
 // unrounded ratio is used (mirroring CheckFailureRateAutoDisable).
 func TestComputeProjectFailureRates_AutoDisableArmedAtThreshold(t *testing.T) {
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	defer db.Close()
 	ctx := context.Background()
 
@@ -146,10 +140,7 @@ func TestComputeProjectFailureRates_AutoDisableArmedAtThreshold(t *testing.T) {
 // projects_failure_rates — previously they surfaced forever with
 // failure_rate=1.0 and auto_disable_armed=true.
 func TestComputeProjectFailureRates_ExcludesHardDeletedProjects(t *testing.T) {
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	defer db.Close()
 	ctx := context.Background()
 
@@ -187,10 +178,7 @@ func TestComputeProjectFailureRates_ExcludesHardDeletedProjects(t *testing.T) {
 // because curSeen was bumped but curTotal stayed 0; the implementation
 // must still flush, and `flush` always writes the entry.
 func TestComputeProjectFailureRates_HarnessOnlyWindow(t *testing.T) {
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	defer db.Close()
 	ctx := context.Background()
 
@@ -231,30 +219,27 @@ func TestComputeProjectFailureRates_HarnessOnlyWindow(t *testing.T) {
 // hosts. The 1-round-trip invariant is what the rewrite buys: the
 // per-project loop was N+1.
 func TestComputeProjectFailureRates_FleetScale(t *testing.T) {
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	defer db.Close()
 	ctx := context.Background()
 
 	// 368 projects × 200 ticks = 73 600 rows, matching the live fleet
-	// measured on 2026-09-21.
-	const nProjects = 368
+	// measured on 2026-09-21. The race build seeds fewer projects (same
+	// 200-tick window arithmetic) because the instrumented inserts cost
+	// ~1ms per row — the fixture, not the assertion, is what must shrink
+	// (see race_enabled_test.go).
+	nProjects := 368
+	if raceDetectorEnabled {
+		nProjects = 46
+	}
 	const nTicksPer = 200
 	now := time.Now()
-	for i := 0; i < nProjects; i++ {
-		name := fmt.Sprintf("p-%04d", i)
-		mustCreateHelperTestProject(t, db, name)
-		for j := 0; j < nTicksPer; j++ {
-			status := "completed"
-			if j%10 == 0 {
-				status = "failed"
-			}
-			insertHelperTestTick(t, db, fmt.Sprintf("%s-%04d", name, j), name, status,
-				now.Add(-time.Duration(nTicksPer-j)*time.Minute))
-		}
+	names := make([]string, nProjects)
+	for i := range names {
+		names[i] = fmt.Sprintf("p-%04d", i)
+		mustCreateHelperTestProject(t, db, names[i])
 	}
+	seedTicksTx(t, db, names, nTicksPer, now)
 
 	rates := computeProjectFailureRates(ctx, db, 100, 0, 0)
 	if len(rates) != nProjects {
@@ -274,10 +259,7 @@ func TestComputeProjectFailureRates_FleetScale(t *testing.T) {
 	}
 }
 func TestComputeProjectFailureRates_WindowTruncation(t *testing.T) {
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	defer db.Close()
 	ctx := context.Background()
 

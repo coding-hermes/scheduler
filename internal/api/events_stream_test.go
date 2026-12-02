@@ -10,7 +10,6 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -31,10 +30,7 @@ import (
 // behaves exactly like the daemon's.
 func newStreamTestServer(t *testing.T) (*Server, *sql.DB, *httptest.Server) {
 	t.Helper()
-	db, err := database.InitDB(filepath.Join(t.TempDir(), "scheduler.db"))
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	t.Cleanup(func() { db.Close() })
 
 	s := NewServer(db, nil)
@@ -506,6 +502,11 @@ func TestCTL002_EventsStream_SlowClientDoesNotBlockWritersOrLoseEvents(t *testin
 		}
 		return lastID, nil
 	}
+	// (SCHED-GAP-1702-R3, already on main: the old 4x-control wall-clock burst
+	// that lived here was removed when this test moved to a held stall plus
+	// happens-before writer progress. INT-CI-4201 only changes this file's
+	// DB fixture to the shared schema template, so the removed block stays
+	// removed.)
 
 	// Stalled client: the handler parks inside a client write and stays there
 	// until this test says otherwise. Holding the stall on a channel (rather

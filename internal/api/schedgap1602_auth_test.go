@@ -33,7 +33,6 @@ import (
 
 	"github.com/coding-hermes/scheduler/internal/api"
 	"github.com/coding-hermes/scheduler/internal/blocks"
-	"github.com/coding-hermes/scheduler/internal/database"
 	"github.com/coding-hermes/scheduler/internal/scheduler"
 )
 
@@ -53,10 +52,7 @@ func newAuthedServer(t *testing.T) *apiTestServer {
 // fail-closed arm's subject: mutations must 503, reads must stay open.
 func newBareServer(t *testing.T) *apiTestServer {
 	t.Helper()
-	db, err := database.InitDB(":memory:")
-	if err != nil {
-		t.Fatalf("InitDB: %v", err)
-	}
+	db := newTestDB(t)
 	t.Cleanup(func() { db.Close() })
 	loop := scheduler.NewLoop(db, 1, 2, 10, 0, 5)
 	loop.SetNoExecFallback(true)
