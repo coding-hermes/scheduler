@@ -1,0 +1,88 @@
+{
+  "tick": "coding-hermes-scheduler-foreman-2026-12-02-08-23-24",
+  "session": "93ec41d6-613f-4058-a258-a7ca310634ac",
+  "block": "INT-CI-4203",
+  "block_reason": "CFG-LIVESVC-1 (rank 1) is deferred owner-gated (OWNER-BANE, only the owner may change lane doctrine) so it is not executable; QA-CHS-208 (rank 2) is superseded by priority - INT-CI-4203 is P0/main-CI-red, 85% done, and holds INT-CI-4202 which the previous tick explicitly handed to this tick with a provisioned worktree and a reproduced live failure.",
+  "base_sha": "6e8ae7c212c2a817b75427d7fef08e78436fa766e",
+  "loadavg_at_start": "5.74 7.12 9.58",
+  "nproc": 16,
+  "slots": 6,
+  "wave_budget": 12,
+  "worker_model": "glm-5.3-flash",
+  "worker_provider": "ollama-cloud",
+  "status": "finished-partial",
+  "finished_at": "2026-12-02T10:15:00Z",
+  "result": {
+    "merged": {
+      "INT-CI-4202": "09b827a0 (verdict c5b37d60, pass=true/degraded) - row complete",
+      "DOGFOOD-041": "c279f757",
+      "DOGFOOD-039": "f31b95a0",
+      "DOGFOOD-043": "398daae4",
+      "SCHED-GAP-17095": "13418dda"
+    },
+    "open": {
+      "DOGFOOD-045": "worker alive at closeout (51 min), implementation uncommitted in its worktree, row pending"
+    },
+    "served_seat": "glm-5.3-flash @ zai-glm-default (ollama-cloud served morph-kimik31@morph - silent mirror, abandoned)"
+  },
+
+  "rows": [
+    {
+      "task_id": "INT-CI-4202",
+      "mode": "foreman-direct-salvage",
+      "why": "inherited uncommitted implementation exists in the provisioned worktree; verification + commit + merge is the remaining work",
+      "worktree": "/home/kara/worktrees/coding-herms-scheduler-INT-CI-4202",
+      "branch": "wt/INT-CI-4202",
+      "base_sha": "444d2434",
+      "lifecycle": "gitreins task INT-CI-4202 in_progress (canonical tasks.yaml)"
+    },
+    {
+      "task_id": "DOGFOOD-045",
+      "mode": "worker",
+      "worktree": "/home/kara/worktrees/coding-herms-scheduler-DOGFOOD-045",
+      "branch": "wt/DOGFOOD-045",
+      "base_sha": "6e8ae7c2",
+      "brief": "/tmp/brief-DOGFOOD-045-2026-12-02-08-23-24.txt",
+      "seam": "internal/mcp transport origin validation"
+    },
+    {
+      "task_id": "DOGFOOD-041",
+      "mode": "worker",
+      "worktree": "/home/kara/worktrees/coding-herms-scheduler-DOGFOOD-041",
+      "branch": "wt/DOGFOOD-041",
+      "base_sha": "6e8ae7c2",
+      "brief": "/tmp/brief-DOGFOOD-041-2026-12-02-08-23-24.txt",
+      "seam": "cmd/schedulerd --verify-board strictness + docs/reference/flags.md, docs/ci-workflows.md"
+    },
+    {
+      "task_id": "DOGFOOD-039",
+      "mode": "worker",
+      "worktree": "/home/kara/worktrees/coding-herms-scheduler-DOGFOOD-039",
+      "branch": "wt/DOGFOOD-039",
+      "base_sha": "6e8ae7c2",
+      "brief": "/tmp/brief-DOGFOOD-039-2026-12-02-08-23-24.txt",
+      "seam": "internal/api served OpenAPI destination surface + destination apply prior_ref + docs/api.md"
+    },
+    {
+      "task_id": "SCHED-GAP-17095",
+      "mode": "worker",
+      "worktree": "/home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17095",
+      "branch": "wt/SCHED-GAP-17095",
+      "base_sha": "6e8ae7c2",
+      "brief": "/tmp/brief-SCHED-GAP-17095-2026-12-02-08-23-24.txt",
+      "seam": "internal/config + internal/scheduler wave_enabled consultation"
+    },
+    {
+      "task_id": "DOGFOOD-043",
+      "mode": "worker",
+      "worktree": "/home/kara/worktrees/coding-herms-scheduler-DOGFOOD-043",
+      "branch": "wt/DOGFOOD-043",
+      "base_sha": "6e8ae7c2",
+      "brief": "/tmp/brief-DOGFOOD-043-2026-12-02-08-23-24.txt",
+      "seam": "docs/reference/cli-tools.md scheduler-dispatch page + probe regression guard"
+    }
+  ],
+  "independence_check": "no depends_on edges between the five worker rows (verified from the canonical rows: all depend_on=[]); disjoint file families: internal/mcp vs cmd/schedulerd+docs vs internal/api destination surface+docs/api.md vs internal/config+internal/scheduler vs docs/reference/cli-tools.md. INT-CI-4202 (internal/api status/perf + audit lifecycle files) shares the internal/api package with DOGFOOD-039 but not its files (status_lock_ab_test.go/server.go/federation_bus.go/server_federation.go/audit_lifecycle.go vs the OpenAPI spec + destination handlers); merge is serial with conflict resolution on the foreman side.",
+  "merge_order": ["INT-CI-4202", "DOGFOOD-041", "SCHED-GAP-17095", "DOGFOOD-039", "DOGFOOD-045", "DOGFOOD-043"],
+  "created_at": "2026-12-02T08:30:00Z"
+}

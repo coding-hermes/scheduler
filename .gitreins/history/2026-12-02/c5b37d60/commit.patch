@@ -1,0 +1,16 @@
+commit 09b827a00ac477ce9e8e243f5a7bddab90a4efc0
+Merge: 6e8ae7c2 6fc57ca4
+Author:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+AuthorDate: Wed Dec 2 03:41:35 2026 -0500
+Commit:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+CommitDate: Wed Dec 2 03:41:35 2026 -0500
+
+    merge wt/INT-CI-4202: floor the status A/B median bound, drain federation audits before close (INT-CI-4202)
+
+ internal/api/audit_lifecycle.go      | 46 +++++++++++++++++++++++++++++++
+ internal/api/audit_lifecycle_test.go | 43 +++++++++++++++++++++++++++++
+ internal/api/federation_bus.go       |  4 +++
+ internal/api/server.go               | 10 +++++++
+ internal/api/server_federation.go    |  4 +++
+ internal/api/status_lock_ab_test.go  | 53 ++++++++++++++++++++++++++++++++----
+ 6 files changed, 154 insertions(+), 6 deletions(-)

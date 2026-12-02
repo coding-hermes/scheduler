@@ -1,0 +1,416 @@
+{
+  "task_id": "INT-CI-4202",
+  "task_title": "Fix internal/api sql database is closed teardown race behind TestPERF001R2StatusPassAB",
+  "task_criteria": [
+    "The internal/api teardown race that surfaces as sql database is closed during FEDERATION AUDIT WRITE in TestPERF001R2StatusPassAB is named and fixed, the test passes 20 consecutive runs under env -u SCHEDULER_OPERATOR_RESTART_APPROVED, and go build and go vet are clean. FAILIF: any of the 20 runs fails, a DATA RACE is reported, or the change touches packages other than internal/api. PROOF: env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test ./internal/api -run TestPERF001R2StatusPassAB -count=20 exits 0, and go build ./... plus go vet ./... exit 0 on the worker tree."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/coding-hermes-scheduler/coding-herms-scheduler",
+  "branch": "main",
+  "commit": "09b827a00ac477ce9e8e243f5a7bddab90a4efc0",
+  "pass_class": "degraded",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "ec2c4e3baf4a5b3d757f72ac31b31fbe676844877134700c00fd886884af4c42",
+  "working_tree_dirty_path_count": 2,
+  "items": [
+    {
+      "criterion": "The internal/api teardown race that surfaces as sql database is closed during FEDERATION AUDIT WRITE in TestPERF001R2StatusPassAB is named and fixed, the test passes 20 consecutive runs under env -u SCHEDULER_OPERATOR_RESTART_APPROVED, and go build and go vet are clean. FAILIF: any of the 20 runs fails, a DATA RACE is reported, or the change touches packages other than internal/api. PROOF: env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test ./internal/api -run TestPERF001R2StatusPassAB -count=20 exits 0, and go build ./... plus go vet ./... exit 0 on the worker tree.",
+      "status": "PASS",
+      "detail": "NAMED: internal/api/audit_lifecycle.go:9 documents the exact failure ('FEDERATION AUDIT WRITE FAILED ... sql: database is closed') and its mechanism (a federation answer outliving its request audits after the *sql.DB closes); commit 6fc57ca4 leg (b) names it. FIXED: beginAudit/endAudit/DrainAudits (audit_lifecycle.go:25-46; fields at server.go:168-171) gate both audit writers \u2014 federation_bus.go:269-272 (federationExecAudit, the bus:transport continuation writer at federation_bus.go:282) and server_federation.go:779-782 (federationAudit, the HTTP writer). TestPERF001R2StatusPassAB teardown (status_lock_ab_test.go:267-272) is now loop.Stop() -> srv.DrainAudits() -> _ = db.Close(); audit_lifecycle_test.go pins in-flight drain wait, post-drain refusal, and idempotency. 20 RUNS: `env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test ./internal/api -run TestPERF001R2StatusPassAB -count=20` on the worker tree (HEAD=09b827a0) -> exit 0, tail 'ok  github.com/coding-hermes/scheduler/internal/api\t71.448s'; zero failures. DATA RACE: none \u2014 `env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test -race ./internal/api -run 'TestPERF001R2StatusPassAB|TestDrainAuditsWaitsForInflight' -count=3` -> exit 0, 'ok ... 142.728s', no race report. BUILD/VET: `go build ./...` printed only BUILD_OK (exit 0), `go vet ./...` printed only VET_EXIT=0. SCOPE: `git diff 6fc57ca4^..6fc57ca4 --name-only` = audit_lifecycle.go, audit_lifecycle_test.go, federation_bus.go, server.go, server_federation.go, status_lock_ab_test.go \u2014 all internal/api/*; the merge (09b827a0) additionally touches only board bookkeeping (.gitreins/tasks.yaml, .coding-hermes/board/tasks.jsonl), no Go package outside internal/api."
+    },
+    {
+      "criterion": "Every federation audit write path is gated by beginAudit/endAudit so DrainAudits guarantees no in-flight write touches the DB after it returns",
+      "status": "PASS",
+      "detail": "grep of internal/ and cmd/ for database.LogEvent shows exactly two federation audit writers: internal/api/federation_bus.go:282 (inside federationExecAudit, bracketed at :269-272) and internal/api/server_federation.go:793 (inside federationAudit, bracketed at :779-782). federation_policy.go:33 confirms these are the one shared mechanism ('federationAudit / federationExecAudit ... never a second mechanism'). Other LogEvent callers (auth.go:286, namespace_handlers.go:261, block_handlers.go:503, server_projects.go, cmd/schedulerd/main.go:975) are request-scoped mutation paths, not the federation audit continuation behind this race.",
+      "derived": true
+    },
+    {
+      "criterion": "Audit lifecycle synchronization is race-free (Add under mutex before DrainAudits' Wait) and the A/B test's DrainAudits->db.Close teardown is the last DB use",
+      "status": "PASS",
+      "detail": "audit_lifecycle.go:25-34: beginAudit takes auditMu, checks auditClosing, then auditWG.Add(1) \u2014 all under the mutex, so Add can never run concurrent with DrainAudits' Wait (audit_lifecycle.go:41-46 flips auditClosing under the mutex then Waits), eliminating the WaitGroup Add/Wait misuse. status_lock_ab_test.go:267-272: the deferred func is the test's sole DB close, after the last status call; the test wires neither StartHealthRefresher nor SetReadDB (readpool.go refresher is installed only by cmd/schedulerd/main.go), so no other goroutine can write post-close. Race detector: `go test -race -run 'TestPERF001R2StatusPassAB|TestDrainAuditsWaitsForInflight' -count=3` exit 0 with no DATA RACE on a host at load ~12/16 CPUs.",
+      "derived": true
+    }
+  ],
+  "merge_recommendation": "needs_review",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch",
+      "steps": [
+        {
+          "id": "guard",
+          "type": "script",
+          "passed": true,
+          "output": "WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-scheduler: the guard would be cut off mid-run and report a fail-open PASS. Raising this run's budget to 1920s \u2014 set guards.hook_timeout above guards.test_timeout to fix it at the source.\nTier 1: DEGRADED PASS (skips: go_build=No Go files staged, go_lint=No Go files staged, go_tests=No Go files staged)  (test mode: full, scope: staged (index))\n  \u2713 secrets \u2014 clean (gitleaks + builtin cross-check); scanners: nice=nice -n 10\n  ~ go_build \u2014 skipped (No Go files staged)\n  ~ go_lint \u2014 skipped (No Go files staged)\n  ~ go_tests \u2014 skipped (No Go files staged)\n  guard log: /home/kara/coding-hermes-scheduler/coding-herms-scheduler/.gitreins/logs/guard-20261202T084146.101062Z.log\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 The internal/api teardown race that surfaces as sql database is closed during FEDERATION AUDIT WRITE in TestPERF001R2StatusPassAB is named and fixed, the test passes 20 consecutive runs under env -u SCHEDULER_OPERATOR_RESTART_APPROVED, and go build and go vet are clean. FAILIF: any of the 20 runs fails, a DATA RACE is reported, or the change touches packages other than internal/api. PROOF: env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test ./internal/api -run TestPERF001R2StatusPassAB -count=20 exits 0, and go build ./... plus go vet ./... exit 0 on the worker tree.: NAMED: internal/api/audit_lifecycle.go:9 documents the exact failure ('FEDERATION AUDIT WRITE FAILED ... sql: database is closed') and its mechanism (a federation answer outliving its request audits after the *sql.DB closes); commit 6fc57ca4 leg (b) names it. FIXED: beginAudit/endAudit/DrainAudits (audit_lifecycle.go:25-46; fields at server.go:168-171) gate both audit writers \u2014 federation_bus.go:269-272 (federationExecAudit, the bus:transport continuation writer at federation_bus.go:282) and server_federation.go:779-782 (federationAudit, the HTTP writer). TestPERF001R2StatusPassAB teardown (status_lock_ab_test.go:267-272) is now loop.Stop() -> srv.DrainAudits() -> _ = db.Close(); audit_lifecycle_test.go pins in-flight drain wait, post-drain refusal, and idempotency. 20 RUNS: `env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test ./internal/api -run TestPERF001R2StatusPassAB -count=20` on the worker tree (HEAD=09b827a0) -> exit 0, tail 'ok  github.com/coding-hermes/scheduler/internal/api\t71.448s'; zero failures. DATA RACE: none \u2014 `env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test -race ./internal/api -run 'TestPERF001R2StatusPassAB|TestDrainAuditsWaitsForInflight' -count=3` -> exit 0, 'ok ... 142.728s', no race report. BUILD/VET: `go build ./...` printed only BUILD_OK (exit 0), `go vet ./...` printed only VET_EXIT=0. SCOPE: `git diff 6fc57ca4^..6fc57ca4 --name-only` = audit_lifecycle.go, audit_lifecycle_test.go, federation_bus.go, server.go, server_federation.go, status_lock_ab_test.go \u2014 all internal/api/*; the merge (09b827a0) additionally touches only board bookkeeping (.gitreins/tasks.yaml, .coding-hermes/board/tasks.jsonl), no Go package outside internal/api.\n  \u2713 Every federation audit write path is gated by beginAudit/endAudit so DrainAudits guarantees no in-flight write touches the DB after it returns: grep of internal/ and cmd/ for database.LogEvent shows exactly two federation audit writers: internal/api/federation_bus.go:282 (inside federationExecAudit, bracketed at :269-272) and internal/api/server_federation.go:793 (inside federationAudit, bracketed at :779-782). federation_policy.go:33 confirms these are the one shared mechanism ('federationAudit / federationExecAudit ... never a second mechanism'). Other LogEvent callers (auth.go:286, namespace_handlers.go:261, block_handlers.go:503, server_projects.go, cmd/schedulerd/main.go:975) are request-scoped mutation paths, not the federation audit continuation behind this race.\n  \u2713 Audit lifecycle synchronization is race-free (Add under mutex before DrainAudits' Wait) and the A/B test's DrainAudits->db.Close teardown is the last DB use: audit_lifecycle.go:25-34: beginAudit takes auditMu, checks auditClosing, then auditWG.Add(1) \u2014 all under the mutex, so Add can never run concurrent with DrainAudits' Wait (audit_lifecycle.go:41-46 flips auditClosing under the mutex then Waits), eliminating the WaitGroup Add/Wait misuse. status_lock_ab_test.go:267-272: the deferred func is the test's sole DB close, after the last status call; the test wires neither StartHealthRefresher nor SetReadDB (readpool.go refresher is installed only by cmd/schedulerd/main.go), so no other goroutine can write post-close. Race detector: `go test -race -run 'TestPERF001R2StatusPassAB|TestDrainAuditsWaitsForInflight' -count=3` exit 0 with no DATA RACE on a host at load ~12/16 CPUs.\nThe federation-audit teardown race is named (audit_lifecycle.go:9), fixed with a mutex-linearized beginAudit/endAudit/DrainAudits lifecycle bracketing both audit writers, the A/B test passed 20 consecutive runs plus a 3x -race run under env -u SCHEDULER_OPERATOR_RESTART_APPROVED, go build/go vet are clean, and the change touches only internal/api.",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n  \u2713 The internal/api teardown race that surfaces as sql database is closed during FEDERATION AUDIT WRITE in TestPERF001R2StatusPassAB is named and fixed, the test passes 20 consecutive runs under env -u SCHEDULER_OPERATOR_RESTART_APPROVED, and go build and go vet are clean. FAILIF: any of the 20 runs fails, a DATA RACE is reported, or the change touches packages other than internal/api. PROOF: env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test ./internal/api -run TestPERF001R2StatusPassAB -count=20 exits 0, and go build ./... plus go vet ./... exit 0 on the worker tree.: NAMED: internal/api/audit_lifecycle.go:9 documents the exact failure ('FEDERATION AUDIT WRITE FAILED ... sql: database is closed') and its mechanism (a federation answer outliving its request audits after the *sql.DB closes); commit 6fc57ca4 leg (b) names it. FIXED: beginAudit/endAudit/DrainAudits (audit_lifecycle.go:25-46; fields at server.go:168-171) gate both audit writers \u2014 federation_bus.go:269-272 (federationExecAudit, the bus:transport continuation writer at federation_bus.go:282) and server_federation.go:779-782 (federationAudit, the HTTP writer). TestPERF001R2StatusPassAB teardown (status_lock_ab_test.go:267-272) is now loop.Stop() -> srv.DrainAudits() -> _ = db.Close(); audit_lifecycle_test.go pins in-flight drain wait, post-drain refusal, and idempotency. 20 RUNS: `env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test ./internal/api -run TestPERF001R2StatusPassAB -count=20` on the worker tree (HEAD=09b827a0) -> exit 0, tail 'ok  github.com/coding-hermes/scheduler/internal/api\t71.448s'; zero failures. DATA RACE: none \u2014 `env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test -race ./internal/api -run 'TestPERF001R2StatusPassAB|TestDrainAuditsWaitsForInflight' -count=3` -> exit 0, 'ok ... 142.728s', no race report. BUILD/VET: `go build ./...` printed only BUILD_OK (exit 0), `go vet ./...` printed only VET_EXIT=0. SCOPE: `git diff 6fc57ca4^..6fc57ca4 --name-only` = audit_lifecycle.go, audit_lifecycle_test.go, federation_bus.go, server.go, server_federation.go, status_lock_ab_test.go \u2014 all internal/api/*; the merge (09b827a0) additionally touches only board bookkeeping (.gitreins/tasks.yaml, .coding-hermes/board/tasks.jsonl), no Go package outside internal/api.\n\n\u2026 [785 chars omitted \u2014 1 line(s)] \u2026\n  \u2713 Audit lifecycle synchronization is race-free (Add under mutex before DrainAudits' Wait) and the A/B test's DrainAudits->db.Close teardown is the last DB use: audit_lifecycle.go:25-34: beginAudit takes auditMu, checks auditClosing, then auditWG.Add(1) \u2014 all under the mutex, so Add can never run concurrent with DrainAudits' Wait (audit_lifecycle.go:41-46 flips auditClosing under the mutex then Waits), eliminating the WaitGroup Add/Wait misuse. status_lock_ab_test.go:267-272: the deferred func is the test's sole DB close, after the last status call; the test wires neither StartHealthRefresher nor SetReadDB (readpool.go refresher is installed only by cmd/schedulerd/main.go), so no other goroutine can write post-close. Race detector: `go test -race -run 'TestPERF001R2StatusPassAB|TestDrainAuditsWaitsForInflight' -count=3` exit 0 with no DATA RACE on a host at load ~12/16 CPUs.\nThe federation-audit teardown race is named (audit_lifecycle.go:9), fixed with a mutex-linearized beginAudit/endAudit/DrainAudits lifecycle bracketing both audit writers, the A/B test passed 20 consecutive runs plus a 3x -race run under env -u SCHEDULER_OPERATOR_RESTART_APPROVED, go build/go vet are clean, and the change touches only internal/api.",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "The internal/api teardown race that surfaces as sql database is closed during FEDERATION AUDIT WRITE in TestPERF001R2StatusPassAB is named and fixed, the test passes 20 consecutive runs under env -u SCHEDULER_OPERATOR_RESTART_APPROVED, and go build and go vet are clean. FAILIF: any of the 20 runs fails, a DATA RACE is reported, or the change touches packages other than internal/api. PROOF: env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test ./internal/api -run TestPERF001R2StatusPassAB -count=20 exits 0, and go build ./... plus go vet ./... exit 0 on the worker tree.",
+                "status": "PASS",
+                "detail": "NAMED: internal/api/audit_lifecycle.go:9 documents the exact failure ('FEDERATION AUDIT WRITE FAILED ... sql: database is closed') and its mechanism (a federation answer outliving its request audits after the *sql.DB closes); commit 6fc57ca4 leg (b) names it. FIXED: beginAudit/endAudit/DrainAudits (audit_lifecycle.go:25-46; fields at server.go:168-171) gate both audit writers \u2014 federation_bus.go:269-272 (federationExecAudit, the bus:transport continuation writer at federation_bus.go:282) and server_federation.go:779-782 (federationAudit, the HTTP writer). TestPERF001R2StatusPassAB teardown (status_lock_ab_test.go:267-272) is now loop.Stop() -> srv.DrainAudits() -> _ = db.Close(); audit_lifecycle_test.go pins in-flight drain wait, post-drain refusal, and idempotency. 20 RUNS: `env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test ./internal/api -run TestPERF001R2StatusPassAB -count=20` on the worker tree (HEAD=09b827a0) -> exit 0, tail 'ok  github.com/coding-hermes/scheduler/internal/api\t71.448s'; zero failures. DATA RACE: none \u2014 `env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test -race ./internal/api -run 'TestPERF001R2StatusPassAB|TestDrainAuditsWaitsForInflight' -count=3` -> exit 0, 'ok ... 142.728s', no race report. BUILD/VET: `go build ./...` printed only BUILD_OK (exit 0), `go vet ./...` printed only VET_EXIT=0. SCOPE: `git diff 6fc57ca4^..6fc57ca4 --name-only` = audit_lifecycle.go, audit_lifecycle_test.go, federation_bus.go, server.go, server_federation.go, status_lock_ab_test.go \u2014 all internal/api/*; the merge (09b827a0) additionally touches only board bookkeeping (.gitreins/tasks.yaml, .coding-hermes/board/tasks.jsonl), no Go package outside internal/api.",
+                "resolution_probability": 0.13
+              },
+              {
+                "criterion": "Every federation audit write path is gated by beginAudit/endAudit so DrainAudits guarantees no in-flight write touches the DB after it returns",
+                "status": "PASS",
+                "detail": "grep of internal/ and cmd/ for database.LogEvent shows exactly two federation audit writers: internal/api/federation_bus.go:282 (inside federationExecAudit, bracketed at :269-272) and internal/api/server_federation.go:793 (inside federationAudit, bracketed at :779-782). federation_policy.go:33 confirms these are the one shared mechanism ('federationAudit / federationExecAudit ... never a second mechanism'). Other LogEvent callers (auth.go:286, namespace_handlers.go:261, block_handlers.go:503, server_projects.go, cmd/schedulerd/main.go:975) are request-scoped mutation paths, not the federation audit continuation behind this race.",
+                "derived": true
+              },
+              {
+                "criterion": "Audit lifecycle synchronization is race-free (Add under mutex before DrainAudits' Wait) and the A/B test's DrainAudits->db.Close teardown is the last DB use",
+                "status": "PASS",
+                "detail": "audit_lifecycle.go:25-34: beginAudit takes auditMu, checks auditClosing, then auditWG.Add(1) \u2014 all under the mutex, so Add can never run concurrent with DrainAudits' Wait (audit_lifecycle.go:41-46 flips auditClosing under the mutex then Waits), eliminating the WaitGroup Add/Wait misuse. status_lock_ab_test.go:267-272: the deferred func is the test's sole DB close, after the last status call; the test wires neither StartHealthRefresher nor SetReadDB (readpool.go refresher is installed only by cmd/schedulerd/main.go), so no other goroutine can write post-close. Race detector: `go test -race -run 'TestPERF001R2StatusPassAB|TestDrainAuditsWaitsForInflight' -count=3` exit 0 with no DATA RACE on a host at load ~12/16 CPUs.",
+                "derived": true
+              }
+            ],
+            "summary": "The federation-audit teardown race is named (audit_lifecycle.go:9), fixed with a mutex-linearized beginAudit/endAudit/DrainAudits lifecycle bracketing both audit writers, the A/B test passed 20 consecutive runs plus a 3x -race run under env -u SCHEDULER_OPERATOR_RESTART_APPROVED, go build/go vet are clean, and the change touches only internal/api.",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "first-parent-merge+working-tree",
+              "diff_bytes": 16795,
+              "prompt_bytes": 54395
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "first-parent-merge+working-tree",
+        "diff_bytes": 16795,
+        "prompt_bytes": 54395
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"INT-CI-4202\"}",
+          "exit_code": 0,
+          "output_sha": "8141a31f3dd0891835a434c3ca4bbab9cd2ef3f76b54f3d3f40cb743f983600e"
+        },
+        {
+          "tool": "run_command",
+          "command": "pwd && ls && git status --short | head -50 && git log --oneline -5",
+          "exit_code": 0,
+          "output_sha": "89d72734112414ac61a04935ae04aea95089929e9b8197355a42d13764dbdffd"
+        },
+        {
+          "tool": "run_command",
+          "command": "git show --stat 6fc57ca4 && echo ---- && git diff 6fc57ca4^ 6fc57ca4 --stat",
+          "exit_code": 0,
+          "output_sha": "6b8f8e914eca3c678ddd9fc1d5173ee0f79279a7ba11091b8dfcd5db8ff9eba9"
+        },
+        {
+          "tool": "run_command",
+          "command": "git diff HEAD~2 HEAD --stat && echo ==== && git diff HEAD~2 HEAD --name-only",
+          "exit_code": 0,
+          "output_sha": "27f2fe0e6d6d18c85933cb3312ad58e3e541bfb51422487bd4278005d9b5b3d8"
+        },
+        {
+          "tool": "run_command",
+          "command": "git show 6fc57ca4 -- internal/api/federation_bus.go internal/api/server_federation.go internal/api/server.go",
+          "exit_code": 0,
+          "output_sha": "06f150c300645aabc2570b4896fef05e835d9891367f952057fa2324380df27c"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"regex\": \"FEDERATION AUDIT WRITE FAILED\"}",
+          "exit_code": 0,
+          "output_sha": "779af9293cc754f71d6d856bf813f69cf1e58cc6e292b8f09ab1c9a3c585eb9c"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 80, \"offset\": 240, \"path\": \"internal/api/federation_bus.go\"}",
+          "exit_code": 0,
+          "output_sha": "32683cdfc1dfa9246b63bfdc2f8db5cfc93b4c92058697372ec6785498d8c640"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n \"federationExecAudit\\|federationAudit\\|beginAudit\\|endAudit\\|DrainAudits\" -r internal/ cmd/ | grep -v _test.go",
+          "exit_code": 0,
+          "output_sha": "dcd7d0198e6db693f6c048a6483ee8415fc9a79195e6921d14dc34c952519d58"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 90, \"offset\": 240, \"path\": \"internal/api/status_lock_ab_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "a011b674b136b3f789bd3940dfc10bcee269cb2aeac10bfd4a9c9d269ab45cd8"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 70, \"offset\": 330, \"path\": \"internal/api/status_lock_ab_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "4478dc3abcd1f8540c1174a56572fb61a880594a39e129077a6d8b629bb03eb2"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 40, \"offset\": 430, \"path\": \"internal/api/status_lock_ab_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "b81be84f6cc1442cadc3add07315a6b06ef68328f602fb9d090322149565bd4c"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 60, \"offset\": 470, \"path\": \"internal/api/status_lock_ab_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "0dbbc79446721b7afd83cced4424dde06b9e2da535e66f741deb6d9dfe417416"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 60, \"offset\": 490, \"path\": \"internal/api/status_lock_ab_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "bafd3d3b6d341a692566ba76d9e1684b66157e0c17579400a33940f94da8f0bb"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 50, \"offset\": 549, \"path\": \"internal/api/status_lock_ab_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "6cc76d2791dc1274cfe744f7c3d8a508c6dd5e33239a3189bde999fdc504837a"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"Derived criterion 0: Every federation audit write path is gated by beginAudit/endAudit (no ungated LogEvent call on s.db remains reachable from the federation handlers), so DrainAudits actually guarantees no in-flight write touches the DB after it returns.\", \"key\": \"derived_0\"}",
+          "exit_code": 0,
+          "output_sha": "dfeeb3fe87b0914694eb781348b51eb6a8d8556374babd3657209f491cbcbdb2"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"Derived criterion 1: beginAudit/Add must happen under the mutex BEFORE DrainAudits flips auditClosing (Add-before-Wait race avoided), and the test's teardown order (loop.Stop -> DrainAudits -> db.Close) must be the LAST use of db in the A/B test \\u2014 no other deferred db use (e.g. another t.TempDir-dependent close, health refresher, replay goroutine) can still write after db.Close().\", \"key\": \"derived_1\"}",
+          "exit_code": 0,
+          "output_sha": "661728ae71db6838ef004a54c79ecd0830f58087b02fa2f900376cbfa50cae22"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn \"LogEvent(\" internal/api/ cmd/ --include=*.go | grep -v _test.go",
+          "exit_code": 0,
+          "output_sha": "980b8bd3849d3c6f2c6540165e213774a0d666e10299c167542bd7b647a5a697"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn \"SetReadDB\\|StartHealthRefresher\\|readPool\" internal/api/*.go | grep -v _test.go | head -30",
+          "exit_code": 0,
+          "output_sha": "54396fa9bc6ff7db5f5cc8bc9e27429ec69a838775b2acd3a65bbf2977f128ee"
+        },
+        {
+          "tool": "run_command",
+          "command": "cat .gitreins/config.yaml 2>/dev/null | head -40",
+          "exit_code": 0,
+          "output_sha": "8b15461dffdd0d5d584872f163315ae47ead4030b63e37eb3e4e3ca14ae383fc"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"regex\": \"FederationBusHandler|FederationQueryHandler\"}",
+          "exit_code": 0,
+          "output_sha": "d9a410d82f7474179e53c62917c7cc93a52b4834959702413cc0dabd3fefe525"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn \"federationExecQuery\\|queryBusLeg\\|go func\" internal/api/federation_aggregate.go 2>/dev/null | head -20; ls internal/api/ | head -80",
+          "exit_code": 0,
+          "output_sha": "6658061ee7260b16e0206d582c2ff15e07d8329598a45c95d709667969b2d33a"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn \"SCHEDULER_OPERATOR_RESTART_APPROVED\" --include=*.go internal/ cmd/ | head; grep -rn \"RESTART_APPROVED\" .gitreins/config.yaml Makefile 2>/dev/null | head",
+          "exit_code": 0,
+          "output_sha": "ff14023947274dc4c92b44d0840af91d408a38969fb2aa80b415a61d9d7e2801"
+        },
+        {
+          "tool": "run_command",
+          "command": "nproc && uptime && go version",
+          "exit_code": 0,
+          "output_sha": "05fc65f81a7a9ca6c919ac122f9b230033ca93cee7fb3e33d44879102c056f08"
+        },
+        {
+          "tool": "run_command",
+          "command": "go build ./... && echo BUILD_OK && go vet ./... && echo VET_OK",
+          "exit_code": 0,
+          "output_sha": "546b515898a8692e0c72c626b4f1ab4df35a28150e169ebcadfb7cac01c3354f"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && go build ./... && echo BUILD_OK && go vet ./... && echo VET_OK && go env GOWORK GOMOD && cat go.work 2>/dev/null",
+          "exit_code": 1,
+          "output_sha": "ae2d8906442dc6ba58e6c666003b3706af06896fa6f43e0d1e9f3aa0b0c03b9f"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && (go vet ./...; echo \"VET_EXIT=$?\")",
+          "exit_code": 0,
+          "output_sha": "835384e0d87a7bf9d1f306a098c46741370e12f507459715bad2c81fea803195"
+        },
+        {
+          "tool": "run_command",
+          "command": "placeholder",
+          "exit_code": 127,
+          "output_sha": "793f881a70e620baec25d8b90c134146d973f9d7b61c6e48d5345cd49eed5d5a"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n \"4368\\|database is closed\\|DATA RACE\\|status p50\" /home/kara/coding-hermes-scheduler/coding-herms-scheduler/.gitreins/logs/guard-*.log 2>/dev/null | head; ls -la /home/kara/coding-hermes-scheduler/coding-herms-scheduler/.gitreins/logs/ | tail -10",
+          "exit_code": 0,
+          "output_sha": "f7bdab39b9bfe8d2b17b59e7ea995dc2ab540bcdde04e334872d323e5749c278"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"internal/api/audit_lifecycle.go\"}",
+          "exit_code": 0,
+          "output_sha": "0232cb530014afb2ca657c67076f069c96bc95db37e82bce5a06cc44306f4b92"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"Evidence (2026-12-02, worker tree HEAD=09b827a0, merge of 6fc57ca4):\\n- `go build ./...` \\u2192 prints nothing, then BUILD_OK; `go vet ./...` \\u2192 prints nothing then VET_OK; rerun capturing exit explicitly \\u2192 VET_EXIT=0. Both clean.\\n- Diff of 6fc57ca4^..6fc57ca4 name-only: ONLY internal/api/* (6 files) + board bookkeeping in the merge (.gitreins/tasks.yaml, .coding-hermes/board/tasks.jsonl). No package outside internal/api touched.\", \"key\": \"evidence_build_vet\"}",
+          "exit_code": 0,
+          "output_sha": "d9aa6d32dec1296bb3ac92db5bd04d0cd079766248966d324b4246052b69c818"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"Race mechanism verified by code reading:\\n- old: federationAudit (HTTP) and federationExecAudit (bus/MCP) call database.LogEvent(..., s.db, ...) with NO lifecycle guard \\u2014 a bus:transport continuation answering after db.Close() writes to a closed pool \\u2192 \\\"FEDERATION AUDIT WRITE FAILED ... sql: database is closed\\\" (federation_bus.go:282, server_federation.go:793-794 are the only two log sites).\\n- fix: beginAudit (audit_lifecycle.go:25-34) takes auditMu, refuses when auditClosing, else auditWG.Add(1); endAudit \\u2192 auditWG.Done (audit_lifecycle.go:36); DrainAudits (audit_lifecycle.go:41-46) flips auditClosing under the mutex then auditWG.Wait(). Mutex-protected Add-before-flip is race-free (no WaitGroup \\\"Add concurrent with Wait when counter==0\\\" hazard).\\n- Both write paths now bracket themselves: federation_bus.go:269-272 and server_federation.go:779-782 (grep of internal/ + cmd/ shows exactly these two beginAudit call sites in non-test code, and both audit LogEvent sites are inside the brackets).\\n- A/B test teardown: status_lock_ab_test.go:267-272 deferred func{ loop.Stop(); srv.DrainAudits(); db.Close() } \\u2014 explicit named order, replaces db.Close() closing before late writes finish.\", \"key\": \"evidence_race_mechanism\"}",
+          "exit_code": 0,
+          "output_sha": "9972765d45c13e25a31099b7970b36efb93b841f04c3fa42f3c67c0be4061af6"
+        },
+        {
+          "tool": "run_command",
+          "command": "env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test ./internal/api -run 'TestPERF001R2StatusPassAB|TestDrainAuditsWaitsForInflight|TestPERF001R2LatencyContract' -count=1 -v 2>&1 | tail -40",
+          "exit_code": 0,
+          "output_sha": "32c469b9bd0c4732a98c37b139dfbc614e07131931650426f3c5a9cd15309c37"
+        },
+        {
+          "tool": "run_command",
+          "command": "env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test ./internal/api -run TestPERF001R2StatusPassAB -count=20 2>&1 | tail -15; echo \"EXIT=$?\"",
+          "exit_code": 0,
+          "output_sha": "964012cf618c6ac4b57fe2d25bb437914f82b1cf677f5bdfc68b4fbc78e563ec"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"Evidence: `env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test ./internal/api -run TestPERF001R2StatusPassAB -count=20` on the worker tree (HEAD=09b827a0) \\u2192 exit 0, output tail: \\\"ok  github.com/coding-hermes/scheduler/internal/api 71.448s\\\". No DATA RACE in output (plain -count=20 run; race-detector run still pending \\u2014 see evidence_racedetector once written).\", \"key\": \"evidence_20runs\"}",
+          "exit_code": 0,
+          "output_sha": "5897bfed60c8f4999daa4d56968e854a199d7a33edddf50d1a8fbff0360f570b"
+        },
+        {
+          "tool": "run_command",
+          "command": "env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test -race ./internal/api -run 'TestPERF001R2StatusPassAB|TestDrainAuditsWaitsForInflight' -count=3 2>&1 | tail -12; echo \"RACE_EXIT=$?\"",
+          "exit_code": 0,
+          "output_sha": "548e0ff34cc50334ba528ffae09e42a2e66e8198d7fdd3651cb8b24b31d344ce"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"Evidence: `env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test -race ./internal/api -run 'TestPERF001R2StatusPassAB|TestDrainAuditsWaitsForInflight' -count=3` \\u2192 exit 0, \\\"ok  github.com/coding-hermes/scheduler/internal/api 142.728s\\\", no DATA RACE reported (6 A/B executions + 18 drain-unit executions under the race detector, on this loaded 16-core host where pre-existing races surface readily).\", \"key\": \"evidence_racedetector\"}",
+          "exit_code": 0,
+          "output_sha": "36a6e44c15b1ad77d8ae763266687e6d3764e8b48b07862e64808de9ce50ba00"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS (derived_0): every federation audit write path is bracketed by beginAudit/endAudit. grep of internal/ + cmd/ for LogEvent sites shows exactly two federation audit writers: federation_bus.go:282 (federationExecAudit) and server_federation.go:793 (federationAudit). Both are wrapped: federation_bus.go:269-272 (`if !s.beginAudit() { return }; defer s.endAudit()`) and server_federation.go:779-782 (same). federation_policy.go:33 confirms these two are the shared audit mechanism (\\\"federationAudit / federationExecAudit ... never a second mechanism\\\"). DrainAudits therefore covers all in-flight federation audit writes before db.Close().\", \"key\": \"verified_derived_0\"}",
+          "exit_code": 0,
+          "output_sha": "f4abec1323f71d8597213761650485fefc34ec42425dd7a94f70f12ade5e4df1"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS (derived_1): synchronization is sound and teardown order is last-use. audit_lifecycle.go:25-34 does auditMu.Lock \\u2192 check auditClosing \\u2192 auditWG.Add(1) under the mutex, so Add can never run concurrent with DrainAudits' Wait (mutex linearizes them; no WaitGroup misuse). DrainAudits (audit_lifecycle.go:41-46) flips auditClosing under the mutex then Waits. In status_lock_ab_test.go:267-272 the deferred func{ loop.Stop(); srv.DrainAudits(); _ = db.Close() } is the test's only db lifecycle close (t.TempDir cleanup deletes the file, but db.Close() happens first inside the defer), the test Server has no StartHealthRefresher/SetReadDB wired (grep: readpool.go refresher only wired by cmd/schedulerd/main.go; the A/B calls neither), and the last status call happens before the deferred teardown, so no DB write can follow db.Close(). Race-detector evidence: `go test -race -run 'TestPERF001R2StatusPassAB|TestDrainAuditsWaitsForInflight' -count=3` exit 0, no DATA RACE.\", \"key\": \"verified_derived_1\"}",
+          "exit_code": 0,
+          "output_sha": "eddd3392b92dfcbfbd723eea7df30975a7509bfe3facd1a01562c385e9f03004"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS (criterion 1, INT-CI-4202): all components verified on the worker tree (HEAD=09b827a0, merge of 6fc57ca4).\\n(a) NAMED: audit_lifecycle.go:9 documents the exact failure (\\\"FEDERATION AUDIT WRITE FAILED ... sql: database is closed\\\") and the mechanism (federation answer outliving the request audits after the *sql.DB close); commit message 6fc57ca4 leg (b) names it too. Fixed: beginAudit/endAudit/DrainAudits (audit_lifecycle.go:25-46) gate the two audit writers (federation_bus.go:269-272, server_federation.go:779-782); TestPERF001R2StatusPassAB teardown (status_lock_ab_test.go:267-272) is now loop.Stop() \\u2192 srv.DrainAudits() \\u2192 db.Close(); TestDrainAuditsWaitsForInflight pins in-flight wait, post-drain refusal, idempotency.\\n(b) 20 runs: `env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test ./internal/api -run TestPERF001R2StatusPassAB -count=20` \\u2192 exit 0, \\\"ok github.com/coding-hermes/scheduler/internal/api 71.448s\\\"; zero failures. Race detector: `go test -race -run 'TestPERF001R2StatusPassAB|TestDrainAuditsWaitsForInflight' -count=3` \\u2192 exit 0, no DATA RACE.\\n(c) `go build ./...` \\u2192 BUILD_OK (exit 0, no output); `go vet ./...` \\u2192 VET_EXIT=0 (no output).\\n(d) FAILIF scope: `git diff 6fc57ca4^..6fc57ca4 --name-only` = 6 files, all internal/api/*; merge adds only board bookkeeping (.gitreins/tasks.yaml, .coding-hermes/board/tasks.jsonl \\u2014 meta files, not Go packages). No other package touched.\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "a9c734bfdf9aa759a5c8ca8a8c6b72c9daadbb7c49b824c503c07972f1ad9cbc"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "first-parent-merge+working-tree",
+    "diff_bytes": 16795,
+    "prompt_bytes": 54395
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "",
+    "error": "unparseable reviewer reply: no parseable JSON object in reply: ''",
+    "raw_reply": "",
+    "retry": {
+      "count": 1,
+      "raw_reply": "",
+      "reduced_input": true,
+      "input": "reduced"
+    },
+    "review_state": {
+      "emitted": [],
+      "carried": [],
+      "summary": {
+        "new": 0,
+        "carried": 0,
+        "resolved": 36
+      }
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "review_scope": "repo-read",
+  "criterion_source": "task+derived",
+  "summary": "Stage tier1: PASS\n    \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 The internal/api teardown race that surfaces as sql database is closed during FEDERATION AUDIT WRITE in TestPERF001R2StatusPassAB is named and fixed, the test passes 20 consecutive runs under env -u SCHEDULER_OPERATOR_RESTART_APPROVED, and go build and go vet are clean. FAILIF: any of the 20 runs fails, a DATA RACE is reported, or the change touches packages other than internal/api. PROOF: env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test ./internal/api -run TestPERF001R2StatusPassAB -count=20 exits 0, and go build ./... plus go vet ./... exit 0 on the worker tree.: NAMED: internal/api/audit_lifecycle.go:9 documents the exact failure ('FEDERATION AUDIT WRITE FAILED ... sql: database is closed') and its mechanism (a federation answer outliving its request audits after the *sql.DB closes); commit 6fc57ca4 leg (b) names it. FIXED: beginAudit/endAudit/DrainAudits (audit_lifecycle.go:25-46; fields at server.go:168-171) gate both audit writers \u2014 federation_bus.go:269-272 (federationExecAudit, the bus:transport continuation writer at federation_bus.go:282) and server_federation.go:779-782 (federationAudit, the HTTP writer). TestPERF001R2StatusPassAB teardown (status_lock_ab_test.go:267-272) is now loop.Stop() -> srv.DrainAudits() -> _ = db.Close(); audit_lifecycle_test.go pins in-flight drain wait, post-drain refusal, and idempotency. 20 RUNS: `env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test ./internal/api -run TestPERF001R2StatusPassAB -count=20` on the worker tree (HEAD=09b827a0) -> exit 0, tail 'ok  github.com/coding-hermes/scheduler/internal/api\t71.448s'; zero failures. DATA RACE: none \u2014 `env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test -race ./internal/api -run 'TestPERF001R2StatusPassAB|TestDrainAuditsWaitsForInflight' -count=3` -> exit 0, 'ok ... 142.728s', no race report. BUILD/VET: `go build ./...` printed only BUILD_OK (exit 0), `go vet ./...` printed only VET_EXIT=0. SCOPE: `git diff 6fc57ca4^..6fc57ca4 --name-only` = audit_lifecycle.go, audit_lifecycle_test.go, federation_bus.go, server.go, server_federation.go, status_lock_ab_test.go \u2014 all internal/api/*; the merge (09b827a0) additionally touches only board bookkeeping (.gitreins/tasks.yaml, .coding-hermes/board/tasks.jsonl), no Go package outside internal/api.\n  \u2713 Every federation audit write path is gated by beginAudit/endAudit so DrainAudits guarantees no in-flight write touches the DB after it returns: grep of internal/ and cmd/ for database.LogEvent shows exactly two federation audit writers: internal/api/federation_bus.go:282 (inside federationExecAudit, bracketed at :269-272) and internal/api/server_federation.go:793 (inside federationAudit, bracketed at :779-782). federation_policy.go:33 confirms these are the one shared mechanism ('federationAudit / federationExecAudit ... never a second mechanism'). Other LogEvent callers (auth.go:286, namespace_handlers.go:261, block_handlers.go:503, server_projects.go, cmd/schedulerd/main.go:975) are request-scoped mutation paths, not the federation audit continuation behind this race.\n  \u2713 Audit lifecycle synchronization is race-free (Add under mutex before DrainAudits' Wait) and the A/B test's DrainAudits->db.Close teardown is the last DB use: audit_lifecycle.go:25-34: beginAudit takes auditMu, checks auditClosing, then auditWG.Add(1) \u2014 all under the mutex, so Add can never run concurrent with DrainAudits' Wait (audit_lifecycle.go:41-46 flips auditClosing under the mutex then Waits), eliminating the WaitGroup Add/Wait misuse. status_lock_ab_test.go:267-272: the deferred func is the test's sole DB close, after the last status call; the test wires neither StartHealthRefresher nor SetReadDB (readpool.go refresher is installed only by cmd/schedulerd/main.go), so no other goroutine can write post-close. Race detector: `go test -race -run 'TestPERF001R2StatusPassAB|TestDrainAuditsWaitsForInflight' -count=3` exit 0 with no DATA RACE on a host at load ~12/16 CPUs.\nThe federation-audit teardown race is named (audit_lifecycle.go:9), fixed with a mutex-linearized beginAudit/endAudit/DrainAudits lifecycle bracketing both audit writers, the A/B test passed 20 consecutive runs plus a 3x -race run under env -u SCHEDULER_OPERATOR_RESTART_APPROVED, go build/go vet are clean, and the change touches only internal/api.\n\nReview scope: repo-read (whole worktree; criteria source: task+derived)\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-02T08:50:05.800780",
+  "version": "0.23.0",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-02T08:50:05.896760+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 844,
+        "truncated": false,
+        "source": "git show 09b827a00ac4"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 74956,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "INT-CI-4202"
+  }
+}

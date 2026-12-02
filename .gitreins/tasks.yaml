@@ -7101,3 +7101,66 @@ tasks:
   status: complete
   created_at: '2026-12-02T02:47:52.150499+00:00'
   completed_at: '2026-12-02T02:52:21.468125+00:00'
+- id: DOGFOOD-045
+  title: Reject cross-origin MCP transport requests (DNS rebinding)
+  criteria:
+  - 'PROOF: POST /mcp with Origin: https://evil.example returns HTTP 4xx (403 preferred)
+    with no tool payload and a test under internal/mcp asserts it; a request with
+    no Origin still completes initialize/list_tools/call_tool fleet_status; a same-origin
+    browser request is still accepted so the dashboard keeps working; the REST read
+    surface is covered by the same validation or the S06:351 CORS reasoning is corrected
+    to name DNS rebinding. FAILIF: the foreign-origin request reaches a tool, or no
+    test pins the refusal.'
+  status: in_progress
+  created_at: '2026-12-02T08:27:58.327149+00:00'
+- id: DOGFOOD-041
+  title: --verify-board must refuse torn and malformed JSONL
+  criteria:
+  - 'PROOF: ./bin/schedulerd --verify-board ops/ci-fixture-board.jsonl exits 0; a
+    120-byte torn copy and a copy with a ''{not json'' line both exit non-zero and
+    name the parse/truncation problem with a line number; go test ./cmd/schedulerd/...
+    -count=1 exits 0 with both parse-refusal controls covered; docs/reference/flags.md
+    and docs/ci-workflows.md state the strictness contract. FAILIF: a damaged board
+    still exits 0, or the controls are compile-only rather than behavioural.'
+  status: in_progress
+  created_at: '2026-12-02T08:28:04.381927+00:00'
+- id: DOGFOOD-039
+  title: Serve the destination-policy surface and prior_ref in the OpenAPI
+  criteria:
+  - 'PROOF: curl -fsS the served /api/v1/openapi.json and jq -e asserts components.schemas.Group.properties.destination_policy
+    plus DeployRequest.properties.destination_preview/destination_apply/destination_rollback
+    (exit 0); template is required only on the template-deploy branch, not globally
+    for destination verbs; go test ./internal/api/... -count=1 and go build ./...
+    exit 0 with the assertions coded in the package; apply moves[] carries prior_ref
+    and next_ref as docs/api.md shows, or docs/api.md is deliberately updated and
+    a test pins the agreed shape. FAILIF: the served spec still lacks the properties,
+    or the assertions live only in a test-only copy.'
+  status: in_progress
+  created_at: '2026-12-02T08:28:06.572801+00:00'
+- id: SCHED-GAP-17095
+  title: namespaces.wave_enabled must be consulted or removed from the config surface
+  criteria:
+  - 'PROOF: a test pins the chosen contract - wave_enabled=false with wave_workers_cap>0
+    injects WAVE_BUDGET 0 plus one WAVE-OFF log line citing the flag, or the field
+    is gone from the config surface with a migration note; omitted flag still yields
+    true + cap 4 on BOTH the REST and MCP create paths (no regression to SCHED-GAP-17094
+    default-on); go test internal/config internal/scheduler -count=1 exits 0 with
+    the pinning test in place. FAILIF: the flag remains decorative, or default-on
+    behaviour changes.'
+  status: in_progress
+  created_at: '2026-12-02T08:28:11.986372+00:00'
+- id: DOGFOOD-043
+  title: The scheduler-dispatch operator page must be followable on a fresh checkout
+    and pinned to --help
+  criteria:
+  - 'PROOF: docs/reference/cli-tools.md documents --reply-to (with CRIER_REPLY_TO
+    and [crier].reply_to) and --config/SCHEDULER_CONFIG in the flags table, env table
+    and quoted usage stanza, and the quoted stanza matches the measured binary --help;
+    the Evidence-before-action dry-run command exits rc=0 in a clean environment;
+    disagreement item 7 no longer claims there is no --reply-to flag and states the
+    reply-target refusal exits 2 before bus validation; the validation table order
+    is reproduced by a probe; a regression guard fails when the documented flag/env
+    list drifts from --help. FAILIF: the page still cannot be followed, or the guard
+    is absent.'
+  status: in_progress
+  created_at: '2026-12-02T08:28:13.870106+00:00'
