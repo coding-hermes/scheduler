@@ -1,0 +1,398 @@
+{
+  "task_id": "DOC-37",
+  "task_title": "Served-spec shape aligned in reader pages plus derived guard",
+  "task_criteria": [
+    "The four reader pages state the served shape of 60 paths, 79 operations and 40 security markers (35 mutating plus 5 gated GET reads) and no present-tense stale count remains outside the frozen historical blocks. FAILIF: any present-tense page number disagrees with the derivation, or an excluded historical block changed. PROOF: internal/api TestServedOpenAPIShapeMatchesReaderPages passes on the tree and fails at 63e94423, and the derivation prints paths=60 operations=79 security=40."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/coding-hermes-scheduler/coding-herms-scheduler",
+  "branch": "main",
+  "commit": "6d7adcdf5a9d8ca6c4cd931c50a6e8febb087216",
+  "pass_class": "degraded",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "483a13a427839107c98bcf82042da5c9f57aad4d86d79427e897f30399869df2",
+  "working_tree_dirty_path_count": 4,
+  "items": [
+    {
+      "criterion": "The four reader pages state the served shape of 60 paths, 79 operations and 40 security markers (35 mutating plus 5 gated GET reads) and no present-tense stale count remains outside the frozen historical blocks. FAILIF: any present-tense page number disagrees with the derivation, or an excluded historical block changed. PROOF: internal/api TestServedOpenAPIShapeMatchesReaderPages passes on the tree and fails at 63e94423, and the derivation prints paths=60 operations=79 security=40.",
+      "status": "PASS",
+      "detail": "(1) Green on tree: `go test ./internal/api/ -run TestServedOpenAPIShapeMatchesReaderPages -count=1 -v` \u2192 exit 0, '--- PASS: TestServedOpenAPIShapeMatchesReaderPages'. (2) Red at 63e94423: copied the guard into a worktree at that SHA (it does not exist there \u2014 git show exits 128 'exists on disk, but not in 63e94423') and ran it fresh \u2192 exit 1 with 20 'update the page' failures, e.g. openapi.md 'states 45 where the served openapiSpec derives 60', releases.md 'states 28 where the served openapiSpec derives 60', consumer 'All N are visible: states 29 where derives 40'. (3) Derivation: independent python3 walk of the openapiSpec byte constant (internal/api/server_helpers.go:1055) prints exactly 'paths=60 operations=79 security=40 mutating=35 gatedGet=5' on the current tree, and the identical shape on 63e94423's spec \u2014 so the pre-fix pages were stale, not the spec. (4) Pages state the numbers: docs/reference/openapi.md:17-22 (60 / 79 / 40 = 35 + 5 with the five gated GETs named), docs/reference/muster-consumer.md:5 and :85-88 and :214 (60/79, 40 markers, All 40 visible, current 40 markers), docs/muster-scope.md:15 (60 paths / 79 operations / 79 tools) and :393,:462 (39 of 79 open, 40 markers today), docs/releases.md:618 and :624 (60 paths, GAP-057 60 now). The five gated GETs derived from the spec are exactly the five the pages name. (5) No present-tense stale count remains: stale-numeral sweep (25|27|29|41|45|54|58) over all four pages leaves old counts only inside fenced historical command output, dated history sections ('What SCHED-GAP-1580 changed', openapi.md:88-89), the frozen 140-200 proof block, stripped ranges, or historical narration immediately corrected by a current figure ('the number is **79** today', muster-scope.md:238); docs/releases.md grep returns zero stale numerals."
+    },
+    {
+      "criterion": "Red run at 63e94423 is a direct execution, not narrative \u2014 guard is derived (fails on unfixed pages, passes on fixed tree)",
+      "status": "PASS",
+      "detail": "git worktree add /tmp/doc37-pre 63e94423 + cp of internal/api/openapi_shape_guard_test.go + `go test -run TestServedOpenAPIShapeMatchesReaderPages -count=1` \u2192 exit 1, 20 failures; same command on HEAD \u2192 exit 0. Worktree removed afterwards. The guard's constants (openapi_shape_guard_test.go:16-22) match my independent derivation, so the pass is not circular.",
+      "derived": true
+    },
+    {
+      "criterion": "Excluded historical blocks byte-identical: consumer 140-200, scope 26-37 and 516-517 unchanged vs 63e94423",
+      "status": "PASS",
+      "detail": "diff of sed -n '140,200p' muster-consumer.md between HEAD and git show 63e94423 \u2192 IDENTICAL; same for muster-scope.md 26-37 \u2192 IDENTICAL; scope 516-517 content verified identical in place on both revisions ('54 operations... *Amended by SCHED-GAP-1580:* 58 operations'); docs/releases.md diff (63e94423..HEAD) touches only the two present-tense lines 618/624.",
+      "derived": true
+    },
+    {
+      "criterion": "Independent present-tense sweep: no current-shape stale numeral survives outside frozen/dated blocks in any of the four pages",
+      "status": "PASS",
+      "detail": "grep sweep for old counts across all four pages, cross-checked line-by-line against fenced-code and stripped-range boundaries: consumer lines 200-257 and 263+ clean (awk-filtered grep empty); scope's survivors (lines 9, 27, 190, 206, 237, 242, 354, 516-517) are all inside ```sh fences (181-233 verified), stripped ranges (26-37, 516-517), or dated historical narration; openapi.md survivors (88-89) are in the dated SCHED-GAP-1580 history section; releases.md fully clean.",
+      "derived": true
+    }
+  ],
+  "merge_recommendation": "needs_review",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch",
+      "steps": [
+        {
+          "id": "guard",
+          "type": "script",
+          "passed": true,
+          "output": "WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-scheduler: the guard would be cut off mid-run and report a fail-open PASS. Raising this run's budget to 1920s \u2014 set guards.hook_timeout above guards.test_timeout to fix it at the source.\nTier 1: DEGRADED PASS (skips: go_build=No Go files staged, go_lint=No Go files staged, go_tests=No Go files staged)  (test mode: full, scope: staged (index))\n  \u2713 secrets \u2014 clean (gitleaks + builtin cross-check); scanners: nice=nice -n 10\n  ~ go_build \u2014 skipped (No Go files staged)\n  ~ go_lint \u2014 skipped (No Go files staged)\n  ~ go_tests \u2014 skipped (No Go files staged)\n  guard log: /home/kara/coding-hermes-scheduler/coding-herms-scheduler/.gitreins/logs/guard-20261202T024146.582575Z.log\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 The four reader pages state the served shape of 60 paths, 79 operations and 40 security markers (35 mutating plus 5 gated GET reads) and no present-tense stale count remains outside the frozen historical blocks. FAILIF: any present-tense page number disagrees with the derivation, or an excluded historical block changed. PROOF: internal/api TestServedOpenAPIShapeMatchesReaderPages passes on the tree and fails at 63e94423, and the derivation prints paths=60 operations=79 security=40.: (1) Green on tree: `go test ./internal/api/ -run TestServedOpenAPIShapeMatchesReaderPages -count=1 -v` \u2192 exit 0, '--- PASS: TestServedOpenAPIShapeMatchesReaderPages'. (2) Red at 63e94423: copied the guard into a worktree at that SHA (it does not exist there \u2014 git show exits 128 'exists on disk, but not in 63e94423') and ran it fresh \u2192 exit 1 with 20 'update the page' failures, e.g. openapi.md 'states 45 where the served openapiSpec derives 60', releases.md 'states 28 where the served openapiSpec derives 60', consumer 'All N are visible: states 29 where derives 40'. (3) Derivation: independent python3 walk of the openapiSpec byte constant (internal/api/server_helpers.go:1055) prints exactly 'paths=60 operations=79 security=40 mutating=35 gatedGet=5' on the current tree, and the identical shape on 63e94423's spec \u2014 so the pre-fix pages were stale, not the spec. (4) Pages state the numbers: docs/reference/openapi.md:17-22 (60 / 79 / 40 = 35 + 5 with the five gated GETs named), docs/reference/muster-consumer.md:5 and :85-88 and :214 (60/79, 40 markers, All 40 visible, current 40 markers), docs/muster-scope.md:15 (60 paths / 79 operations / 79 tools) and :393,:462 (39 of 79 open, 40 markers today), docs/releases.md:618 and :624 (60 paths, GAP-057 60 now). The five gated GETs derived from the spec are exactly the five the pages name. (5) No present-tense stale count remains: stale-numeral sweep (25|27|29|41|45|54|58) over all four pages leaves old counts only inside fenced historical command output, dated history sections ('What SCHED-GAP-1580 changed', openapi.md:88-89), the frozen 140-200 proof block, stripped ranges, or historical narration immediately corrected by a current figure ('the number is **79** today', muster-scope.md:238); docs/releases.md grep returns zero stale numerals.\n  \u2713 Red run at 63e94423 is a direct execution, not narrative \u2014 guard is derived (fails on unfixed pages, passes on fixed tree): git worktree add /tmp/doc37-pre 63e94423 + cp of internal/api/openapi_shape_guard_test.go + `go test -run TestServedOpenAPIShapeMatchesReaderPages -count=1` \u2192 exit 1, 20 failures; same command on HEAD \u2192 exit 0. Worktree removed afterwards. The guard's constants (openapi_shape_guard_test.go:16-22) match my independent derivation, so the pass is not circular.\n  \u2713 Excluded historical blocks byte-identical: consumer 140-200, scope 26-37 and 516-517 unchanged vs 63e94423: diff of sed -n '140,200p' muster-consumer.md between HEAD and git show 63e94423 \u2192 IDENTICAL; same for muster-scope.md 26-37 \u2192 IDENTICAL; scope 516-517 content verified identical in place on both revisions ('54 operations... *Amended by SCHED-GAP-1580:* 58 operations'); docs/releases.md diff (63e94423..HEAD) touches only the two present-tense lines 618/624.\n  \u2713 Independent present-tense sweep: no current-shape stale numeral survives outside frozen/dated blocks in any of the four pages: grep sweep for old counts across all four pages, cross-checked line-by-line against fenced-code and stripped-range boundaries: consumer lines 200-257 and 263+ clean (awk-filtered grep empty); scope's survivors (lines 9, 27, 190, 206, 237, 242, 354, 516-517) are all inside ```sh fences (181-233 verified), stripped ranges (26-37, 516-517), or dated historical narration; openapi.md survivors (88-89) are in the dated SCHED-GAP-1580 history section; releases.md fully clean.\nThe guard passes on the fixed tree (exit 0), demonstrably fails at 63e94423 (exit 1, 20 stale-number failures), an independent derivation of the served spec prints paths=60 operations=79 security=40 (35 mutating + 5 gated GETs matching the pages verbatim), all four pages now state those numbers, and the excluded historical blocks are byte-identical. [uncovered failure paths: failure mode 0 (stripLines exclusion windows are positional line ranges, not content-anchored: any future edit above a frozen block that shifts line numbers makes the guard silently strip the wrong window, either hiding a stale count just outside the true block or scanning the frozen block as current): detected_by is empty \u2014 uncovered failure path]",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n  \u2713 The four reader pages state the served shape of 60 paths, 79 operations and 40 security markers (35 mutating plus 5 gated GET reads) and no present-tense stale count remains outside the frozen historical blocks. FAILIF: any present-tense page number disagrees with the derivation, or an excluded historical block changed. PROOF: internal/api TestServedOpenAPIShapeMatchesReaderPages passes on the tree and fails at 63e94423, and the derivation prints paths=60 operations=79 security=40.: (1) Green on tree: `go test ./internal/api/ -run TestServedOpenAPIShapeMatchesReaderPages -count=1 -v` \u2192 exit 0, '--- PASS: TestServedOpenAPIShapeMatchesReaderPages'. (2) Red at 63e94423: copied the guard into a worktree at that SHA (it does not exist there \u2014 git show exits 128 'exists on disk, but not in 63e94423') and ran it fresh \u2192 exit 1 with 20 'update the page' failures, e.g. openapi.md 'states 45 where the served openapiSpec derives 60', releases.md 'states 28 where the served openapiSpec derives 60', consumer 'All N are visible: states 29 where derives 40'. (3) Derivation: independent python3 walk of the openapiSpec byte constant (internal/api/server_helpers.go:1055) prints exactly 'paths=60 operations=79 security=40 mutating=35 gatedGet=5' on the current tree, and the identical shape on 63e94423's spec \u2014 so the pre-fix pages were stale, not the spec. (4) Pages state the numbers: docs/reference/openapi.md:17-22 (60 / 79 / 40 = 35 + 5 with the five gated GETs named), docs/reference/muster-consumer.md:5 and :85-88 and :214 (60/79, 40 markers, All 40 visible, current 40 markers), docs/muster-scope.md:15 (60 paths / 79 operations / 79 tools) and :393,:462 (39 of 79 open, 40 markers today), docs/releases.md:618 and :624 (60 paths, GAP-057 60 now). The five gated GETs derived from the spec are exactly the five the pages name. (5) No present-tense stale count remains: stale-numeral sweep (25|27|29|41|45|54|58) over all four pages leaves old counts only inside fenced historical command output, dated history sections ('What SCHED-GAP-1580 changed', openapi.md:88-89), the frozen 140-200 proof block, stripped ranges, or historical narration immediately corrected by a current figure ('the number is **79** today', muster-scope.md:238); docs/releases.md grep returns zero stale numerals.\n\n\u2026 [959 chars omitted \u2014 2 line(s)] \u2026\n  \u2713 Independent present-tense sweep: no current-shape stale numeral survives outside frozen/dated blocks in any of the four pages: grep sweep for old counts across all four pages, cross-checked line-by-line against fenced-code and stripped-range boundaries: consumer lines 200-257 and 263+ clean (awk-filtered grep empty); scope's survivors (lines 9, 27, 190, 206, 237, 242, 354, 516-517) are all inside ```sh fences (181-233 verified), stripped ranges (26-37, 516-517), or dated historical narration; openapi.md survivors (88-89) are in the dated SCHED-GAP-1580 history section; releases.md fully clean.\nThe guard passes on the fixed tree (exit 0), demonstrably fails at 63e94423 (exit 1, 20 stale-number failures), an independent derivation of the served spec prints paths=60 operations=79 security=40 (35 mutating + 5 gated GETs matching the pages verbatim), all four pages now state those numbers, and the excluded historical blocks are byte-identical. [uncovered failure paths: failure mode 0 (stripLines exclusion windows are positional line ranges, not content-anchored: any future edit above a frozen block that shifts line numbers makes the guard silently strip the wrong window, either hiding a stale count just outside the true block or scanning the frozen block as current): detected_by is empty \u2014 uncovered failure path]",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "The four reader pages state the served shape of 60 paths, 79 operations and 40 security markers (35 mutating plus 5 gated GET reads) and no present-tense stale count remains outside the frozen historical blocks. FAILIF: any present-tense page number disagrees with the derivation, or an excluded historical block changed. PROOF: internal/api TestServedOpenAPIShapeMatchesReaderPages passes on the tree and fails at 63e94423, and the derivation prints paths=60 operations=79 security=40.",
+                "status": "PASS",
+                "detail": "(1) Green on tree: `go test ./internal/api/ -run TestServedOpenAPIShapeMatchesReaderPages -count=1 -v` \u2192 exit 0, '--- PASS: TestServedOpenAPIShapeMatchesReaderPages'. (2) Red at 63e94423: copied the guard into a worktree at that SHA (it does not exist there \u2014 git show exits 128 'exists on disk, but not in 63e94423') and ran it fresh \u2192 exit 1 with 20 'update the page' failures, e.g. openapi.md 'states 45 where the served openapiSpec derives 60', releases.md 'states 28 where the served openapiSpec derives 60', consumer 'All N are visible: states 29 where derives 40'. (3) Derivation: independent python3 walk of the openapiSpec byte constant (internal/api/server_helpers.go:1055) prints exactly 'paths=60 operations=79 security=40 mutating=35 gatedGet=5' on the current tree, and the identical shape on 63e94423's spec \u2014 so the pre-fix pages were stale, not the spec. (4) Pages state the numbers: docs/reference/openapi.md:17-22 (60 / 79 / 40 = 35 + 5 with the five gated GETs named), docs/reference/muster-consumer.md:5 and :85-88 and :214 (60/79, 40 markers, All 40 visible, current 40 markers), docs/muster-scope.md:15 (60 paths / 79 operations / 79 tools) and :393,:462 (39 of 79 open, 40 markers today), docs/releases.md:618 and :624 (60 paths, GAP-057 60 now). The five gated GETs derived from the spec are exactly the five the pages name. (5) No present-tense stale count remains: stale-numeral sweep (25|27|29|41|45|54|58) over all four pages leaves old counts only inside fenced historical command output, dated history sections ('What SCHED-GAP-1580 changed', openapi.md:88-89), the frozen 140-200 proof block, stripped ranges, or historical narration immediately corrected by a current figure ('the number is **79** today', muster-scope.md:238); docs/releases.md grep returns zero stale numerals.",
+                "resolution_probability": 0.27
+              },
+              {
+                "criterion": "Red run at 63e94423 is a direct execution, not narrative \u2014 guard is derived (fails on unfixed pages, passes on fixed tree)",
+                "status": "PASS",
+                "detail": "git worktree add /tmp/doc37-pre 63e94423 + cp of internal/api/openapi_shape_guard_test.go + `go test -run TestServedOpenAPIShapeMatchesReaderPages -count=1` \u2192 exit 1, 20 failures; same command on HEAD \u2192 exit 0. Worktree removed afterwards. The guard's constants (openapi_shape_guard_test.go:16-22) match my independent derivation, so the pass is not circular.",
+                "derived": true
+              },
+              {
+                "criterion": "Excluded historical blocks byte-identical: consumer 140-200, scope 26-37 and 516-517 unchanged vs 63e94423",
+                "status": "PASS",
+                "detail": "diff of sed -n '140,200p' muster-consumer.md between HEAD and git show 63e94423 \u2192 IDENTICAL; same for muster-scope.md 26-37 \u2192 IDENTICAL; scope 516-517 content verified identical in place on both revisions ('54 operations... *Amended by SCHED-GAP-1580:* 58 operations'); docs/releases.md diff (63e94423..HEAD) touches only the two present-tense lines 618/624.",
+                "derived": true
+              },
+              {
+                "criterion": "Independent present-tense sweep: no current-shape stale numeral survives outside frozen/dated blocks in any of the four pages",
+                "status": "PASS",
+                "detail": "grep sweep for old counts across all four pages, cross-checked line-by-line against fenced-code and stripped-range boundaries: consumer lines 200-257 and 263+ clean (awk-filtered grep empty); scope's survivors (lines 9, 27, 190, 206, 237, 242, 354, 516-517) are all inside ```sh fences (181-233 verified), stripped ranges (26-37, 516-517), or dated historical narration; openapi.md survivors (88-89) are in the dated SCHED-GAP-1580 history section; releases.md fully clean.",
+                "derived": true
+              }
+            ],
+            "summary": "The guard passes on the fixed tree (exit 0), demonstrably fails at 63e94423 (exit 1, 20 stale-number failures), an independent derivation of the served spec prints paths=60 operations=79 security=40 (35 mutating + 5 gated GETs matching the pages verbatim), all four pages now state those numbers, and the excluded historical blocks are byte-identical. [uncovered failure paths: failure mode 0 (stripLines exclusion windows are positional line ranges, not content-anchored: any future edit above a frozen block that shifts line numbers makes the guard silently strip the wrong window, either hiding a stale count just outside the true block or scanning the frozen block as current): detected_by is empty \u2014 uncovered failure path]",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 4299,
+              "prompt_bytes": 15969
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 4299,
+        "prompt_bytes": 15969
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"DOC-37\"}",
+          "exit_code": 0,
+          "output_sha": "8b2680e032c372d909a3e831d681fbc64c8f2141061e805ef0d30745043c2e99"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && git log --oneline -5 && git status --short | head -20 && ls internal/api/ | head -50",
+          "exit_code": 0,
+          "output_sha": "aee88251446e38b52aa0c3af5f86539f828a79cbd433722a29eff7c81f59944a"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"regex\": \"TestServedOpenAPIShapeMatchesReaderPages\"}",
+          "exit_code": 0,
+          "output_sha": "bc5fb18f169353290f41db017233f568a435dbea00187a129fad6bde96294124"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"internal/api/openapi_shape_guard_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "a744d101e0337e2e9695f52e217df10d488d17f141097029e9293ce0fcaa1be5"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && go test ./internal/api/ -run TestServedOpenAPIShapeMatchesReaderPages -count=1 -v 2>&1 | tail -20",
+          "exit_code": 0,
+          "output_sha": "585cbce8536bfcb8d81db542828136a1e18b00787a96d1a7a67745765c096427"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"*.go\", \"regex\": \"openapiSpec\\\\s*=\"}",
+          "exit_code": 0,
+          "output_sha": "a4b7363c8c98b71a30efda06f989a2249f88a2405ef634f1d86fb2380a7d5e24"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && git show 63e94423 --stat | head -10 && git show 63e94423:internal/api/openapi_shape_guard_test.go > /tmp/guard_63e.go 2>&1; echo \"exit: $?\"; ls -la /tmp/guard_63e.go 2>/dev/null; head -3 /tmp/guard_63e.go",
+          "exit_code": 0,
+          "output_sha": "14c1889c2c236d24d26378b3ea4db1de8c9a94ec3831f65c51f19f700198b668"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && git stash list | head -3; git worktree add /tmp/doc37-pre 63e94423 2>&1 | tail -2 && cp internal/api/openapi_shape_guard_test.go /tmp/doc37-pre/internal/api/openapi_shape_guard_test.go && cd /tmp/doc37-pre && go test ./internal/api/ -run TestServedOpenAPIShapeMatchesReaderPages -count=1 2>&1 | tail -30; echo \"PRE-FIX EXIT: $?\"",
+          "exit_code": 0,
+          "output_sha": "728f6b6c1635bac827b7c63d152a6c0bf88fd9c1f21a08cdd78d7b908d69e32c"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && git diff 63e94423..HEAD --stat -- docs/ internal/api/openapi_shape_guard_test.go",
+          "exit_code": 0,
+          "output_sha": "4a287451f2d982fefda07eee73858bedf1f15d9ca477443c0ca7fb3d966ecf2f"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && git diff 63e94423..HEAD -- docs/muster-scope.md",
+          "exit_code": 0,
+          "output_sha": "ce90eaf08a9b554f2b5158d9b90f681090ac9fef73528752c1b2474448b887c5"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && git diff 63e94423..HEAD -- docs/muster-scope.md | sed -n '30,70p'",
+          "exit_code": 0,
+          "output_sha": "27907ddd7cf159f4dd8f41615278b2fda5782c72843f484ccad6cb9ddf2ed5d3"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && git diff 63e94423..HEAD -- docs/reference/openapi.md docs/releases.md",
+          "exit_code": 0,
+          "output_sha": "f92a22a88c2baa8517fbef99d4ce0356f2b8053bec84170a50d107cf7b0c3637"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && git diff 63e94423..HEAD -- docs/reference/muster-consumer.md",
+          "exit_code": 0,
+          "output_sha": "e968a4d01bc37d01567c501a72bcde3a81c3731bff052244b6a49265629f7e76"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /tmp/doc37-pre && go test ./internal/api/ -run TestServedOpenAPIShapeMatchesReaderPages -count=1 -v 2>&1 | grep -c \"update the page\"; go test ./internal/api/ -run TestServedOpenAPIShapeMatchesReaderPages -count=1 > /dev/null 2>&1; echo \"pre-fix exit code: $?\"",
+          "exit_code": 0,
+          "output_sha": "66acfcc3e1a68653fcc7a7ea7044d66dfa2cac4b50844460cac24efeaca4c40e"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && grep -n \"security\" internal/api/server_helpers.go | head -5; sed -n '1050,1060p' internal/api/server_helpers.go",
+          "exit_code": 0,
+          "output_sha": "4f81629fe626fe005ef772da3cd315fc35768655a731c6c62b1f0420db171d62"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && sed -n '20,30p' docs/muster-scope.md && echo \"---LINES 510-520---\" && sed -n '510,520p' docs/muster-scope.md",
+          "exit_code": 0,
+          "output_sha": "1c01bedef6e13120ccd0099b2875c10e3dfa21656a068a9319663cab0caa7c5a"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && sed -n '138,142p' docs/reference/muster-consumer.md && echo \"=== consumer 198-206 ===\" && sed -n '198,206p' docs/reference/muster-consumer.md && echo \"=== openapi.md verify block ===\" && grep -n \"Generated\" docs/reference/openapi.md docs/reference/muster-consumer.md",
+          "exit_code": 0,
+          "output_sha": "1563ac0e443c478fe54d2f3e3f63a43fd26cccf3515dcf4821951a41d5d6abf3"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && python3 -c \"\nimport json, re\nsrc = open('internal/api/server_helpers.go').read()\nm = re.search(r'var openapiSpec = \\[\\]byte\\(\\x60(.*?)\\x60\\)', src, re.S)\nraw = m.group(1)\nraw = raw.replace('\\` + version.Current() + \\`', 'X.Y.Z')\ndoc = json.loads(raw)\nmethods = {'get','post','put','patch','delete','head','options','trace'}\npaths = len(doc['paths']); ops=0; sec=0; mut=0; gated=0\nfor p, item in doc['paths'].items():\n    for meth, op in item.items():\n        if meth in methods:\n            ops += 1\n            if op.get('security'):\n                sec += 1\n                if meth == 'get': gated += 1\n                else: mut += 1\nprint(f'paths={paths} operations={ops} security={sec} mutating={mut} gatedGet={gated}')\nprint('open of total:', ops-sec, 'of', ops)\n\"",
+          "exit_code": 0,
+          "output_sha": "258f92db76bf1890c1421493f80d16c7e95b83ab7bde73ad33684ba87f6e1302"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && git show 63e94423:internal/api/server_helpers.go | python3 -c \"\nimport json, re, sys\nsrc = sys.stdin.read()\nm = re.search(r'var openapiSpec = \\[\\]byte\\(\\x60(.*?)\\x60\\)', src, re.S)\nraw = m.group(1)\nraw = raw.replace('\\` + version.Current() + \\`', 'X.Y.Z')\ndoc = json.loads(raw)\nmethods = {'get','post','put','patch','delete','head','options','trace'}\npaths = len(doc['paths']); ops=0; sec=0\nfor p, item in doc['paths'].items():\n    for meth, op in item.items():\n        if meth in methods:\n            ops += 1\n            if op.get('security'): sec += 1\nprint(f'pre-fix 63e94423: paths={paths} operations={ops} security={sec}')\n\"",
+          "exit_code": 0,
+          "output_sha": "39ff6f086b6231ccf3a777505b9b3c4c35fca63b60da30f61441e37732b84355"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && echo \"=== consumer 140-200: current vs 63e ===\" && sed -n '140,200p' docs/reference/muster-consumer.md > /tmp/cur_c.txt && git show 63e94423:docs/reference/muster-consumer.md | sed -n '140,200p' > /tmp/old_c.txt && diff /tmp/cur_c.txt /tmp/old_c.txt && echo \"IDENTICAL\" ; echo \"=== scope 26-37 ===\" && sed -n '26,37p' docs/muster-scope.md > /tmp/cur_s1.txt && git show 63e94423:docs/muster-scope.md | sed -n '26,37p' > /tmp/old_s1.txt && diff /tmp/cur_s1.txt /tmp/old_s1.txt && echo \"IDENTICAL\" ; echo \"=== scope 516-517 ===\" && sed -n '516,517p' docs/muster-scope.md && git show 63e94423:docs/muster-scope.md | sed -n '516,517p' && echo \"=== scope line-shift check ===\" && git show 63e94423:docs/muster-scope.md | sed -n '514,518p'",
+          "exit_code": 0,
+          "output_sha": "f1a2461888d796e4f8a1f6dc55e3988edc82ae477fa20b1bc0e2d30516e667e1"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && for f in docs/reference/openapi.md docs/reference/muster-consumer.md docs/muster-scope.md docs/releases.md; do echo \"=== $f ===\"; grep -nE '\\b(45|28|29|58|54)\\b' \"$f\" | grep -vE '^\\s*[0-9]+:\\s*(\\||#)' | head -30; done",
+          "exit_code": 0,
+          "output_sha": "6ba8ee31e7dac387dbe4c8c1afd37da4bfbfcf2ab0a59b20fc1fde5f41b1dcda"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && echo \"=== openapi.md 80-95 ===\" && sed -n '78,95p' docs/reference/openapi.md && echo \"=== scope 5-16 ===\" && sed -n '5,16p' docs/muster-scope.md && echo \"=== scope 355-360 ===\" && sed -n '353,360p' docs/muster-scope.md",
+          "exit_code": 0,
+          "output_sha": "c763e404d04e10a4c92f41bd96d75e696015f5756cc209b1f6158f726f9bf85e"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && grep -nE '\\b(45|28|29|58|54|41)\\b' docs/releases.md | head -30; echo \"---- release grep done ----\"; grep -nE 'now|current|today|present|carries|carrying' docs/releases.md | grep -nE '[0-9]' | head -20",
+          "exit_code": 0,
+          "output_sha": "8a4953b5d5b0644cc6e29240015b184d131c649549f8a1310fa72532c2aa3c7c"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && echo \"=== consumer stale-count sweep, EXCLUDING frozen 140-200 ===\" && sed '140,200d' docs/reference/muster-consumer.md | grep -nE '\\b(25|27|29|41|45|54|58)\\b' ; echo \"(exit $? \u2014 1 means none)\"; python3 -c \"\nimport json, re\nsrc = open('internal/api/server_helpers.go').read()\nm = re.search(r'var openapiSpec = \\[\\]byte\\(\\x60(.*?)\\x60\\)', src, re.S)\nraw = m.group(1).replace('\\` + version.Current() + \\`', 'X.Y.Z')\ndoc = json.loads(raw)\nfor p, item in doc['paths'].items():\n    if 'get' in item and item['get'].get('security'):\n        print('gated GET:', p)\n\"; git worktree remove /tmp/doc37-pre --force && echo \"worktree cleaned\"",
+          "exit_code": 0,
+          "output_sha": "744f0aa6645820bf5599ed118a16692dfd981aa7ed960261338f64680b96c6c6"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && sed -n '200,210p' docs/reference/muster-consumer.md && echo \"=== scope header 1-18 stale sweep ===\" && grep -nE '\\b(45|29|58)\\b' docs/muster-scope.md | sed -n '1,12p'",
+          "exit_code": 0,
+          "output_sha": "5ee2e44b55c246a01b3fc49506f7825ad0640a229a6d045b0c6e1bf5af08525b"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && sed -n '258,266p' docs/reference/muster-consumer.md && echo \"=== re-check old line: was 'Note that...27-row' changed in diff? ===\" && git show 63e94423:docs/reference/muster-consumer.md | sed -n '258,266p'",
+          "exit_code": 0,
+          "output_sha": "9a98ea4a76cd067a68d7afa94fe61fda86b4bc3d2ee604dfc6164d00a889f75b"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && grep -nE '\\b(25|27|29|41|45|54|58)\\b' docs/reference/muster-consumer.md | awk -F: '$1>=200 && $1<=257' ; echo \"(empty = clean)\"; grep -nE '\\b(25|27|29|41|45|54|58)\\b' docs/reference/muster-consumer.md | awk -F: '$1>263'",
+          "exit_code": 0,
+          "output_sha": "5b4c71e06a151450f8763352920f58d1631e508a4f52b1a749b564a5ab788e58"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS-lean evidence collected: (a) derivation on current tree prints paths=60 operations=79 security=40 mutating=35 gatedGet=5 (python3 over openapiSpec in internal/api/server_helpers.go:1055); (b) go test ./internal/api/ -run TestServedOpenAPIShapeMatchesReaderPages -count=1 \\u2192 exit 0, \\\"--- PASS\\\"; (c) same guard copied into worktree at 63e94423 \\u2192 exit 1 with 20 \\\"update the page\\\" failures (45/58/29/25/4/28 stale states); (d) pre-fix spec identical: paths=60 operations=79 security=40; (e) stale-numeral sweep of all four pages shows remaining old counts only in fenced historical commands or stripped dated proof blocks; (f) stripped ranges byte-identical vs 63e94423; (g) gated GETs are exactly the 5 the pages name.\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "7be867648b3a79a99a1be0894a08884f4978ac72e323f8603e85c514c5e5d24d"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && awk 'NR>=180 && NR<=250 && /^```/ {print NR\": \"$0}' docs/muster-scope.md && sed -n '185,192p' docs/muster-scope.md && sed -n '243,250p' docs/muster-scope.md",
+          "exit_code": 0,
+          "output_sha": "1bc276417265194cd102a5d736d3278c1c7943877b13f677d6ae5b96dc324cf2"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: guard copied into worktree at 63e94423 and run fresh \\u2014 `go test ./internal/api/ -run TestServedOpenAPIShapeMatchesReaderPages -count=1` exited 1 with 20 \\\"update the page\\\" failures (openapi.md paths row: states 45 where served spec derives 60; releases.md: states 28 where derives 60; consumer 'All N are visible': 29 vs 40; scope measured-then/now line not found pre-fix). Red on pre-fix pages confirmed by direct execution, not narrative. Worktree removed after.\", \"key\": \"verified_derived_0\"}",
+          "exit_code": 0,
+          "output_sha": "f65dd16b0bbbfae8c1ad28f6a37430e182f277039175b11ce86f2d623c8775fd"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: stripped historical blocks byte-identical between 63e94423 and HEAD \\u2014 `diff` of muster-consumer.md lines 140-200 (frozen SCHED-GAP-1581 live-proof block) printed IDENTICAL; muster-scope.md lines 26-37 (41/54 grounding paragraph) printed IDENTICAL; muster-scope.md lines 516-517 (54/58 freeze list) identical in place (verified content via sed on both revisions); docs/releases.md diff touches only the two present-tense numerals (28\\u219260, GAP-057 28\\u219260 now).\", \"key\": \"verified_derived_1\"}",
+          "exit_code": 0,
+          "output_sha": "fed2adc71f65ea6d46273f33f05a535bccf8f7865eb1a0346ef99385834049df"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: guard constants are not circular \\u2014 independent python3 derivation over the openapiSpec byte constant (internal/api/server_helpers.go:1055) on the current tree printed exactly \\\"paths=60 operations=79 security=40 mutating=35 gatedGet=5\\\", matching the guard's wantPaths/wantOperations/wantSecurity/wantSecMutating/wantSecGatedRead (openapi_shape_guard_test.go:16-22). Same derivation on 63e94423's spec printed the identical shape, proving the pages were stale, not the spec. The 5 gated GETs are exactly /api/v1/peers, /api/v1/peers/events, /api/v1/peers/{id}/events, /api/v1/federation/catalogue, /api/v1/agents \\u2014 matching the page text verbatim.\", \"key\": \"verified_derived_2\"}",
+          "exit_code": 0,
+          "output_sha": "5017de8208132b85eb4f7752837e4524367b8332a7b678b0042f76357b5e6f72"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: no present-tense stale count remains outside the frozen blocks. Independent stale-numeral sweep (grep for 25|27|29|41|45|54|58 across all four pages): openapi.md lines 88-89 (\\\"loads 58\\\", \\\"all 58 operations\\\") are the dated \\\"What SCHED-GAP-1580 changed\\\" history section; consumer page's remaining old counts (lines 149-198: \\\"41 paths / 54 operations\\\", \\\"45 paths / 58 ops\\\", \\\"Generated 58 MCP tools\\\", \\\"58 tools\\\", \\\"58 verbs\\\") all sit inside the frozen 140-200 live-proof block (verified byte-identical); line 200 \\\"27-row gated table\\\" is a historical cross-reference about the scope page's table row count, corrected in the same sentence to \\\"current 40 markers\\\" and guarded by reConsumerCurrentN; muster-scope.md remaining counts (lines 9, 27, 190, 206, 237, 242, 354, 516-517) are quoted historical commands inside fenced code blocks, dated historical narration immediately corrected by \\\"(the number is **79** today)\\\", or inside stripped ranges; docs/releases.md has zero stale numerals (grep returned nothing).\", \"key\": \"verified_derived_3\"}",
+          "exit_code": 0,
+          "output_sha": "3c778955a611060c11d66c396c8320424b3ba3af6bafbcb2182ac492ad8d49d4"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"Pass count: 4 items total (1 given + 3 derived). All evidence gathered via run_command: guard green on current tree (exit 0), red at 63e94423 (exit 1, 20 failures), derivation prints paths=60 operations=79 security=40 mutating=35 gatedGet=5 on both revisions, stripped blocks byte-identical, stale sweep clean. No failure modes found beyond the ordinary (guard patterns are page-wording-coupled, by design and loudly fatal).\", \"key\": \"final_tally\"}",
+          "exit_code": 0,
+          "output_sha": "289a63953bb3fd3062d1618993ccdab6a3a2efcb0156338d4a0d94ffeba9d482"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 4299,
+    "prompt_bytes": 15969
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "",
+    "error": "unparseable reviewer reply: no parseable JSON object in reply: ''",
+    "raw_reply": "",
+    "retry": {
+      "count": 1,
+      "raw_reply": "",
+      "reduced_input": true,
+      "input": "reduced"
+    },
+    "review_state": {
+      "emitted": [],
+      "carried": [],
+      "summary": {
+        "new": 0,
+        "carried": 0,
+        "resolved": 36
+      }
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "review_scope": "repo-read",
+  "criterion_source": "task+derived",
+  "summary": "Stage tier1: PASS\n    \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 The four reader pages state the served shape of 60 paths, 79 operations and 40 security markers (35 mutating plus 5 gated GET reads) and no present-tense stale count remains outside the frozen historical blocks. FAILIF: any present-tense page number disagrees with the derivation, or an excluded historical block changed. PROOF: internal/api TestServedOpenAPIShapeMatchesReaderPages passes on the tree and fails at 63e94423, and the derivation prints paths=60 operations=79 security=40.: (1) Green on tree: `go test ./internal/api/ -run TestServedOpenAPIShapeMatchesReaderPages -count=1 -v` \u2192 exit 0, '--- PASS: TestServedOpenAPIShapeMatchesReaderPages'. (2) Red at 63e94423: copied the guard into a worktree at that SHA (it does not exist there \u2014 git show exits 128 'exists on disk, but not in 63e94423') and ran it fresh \u2192 exit 1 with 20 'update the page' failures, e.g. openapi.md 'states 45 where the served openapiSpec derives 60', releases.md 'states 28 where the served openapiSpec derives 60', consumer 'All N are visible: states 29 where derives 40'. (3) Derivation: independent python3 walk of the openapiSpec byte constant (internal/api/server_helpers.go:1055) prints exactly 'paths=60 operations=79 security=40 mutating=35 gatedGet=5' on the current tree, and the identical shape on 63e94423's spec \u2014 so the pre-fix pages were stale, not the spec. (4) Pages state the numbers: docs/reference/openapi.md:17-22 (60 / 79 / 40 = 35 + 5 with the five gated GETs named), docs/reference/muster-consumer.md:5 and :85-88 and :214 (60/79, 40 markers, All 40 visible, current 40 markers), docs/muster-scope.md:15 (60 paths / 79 operations / 79 tools) and :393,:462 (39 of 79 open, 40 markers today), docs/releases.md:618 and :624 (60 paths, GAP-057 60 now). The five gated GETs derived from the spec are exactly the five the pages name. (5) No present-tense stale count remains: stale-numeral sweep (25|27|29|41|45|54|58) over all four pages leaves old counts only inside fenced historical command output, dated history sections ('What SCHED-GAP-1580 changed', openapi.md:88-89), the frozen 140-200 proof block, stripped ranges, or historical narration immediately corrected by a current figure ('the number is **79** today', muster-scope.md:238); docs/releases.md grep returns zero stale numerals.\n  \u2713 Red run at 63e94423 is a direct execution, not narrative \u2014 guard is derived (fails on unfixed pages, passes on fixed tree): git worktree add /tmp/doc37-pre 63e94423 + cp of internal/api/openapi_shape_guard_test.go + `go test -run TestServedOpenAPIShapeMatchesReaderPages -count=1` \u2192 exit 1, 20 failures; same command on HEAD \u2192 exit 0. Worktree removed afterwards. The guard's constants (openapi_shape_guard_test.go:16-22) match my independent derivation, so the pass is not circular.\n  \u2713 Excluded historical blocks byte-identical: consumer 140-200, scope 26-37 and 516-517 unchanged vs 63e94423: diff of sed -n '140,200p' muster-consumer.md between HEAD and git show 63e94423 \u2192 IDENTICAL; same for muster-scope.md 26-37 \u2192 IDENTICAL; scope 516-517 content verified identical in place on both revisions ('54 operations... *Amended by SCHED-GAP-1580:* 58 operations'); docs/releases.md diff (63e94423..HEAD) touches only the two present-tense lines 618/624.\n  \u2713 Independent present-tense sweep: no current-shape stale numeral survives outside frozen/dated blocks in any of the four pages: grep sweep for old counts across all four pages, cross-checked line-by-line against fenced-code and stripped-range boundaries: consumer lines 200-257 and 263+ clean (awk-filtered grep empty); scope's survivors (lines 9, 27, 190, 206, 237, 242, 354, 516-517) are all inside ```sh fences (181-233 verified), stripped ranges (26-37, 516-517), or dated historical narration; openapi.md survivors (88-89) are in the dated SCHED-GAP-1580 history section; releases.md fully clean.\nThe guard passes on the fixed tree (exit 0), demonstrably fails at 63e94423 (exit 1, 20 stale-number failures), an independent derivation of the served spec prints paths=60 operations=79 security=40 (35 mutating + 5 gated GETs matching the pages verbatim), all four pages now state those numbers, and the excluded historical blocks are byte-identical. [uncovered failure paths: failure mode 0 (stripLines exclusion windows are positional line ranges, not content-anchored: any future edit above a frozen block that shifts line numbers makes the guard silently strip the wrong window, either hiding a stale count just outside the true block or scanning the frozen block as current): detected_by is empty \u2014 uncovered failure path]\n\nReview scope: repo-read (whole worktree; criteria source: task+derived)\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-02T02:47:50.536108",
+  "version": "0.23.0",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-02T02:47:50.607167+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 11990,
+        "truncated": false,
+        "source": "git show 6d7adcdf5a9d"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 110768,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "DOC-37"
+  }
+}

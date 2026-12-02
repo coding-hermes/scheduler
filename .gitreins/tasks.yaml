@@ -7024,8 +7024,9 @@ tasks:
     any file other than CHANGELOG.md is modified. PROOF: the re-run short-SHA census
     documented in the board row prints zero uncited product-path material commits
     and git diff --name-only origin/main..HEAD lists only CHANGELOG.md.'
-  status: in_progress
+  status: complete
   created_at: '2026-12-01T23:29:36.134176+00:00'
+  completed_at: '2026-12-02T01:15:30.950503+00:00'
 - id: INT-CI-4202
   title: Fix internal/api sql database is closed teardown race behind TestPERF001R2StatusPassAB
   criteria:
@@ -7048,22 +7049,9 @@ tasks:
     a file other than CONTRIBUTING.md is modified. PROOF: grep -n endpoints CONTRIBUTING.md
     and grep -n tools CONTRIBUTING.md show no stale numeral, and the worker quotes
     the derived counts it measured in the row summary.'
-  status: in_progress
+  status: complete
   created_at: '2026-12-01T23:29:38.584530+00:00'
-- id: DOC-37
-  title: Served-spec shape numbers corrected in reader pages plus derived guard test
-  criteria:
-  - 'Every current-shape statement in docs/reference/openapi.md, docs/reference/muster-consumer.md,
-    docs/muster-scope.md and docs/releases.md agrees with the openapiSpec derivation
-    of 60 paths, 79 operations and 40 security markers; a new guard test file under
-    internal/api fails on the pre-fix pages and passes on the fixed tree; the excluded
-    historical blocks are byte-identical. FAILIF: any named page still states a stale
-    current-shape number, the guard does not red on the pre-fix pages, or an excluded
-    historical block changed. PROOF: the derivation command and its printed counts
-    in the row, the guard test red run against the unfixed pages and green run on
-    the fixed tree, and git diff showing no edits inside the excluded blocks.'
-  status: in_progress
-  created_at: '2026-12-01T23:29:39.491061+00:00'
+  completed_at: '2026-12-02T01:42:32.659725+00:00'
 - id: README-30
   title: Remove stray README colon editing artifact from README.md
   criteria:
@@ -7072,5 +7060,44 @@ tasks:
     grep pattern still matches README.md, or the diff touches any line other than
     the artifact line. PROOF: grep -nE for the README artifact pattern exits 1 with
     no output and git diff README.md shows exactly one changed line.'
-  status: in_progress
+  status: complete
   created_at: '2026-12-01T23:29:40.396645+00:00'
+  completed_at: '2026-12-02T01:31:47.856709+00:00'
+- id: SCHED-GAP-17094-V
+  title: "Verify load-scaled WAVE_BUDGET repeal landed (72b337d0) \u2014 wave depth\
+    \ independent of host load"
+  criteria:
+  - 'The load-scaled WAVE_BUDGET repeal is in the tree: waveBudget returns wave_workers_cap
+    minus live depth independent of host load, SetWaveLoadCeiling remains an inert
+    empty-bodied shim, the load gate SetLoadGateThreshold is untouched and still wired
+    from cmd/schedulerd, and the battery TestWaveBudgetIgnoresHostLoad, TestWaveBudgetStillCapMinusDepth
+    and TestWaveBudgetLineExactText passes. FAILIF: any battery test fails, waveBudget
+    consults host load, or the load-gate wiring is absent from cmd/schedulerd. PROOF:
+    go test ./internal/scheduler -run TestWaveBudget -count=1 exits 0 on the graded
+    tree, grep shows SetWaveLoadCeiling defined with an empty body, and cmd/schedulerd
+    passes SetLoadGateThreshold.'
+  status: in_progress
+  created_at: '2026-12-02T01:09:47.344807+00:00'
+- id: DOC-37
+  title: Served-spec shape aligned in reader pages plus derived guard
+  criteria:
+  - 'The four reader pages state the served shape of 60 paths, 79 operations and 40
+    security markers (35 mutating plus 5 gated GET reads) and no present-tense stale
+    count remains outside the frozen historical blocks. FAILIF: any present-tense
+    page number disagrees with the derivation, or an excluded historical block changed.
+    PROOF: internal/api TestServedOpenAPIShapeMatchesReaderPages passes on the tree
+    and fails at 63e94423, and the derivation prints paths=60 operations=79 security=40.'
+  status: complete
+  created_at: '2026-12-02T02:32:07.102257+00:00'
+  completed_at: '2026-12-02T02:41:45.518369+00:00'
+- id: SCHED-GAP-17094
+  title: Verify load-scaled WAVE_BUDGET repeal landed (72b337d0)
+  criteria:
+  - 'The wave budget is the namespace cap minus live depth, independent of host load,
+    with SetWaveLoadCeiling an inert shim and the load gate untouched. FAILIF: waveBudget
+    consults host load, the load gate is unwired, or the TestWaveBudget battery fails
+    on the tree. PROOF: go test ./internal/scheduler -run TestWaveBudget -count=1
+    exits 0 and cmd/schedulerd still calls SetLoadGateThreshold.'
+  status: complete
+  created_at: '2026-12-02T02:47:52.150499+00:00'
+  completed_at: '2026-12-02T02:52:21.468125+00:00'

@@ -1,0 +1,308 @@
+{
+  "task_id": "SCHED-GAP-17094",
+  "task_title": "Verify load-scaled WAVE_BUDGET repeal landed (72b337d0)",
+  "task_criteria": [
+    "The wave budget is the namespace cap minus live depth, independent of host load, with SetWaveLoadCeiling an inert shim and the load gate untouched. FAILIF: waveBudget consults host load, the load gate is unwired, or the TestWaveBudget battery fails on the tree. PROOF: go test ./internal/scheduler -run TestWaveBudget -count=1 exits 0 and cmd/schedulerd still calls SetLoadGateThreshold."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/coding-hermes-scheduler/coding-herms-scheduler",
+  "branch": "main",
+  "commit": "7099212a0f47685b50f6eaf95e41709980384119",
+  "pass_class": "degraded",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "279571cc3b5f673e93c07e23aa40004e8654ff8db353bb9a820b45a30799a34f",
+  "working_tree_dirty_path_count": 2,
+  "items": [
+    {
+      "criterion": "The wave budget is the namespace cap minus live depth, independent of host load, with SetWaveLoadCeiling an inert shim and the load gate untouched. FAILIF: waveBudget consults host load, the load gate is unwired, or the TestWaveBudget battery fails on the tree. PROOF: go test ./internal/scheduler -run TestWaveBudget -count=1 exits 0 and cmd/schedulerd still calls SetLoadGateThreshold.",
+      "status": "PASS",
+      "detail": "waveBudget (internal/scheduler/wave_budget.go:120-150) computes n = wcap \u2212 depth with clamp at 0 and no load term; the only forced-0 path is the packer shed (project.WaveSerial, :121-126). No call to loadGateThreshold/currentLoad1m exists in the budget path. SetWaveLoadCeiling is an inert shim: wave_budget.go:45 `func SetWaveLoadCeiling(threshold float64) {}`. Load gate untouched: SetLoadGateThreshold still stores loadThreshold and drives loadGateActive/LoadGateShouldDefer (internal/scheduler/load_gate.go:38-46, 63-71, 105-112), still wired from cmd/schedulerd/main.go:809 and the TOML re-arm at main.go:1097-1099, and consulted at admission (loop.go:2924). PROOF command run fresh: `go test ./internal/scheduler -run TestWaveBudget -count=1 -v` \u2192 exit 0 with `--- PASS: TestWaveBudgetIgnoresHostLoad`, `--- PASS: TestWaveBudgetStillCapMinusDepth`, `--- PASS: TestWaveBudgetLineExactText`, `ok github.com.coding-hermes/scheduler/internal/scheduler`. TestWaveBudgetIgnoresHostLoad pins cap 12 under load 16 with the ceiling shim armed (wave_load_budget_test.go:32-56). Supporting: `go build ./...` exit 0, `go vet ./internal/scheduler ./cmd/schedulerd` exit 0, `go test ./internal/scheduler ./cmd/schedulerd -count=1` exit 0 (`ok ... internal/scheduler 221.797s`, `ok ... cmd/schedulerd 16.849s`) \u2014 the gate defer contract tests (schedgap146) are green on the tree."
+    },
+    {
+      "criterion": "waveBudget contains no residual load-scaling arithmetic from the repealed SCHED-GAP-170 rule (derived)",
+      "status": "PASS",
+      "detail": "Regex sweep of internal/scheduler for min/math.Min/1-per-spare/spare-load budget terms returned only comments; the live code in wave_budget.go:133-147 is pure cap\u2212depth plus the :143 comment 'NO load scaling. ... Budget is cap \u2212 depth, full stop.' Caveat recorded, not a failure: the doc paragraph at wave_budget.go:110-115 still narrates the repealed min-with-ceiling behavior (stale comment, no behavioral effect, contradicted in-file at :143 and by the passing tests).",
+      "derived": true
+    },
+    {
+      "criterion": "The load gate remains a reachable runtime path, not just a compiled symbol (derived)",
+      "status": "PASS",
+      "detail": "LoadGateShouldDefer is the decision point called from SlotPool.spawn's caller in the evaluation pass (load_gate.go:105-112; loop.go:2924 `loadGateBlocks: LoadGateShouldDefer(l.db, c.NS)`), threshold set from flag/env/TOML (main.go:809, main.go:1097-1099), and the gate contract tests pass in the full package run: `go test ./internal/scheduler ./cmd/schedulerd -count=1` \u2192 exit 0, `ok ... internal/scheduler 221.797s` (includes schedgap146_load-gate defer tests).",
+      "derived": true
+    }
+  ],
+  "merge_recommendation": "needs_review",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch",
+      "steps": [
+        {
+          "id": "guard",
+          "type": "script",
+          "passed": true,
+          "output": "WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-scheduler: the guard would be cut off mid-run and report a fail-open PASS. Raising this run's budget to 1920s \u2014 set guards.hook_timeout above guards.test_timeout to fix it at the source.\nTier 1: DEGRADED PASS (skips: go_build=No Go files staged, go_lint=No Go files staged, go_tests=No Go files staged)  (test mode: full, scope: staged (index))\n  \u2713 secrets \u2014 clean (gitleaks + builtin cross-check); scanners: nice=nice -n 10\n  ~ go_build \u2014 skipped (No Go files staged)\n  ~ go_lint \u2014 skipped (No Go files staged)\n  ~ go_tests \u2014 skipped (No Go files staged)\n  guard log: /home/kara/coding-hermes-scheduler/coding-herms-scheduler/.gitreins/logs/guard-20261202T025222.523716Z.log\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 The wave budget is the namespace cap minus live depth, independent of host load, with SetWaveLoadCeiling an inert shim and the load gate untouched. FAILIF: waveBudget consults host load, the load gate is unwired, or the TestWaveBudget battery fails on the tree. PROOF: go test ./internal/scheduler -run TestWaveBudget -count=1 exits 0 and cmd/schedulerd still calls SetLoadGateThreshold.: waveBudget (internal/scheduler/wave_budget.go:120-150) computes n = wcap \u2212 depth with clamp at 0 and no load term; the only forced-0 path is the packer shed (project.WaveSerial, :121-126). No call to loadGateThreshold/currentLoad1m exists in the budget path. SetWaveLoadCeiling is an inert shim: wave_budget.go:45 `func SetWaveLoadCeiling(threshold float64) {}`. Load gate untouched: SetLoadGateThreshold still stores loadThreshold and drives loadGateActive/LoadGateShouldDefer (internal/scheduler/load_gate.go:38-46, 63-71, 105-112), still wired from cmd/schedulerd/main.go:809 and the TOML re-arm at main.go:1097-1099, and consulted at admission (loop.go:2924). PROOF command run fresh: `go test ./internal/scheduler -run TestWaveBudget -count=1 -v` \u2192 exit 0 with `--- PASS: TestWaveBudgetIgnoresHostLoad`, `--- PASS: TestWaveBudgetStillCapMinusDepth`, `--- PASS: TestWaveBudgetLineExactText`, `ok github.com.coding-hermes/scheduler/internal/scheduler`. TestWaveBudgetIgnoresHostLoad pins cap 12 under load 16 with the ceiling shim armed (wave_load_budget_test.go:32-56). Supporting: `go build ./...` exit 0, `go vet ./internal/scheduler ./cmd/schedulerd` exit 0, `go test ./internal/scheduler ./cmd/schedulerd -count=1` exit 0 (`ok ... internal/scheduler 221.797s`, `ok ... cmd/schedulerd 16.849s`) \u2014 the gate defer contract tests (schedgap146) are green on the tree.\n  \u2713 waveBudget contains no residual load-scaling arithmetic from the repealed SCHED-GAP-170 rule (derived): Regex sweep of internal/scheduler for min/math.Min/1-per-spare/spare-load budget terms returned only comments; the live code in wave_budget.go:133-147 is pure cap\u2212depth plus the :143 comment 'NO load scaling. ... Budget is cap \u2212 depth, full stop.' Caveat recorded, not a failure: the doc paragraph at wave_budget.go:110-115 still narrates the repealed min-with-ceiling behavior (stale comment, no behavioral effect, contradicted in-file at :143 and by the passing tests).\n  \u2713 The load gate remains a reachable runtime path, not just a compiled symbol (derived): LoadGateShouldDefer is the decision point called from SlotPool.spawn's caller in the evaluation pass (load_gate.go:105-112; loop.go:2924 `loadGateBlocks: LoadGateShouldDefer(l.db, c.NS)`), threshold set from flag/env/TOML (main.go:809, main.go:1097-1099), and the gate contract tests pass in the full package run: `go test ./internal/scheduler ./cmd/schedulerd -count=1` \u2192 exit 0, `ok ... internal/scheduler 221.797s` (includes schedgap146_load-gate defer tests).\nThe repeal is landed and verified on the tree: waveBudget is exactly namespace cap minus live depth with no load term, SetWaveLoadCeiling is an empty inert shim still called by schedulerd, the load gate (SetLoadGateThreshold/LoadGateShouldDefer) is intact and wired, and `go test ./internal/scheduler -run TestWaveBudget -count=1` exits 0 with all three tests passing plus green build/vet and full package suites. [uncovered failure paths: failure mode 0 (Stale doc paragraph in wave_budget.go (lines 110-115) still describes the repealed load-aware min-with-ceiling budget \u2014 a future reader re-implementing from the docstring could reintroduce the load clamp the ruling removed): detected_by is empty \u2014 uncovered failure path]",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n  \u2713 The wave budget is the namespace cap minus live depth, independent of host load, with SetWaveLoadCeiling an inert shim and the load gate untouched. FAILIF: waveBudget consults host load, the load gate is unwired, or the TestWaveBudget battery fails on the tree. PROOF: go test ./internal/scheduler -run TestWaveBudget -count=1 exits 0 and cmd/schedulerd still calls SetLoadGateThreshold.: waveBudget (internal/scheduler/wave_budget.go:120-150) computes n = wcap \u2212 depth with clamp at 0 and no load term; the only forced-0 path is the packer shed (project.WaveSerial, :121-126). No call to loadGateThreshold/currentLoad1m exists in the budget path. SetWaveLoadCeiling is an inert shim: wave_budget.go:45 `func SetWaveLoadCeiling(threshold float64) {}`. Load gate untouched: SetLoadGateThreshold still stores loadThreshold and drives loadGateActive/LoadGateShouldDefer (internal/scheduler/load_gate.go:38-46, 63-71, 105-112), still wired from cmd/schedulerd/main.go:809 and the TOML re-arm at main.go:1097-1099, and consulted at admission (loop.go:2924). PROOF command run fresh: `go test ./internal/scheduler -run TestWaveBudget -count=1 -v` \u2192 exit 0 with `--- PASS: TestWaveBudgetIgnoresHostLoad`, `--- PASS: TestWaveBudgetStillCapMinusDepth`, `--- PASS: TestWaveBudgetLineExactText`, `ok github.com.coding-hermes/scheduler/internal/scheduler`. TestWaveBudgetIgnoresHostLoad pins cap 12 under load 16 with the ceiling shim armed (wave_load_budget_test.go:32-56). Supporting: `go build ./...` exit 0, `go vet ./internal/scheduler ./cmd/schedulerd` exit 0, `go test ./internal/scheduler ./cmd/schedulerd -count=1` exit 0 (`ok ... internal/scheduler 221.797s`, `ok ... cmd/schedulerd 16.849s`) \u2014 the gate defer contract tests (schedgap146) are green on the tree.\n  \u2713 waveBudget contains no residual load-scaling arithmetic from the repealed SCHED-GAP-170 rule (derived): Regex sweep of internal/scheduler for min/math.Min/1-per-spare/spare-load budget terms returned only comments; the live code in wave_budget.go:133-147 is pure cap\u2212depth plus the :143 comment 'NO load scaling. ... Budget is cap \u2212 depth, full stop.' Caveat recorded, not a failure: the doc paragraph at wave_budget.go:110-115 still narrates the repealed min-with-ceiling behavior (stale comment, no behavioral effect, contradicted in-file at :143 and by the passing tests).\n  \u2713 The load gate remains a reachable runtime path, not just a compiled symbol (derived): LoadGateShouldDefer is the decision point called from SlotPool.spawn's caller in the evaluation pass (load_gate.go:105-112; loop.go:2924 `loadGateBlocks: LoadGateShouldDefer(l.db, c.NS)`), threshold set from flag/env/TOML (main.go:809, main.go:1097-1099), and the gate contract tests pass in the full package run: `go test ./internal/scheduler ./cmd/schedulerd -count=1` \u2192 exit 0, `ok ... internal/scheduler 221.797s` (includes schedgap146_load-gate defer tests).\nThe repeal is landed and verified on the tree: waveBudget is exactly namespace cap minus live depth with no load term, SetWaveLoadCeiling is an empty inert shim still called by schedulerd, the load gate (SetLoadGateThreshold/LoadGateShouldDefer) is intact and wired, and `go test ./internal/scheduler -run TestWaveBudget -count=1` exits 0 with all three tests passing plus green build/vet and full package suites. [uncovered failure paths: failure mode 0 (Stale doc paragraph in wave_budget.go (lines 110-115) still describes the repealed load-aware min-with-ceiling budget \u2014 a future reader re-implementing from the docstring could reintroduce the load clamp the ruling removed): detected_by is empty \u2014 uncovered failure path]",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "The wave budget is the namespace cap minus live depth, independent of host load, with SetWaveLoadCeiling an inert shim and the load gate untouched. FAILIF: waveBudget consults host load, the load gate is unwired, or the TestWaveBudget battery fails on the tree. PROOF: go test ./internal/scheduler -run TestWaveBudget -count=1 exits 0 and cmd/schedulerd still calls SetLoadGateThreshold.",
+                "status": "PASS",
+                "detail": "waveBudget (internal/scheduler/wave_budget.go:120-150) computes n = wcap \u2212 depth with clamp at 0 and no load term; the only forced-0 path is the packer shed (project.WaveSerial, :121-126). No call to loadGateThreshold/currentLoad1m exists in the budget path. SetWaveLoadCeiling is an inert shim: wave_budget.go:45 `func SetWaveLoadCeiling(threshold float64) {}`. Load gate untouched: SetLoadGateThreshold still stores loadThreshold and drives loadGateActive/LoadGateShouldDefer (internal/scheduler/load_gate.go:38-46, 63-71, 105-112), still wired from cmd/schedulerd/main.go:809 and the TOML re-arm at main.go:1097-1099, and consulted at admission (loop.go:2924). PROOF command run fresh: `go test ./internal/scheduler -run TestWaveBudget -count=1 -v` \u2192 exit 0 with `--- PASS: TestWaveBudgetIgnoresHostLoad`, `--- PASS: TestWaveBudgetStillCapMinusDepth`, `--- PASS: TestWaveBudgetLineExactText`, `ok github.com.coding-hermes/scheduler/internal/scheduler`. TestWaveBudgetIgnoresHostLoad pins cap 12 under load 16 with the ceiling shim armed (wave_load_budget_test.go:32-56). Supporting: `go build ./...` exit 0, `go vet ./internal/scheduler ./cmd/schedulerd` exit 0, `go test ./internal/scheduler ./cmd/schedulerd -count=1` exit 0 (`ok ... internal/scheduler 221.797s`, `ok ... cmd/schedulerd 16.849s`) \u2014 the gate defer contract tests (schedgap146) are green on the tree.",
+                "resolution_probability": 0.25
+              },
+              {
+                "criterion": "waveBudget contains no residual load-scaling arithmetic from the repealed SCHED-GAP-170 rule (derived)",
+                "status": "PASS",
+                "detail": "Regex sweep of internal/scheduler for min/math.Min/1-per-spare/spare-load budget terms returned only comments; the live code in wave_budget.go:133-147 is pure cap\u2212depth plus the :143 comment 'NO load scaling. ... Budget is cap \u2212 depth, full stop.' Caveat recorded, not a failure: the doc paragraph at wave_budget.go:110-115 still narrates the repealed min-with-ceiling behavior (stale comment, no behavioral effect, contradicted in-file at :143 and by the passing tests).",
+                "derived": true
+              },
+              {
+                "criterion": "The load gate remains a reachable runtime path, not just a compiled symbol (derived)",
+                "status": "PASS",
+                "detail": "LoadGateShouldDefer is the decision point called from SlotPool.spawn's caller in the evaluation pass (load_gate.go:105-112; loop.go:2924 `loadGateBlocks: LoadGateShouldDefer(l.db, c.NS)`), threshold set from flag/env/TOML (main.go:809, main.go:1097-1099), and the gate contract tests pass in the full package run: `go test ./internal/scheduler ./cmd/schedulerd -count=1` \u2192 exit 0, `ok ... internal/scheduler 221.797s` (includes schedgap146_load-gate defer tests).",
+                "derived": true
+              }
+            ],
+            "summary": "The repeal is landed and verified on the tree: waveBudget is exactly namespace cap minus live depth with no load term, SetWaveLoadCeiling is an empty inert shim still called by schedulerd, the load gate (SetLoadGateThreshold/LoadGateShouldDefer) is intact and wired, and `go test ./internal/scheduler -run TestWaveBudget -count=1` exits 0 with all three tests passing plus green build/vet and full package suites. [uncovered failure paths: failure mode 0 (Stale doc paragraph in wave_budget.go (lines 110-115) still describes the repealed load-aware min-with-ceiling budget \u2014 a future reader re-implementing from the docstring could reintroduce the load clamp the ruling removed): detected_by is empty \u2014 uncovered failure path]",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 4938,
+              "prompt_bytes": 15883
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 4938,
+        "prompt_bytes": 15883
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"SCHED-GAP-17094\"}",
+          "exit_code": 0,
+          "output_sha": "fbaecf829aa153a2d2e2c54182b081552b23cb97015ad3b4d5981221b5a583a9"
+        },
+        {
+          "tool": "run_command",
+          "command": "git log --oneline -5 && git status --short | head -20",
+          "exit_code": 0,
+          "output_sha": "627c79037d45fb67997e85273abe8c1a5ce190e415965ffb4d6ab3bcb202ed9b"
+        },
+        {
+          "tool": "run_command",
+          "command": "git show --stat 72b337d0 | head -40",
+          "exit_code": 0,
+          "output_sha": "2f1239afce7f4d5095204714da17b9ae3b2703e2229a1d1fb71bca9dd704b8d5"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"*.go\", \"regex\": \"waveBudget|WaveBudget|WAVE_BUDGET\"}",
+          "exit_code": 0,
+          "output_sha": "82a4854b97181ebf4fcf1a2458a42e1edb25d91bdb8a803919c5c70a87487868"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"internal/scheduler/wave_budget.go\"}",
+          "exit_code": 0,
+          "output_sha": "4e3d6cceaa4a104eef7a18aa03120571a4681366d792aab447ae029adb36e8f8"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 90, \"offset\": 760, \"path\": \"cmd/schedulerd/main.go\"}",
+          "exit_code": 0,
+          "output_sha": "ccd23e6e3d21347250485fb87766bd27d4f077e0e66d564732dedaf95befe822"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"internal/scheduler/wave_load_budget_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "7d9d22d04da07b56318ac067d720f498dc8c2fef6eef05deecb60cb907d6591d"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./internal/scheduler -run TestWaveBudget -count=1 -v 2>&1 | tail -30; echo \"EXIT=$?\"",
+          "exit_code": 0,
+          "output_sha": "24e0622fb5d2ee38b329297c0e3ffa443289a4c0622c480647bb6ee47483ce17"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"*.go\", \"regex\": \"SetLoadGateThreshold|SetWaveLoadCeiling|loadGate|load_gate\"}",
+          "exit_code": 0,
+          "output_sha": "6b49b338550278af36f3f11e7af0135081f378e3eacddd1610bf1f9f7f3d0849"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"*.go\", \"regex\": \"waveLoadCeiling|ceiling|waveLoad\"}",
+          "exit_code": 0,
+          "output_sha": "15b4a444ab64c5f17ac5a8b8cc17bd28da3a9371c2d66439bb0b6e7d7e051548"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"internal/scheduler/load_gate.go\"}",
+          "exit_code": 0,
+          "output_sha": "a4f153f4bcde28e5428f2eb51e36800b5e9d98e662848a8cfab56c9448145262"
+        },
+        {
+          "tool": "run_command",
+          "command": "go build ./... 2>&1 | head -20; echo \"BUILD_EXIT=$?\"; go vet ./internal/scheduler ./cmd/schedulerd 2>&1 | head -20; echo \"VET_EXIT=$?\"",
+          "exit_code": 0,
+          "output_sha": "560c8f3054d3fba2b94eb333945a5a776aa973c8ad323e50ed47e25babaf3b92"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 60, \"offset\": 1070, \"path\": \"cmd/schedulerd/main.go\"}",
+          "exit_code": 0,
+          "output_sha": "2680366cdc73f3175b0904c7e60cec88f45bc9c38450623df2f5091f3471cc79"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./internal/scheduler ./cmd/schedulerd -count=1 2>&1 | tail -10; echo \"EXIT=$?\"",
+          "exit_code": 0,
+          "output_sha": "062c1561892a38c069bcba66760ea478f73050ab36350fed2973f5dbd40e5bd1"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS pending full-suite confirmation \\u2014 core evidence gathered:\\n- waveBudget (internal/scheduler/wave_budget.go:120-146) computes n = wcap - depth, clamps >=0, NO load consultation. Only WaveSerial shed forces 0.\\n- SetWaveLoadCeiling is inert: internal/scheduler/wave_budget.go:45 `func SetWaveLoadCeiling(threshold float64) {}`.\\n- cmd/schedulerd/main.go:809 SetLoadGateThreshold(*loadGateThreshold) still wired; load gate intact in load_gate.go (SetLoadGateThreshold :38, loadGateActive :63, LoadGateShouldDefer :105), called from slot_pool.spawn.\\n- PROOF command: go test ./internal/scheduler -run TestWaveBudget -count=1 -v \\u2192 exit 0, 3/3 PASS (TestWaveBudgetIgnoresHostLoad, TestWaveBudgetStillCapMinusDepth, TestWaveBudgetLineExactText).\\n- go build ./... exit 0; go vet ./internal/scheduler ./cmd/schedulerd exit 0.\\n- main.go:1097-1098 TOML re-arm calls both SetLoadGateThreshold and inert SetWaveLoadCeiling (shim compiles unchanged).\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "deb030d40503767b0c43394e3be14d49f7990674be38a5caf30ce1df074e131b"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 70, \"offset\": 245, \"path\": \"internal/scheduler/schedgap146_deferred_spawn_contract_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "7d911e7b905187bc58526bb9336912d08b37a02e2959c8087f2ff3cd3761f036"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"internal/scheduler/*.go\", \"regex\": \"min\\\\(n,|math\\\\.Min|1-per-spare|spare-load|floor.*1\\\\b.*load|budget.*=.*min\"}",
+          "exit_code": 0,
+          "output_sha": "1c435c7c0ae2cb4a5302d9e7a86b36d58c3ded24276c98eb065cef94a8cae818"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 40, \"offset\": 108, \"path\": \"internal/scheduler/wave_budget.go\"}",
+          "exit_code": 0,
+          "output_sha": "7b73b9459422aee9856fd17236d5f38f85b7ab104365a82ce9899f9628602422"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"derived_0: waveBudget contains no load-scaling remnant (no min-with-ceiling arithmetic, no loadGateThreshold/currentLoad1m consultation in the budget path) \\u2014 stale doc comment at wave_budget.go:113 describes repealed behavior but code has no load term. Grep for min/math.Min/1-per-spare in internal/scheduler found only comments.\\nderived_1: Load gate genuinely reachable from the runtime: LoadGateShouldDefer consulted in slot_pool.spawn path (load_gate.go:105-112), gate tests pass in full run (go test ./internal/scheduler ./cmd/schedulerd -count=1 \\u2192 ok, exit 0).\\nderived_2: no additional derived criterion needed beyond these two.\", \"key\": \"derived_notes\"}",
+          "exit_code": 0,
+          "output_sha": "9ea85901edb5fb5329f6966d5da06e555d75f8c260539c0cfbc50c3cd972b96e"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: grep for load-scaling remnants in the budget path (min/math.Min/1-per-spare/spare-load in internal/scheduler) found only comments; wave_budget.go:120-150 code is pure cap\\u2212depth. Note: stale doc paragraph wave_budget.go:110-115 still describes the repealed SCHED-GAP-170 min-with-ceiling \\u2014 comment-only, no behavioral effect; the governing code comment at :143 (\\\"NO load scaling\\\") and the pinned tests state the live contract.\", \"key\": \"verified_derived_0\"}",
+          "exit_code": 0,
+          "output_sha": "d3a325b301fb3527077f01fa8c42e543e4faefb5e72153b42e674e5530a629b8"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: load gate wired and reachable \\u2014 cmd/schedulerd/main.go:809 scheduler.SetLoadGateThreshold(*loadGateThreshold) (+ TOML re-arm at :1097); LoadGateShouldDefer consulted in admission (loop.go:2924, slot_pool.go spawn path per load_gate.go:405-411); gate contract tests green in the full package run.\", \"key\": \"verified_derived_1\"}",
+          "exit_code": 0,
+          "output_sha": "f050cb24eb712dd5920c3a7297f70e688b1c93a03fa406c6f190ea37dcac1d02"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 4938,
+    "prompt_bytes": 15883
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "",
+    "error": "unparseable reviewer reply: no parseable JSON object in reply: ''",
+    "raw_reply": "",
+    "retry": {
+      "count": 1,
+      "raw_reply": "",
+      "reduced_input": true,
+      "input": "reduced"
+    },
+    "review_state": {
+      "emitted": [],
+      "carried": [],
+      "summary": {
+        "new": 0,
+        "carried": 0,
+        "resolved": 36
+      }
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "review_scope": "repo-read",
+  "criterion_source": "task+derived",
+  "summary": "Stage tier1: PASS\n    \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 The wave budget is the namespace cap minus live depth, independent of host load, with SetWaveLoadCeiling an inert shim and the load gate untouched. FAILIF: waveBudget consults host load, the load gate is unwired, or the TestWaveBudget battery fails on the tree. PROOF: go test ./internal/scheduler -run TestWaveBudget -count=1 exits 0 and cmd/schedulerd still calls SetLoadGateThreshold.: waveBudget (internal/scheduler/wave_budget.go:120-150) computes n = wcap \u2212 depth with clamp at 0 and no load term; the only forced-0 path is the packer shed (project.WaveSerial, :121-126). No call to loadGateThreshold/currentLoad1m exists in the budget path. SetWaveLoadCeiling is an inert shim: wave_budget.go:45 `func SetWaveLoadCeiling(threshold float64) {}`. Load gate untouched: SetLoadGateThreshold still stores loadThreshold and drives loadGateActive/LoadGateShouldDefer (internal/scheduler/load_gate.go:38-46, 63-71, 105-112), still wired from cmd/schedulerd/main.go:809 and the TOML re-arm at main.go:1097-1099, and consulted at admission (loop.go:2924). PROOF command run fresh: `go test ./internal/scheduler -run TestWaveBudget -count=1 -v` \u2192 exit 0 with `--- PASS: TestWaveBudgetIgnoresHostLoad`, `--- PASS: TestWaveBudgetStillCapMinusDepth`, `--- PASS: TestWaveBudgetLineExactText`, `ok github.com.coding-hermes/scheduler/internal/scheduler`. TestWaveBudgetIgnoresHostLoad pins cap 12 under load 16 with the ceiling shim armed (wave_load_budget_test.go:32-56). Supporting: `go build ./...` exit 0, `go vet ./internal/scheduler ./cmd/schedulerd` exit 0, `go test ./internal/scheduler ./cmd/schedulerd -count=1` exit 0 (`ok ... internal/scheduler 221.797s`, `ok ... cmd/schedulerd 16.849s`) \u2014 the gate defer contract tests (schedgap146) are green on the tree.\n  \u2713 waveBudget contains no residual load-scaling arithmetic from the repealed SCHED-GAP-170 rule (derived): Regex sweep of internal/scheduler for min/math.Min/1-per-spare/spare-load budget terms returned only comments; the live code in wave_budget.go:133-147 is pure cap\u2212depth plus the :143 comment 'NO load scaling. ... Budget is cap \u2212 depth, full stop.' Caveat recorded, not a failure: the doc paragraph at wave_budget.go:110-115 still narrates the repealed min-with-ceiling behavior (stale comment, no behavioral effect, contradicted in-file at :143 and by the passing tests).\n  \u2713 The load gate remains a reachable runtime path, not just a compiled symbol (derived): LoadGateShouldDefer is the decision point called from SlotPool.spawn's caller in the evaluation pass (load_gate.go:105-112; loop.go:2924 `loadGateBlocks: LoadGateShouldDefer(l.db, c.NS)`), threshold set from flag/env/TOML (main.go:809, main.go:1097-1099), and the gate contract tests pass in the full package run: `go test ./internal/scheduler ./cmd/schedulerd -count=1` \u2192 exit 0, `ok ... internal/scheduler 221.797s` (includes schedgap146_load-gate defer tests).\nThe repeal is landed and verified on the tree: waveBudget is exactly namespace cap minus live depth with no load term, SetWaveLoadCeiling is an empty inert shim still called by schedulerd, the load gate (SetLoadGateThreshold/LoadGateShouldDefer) is intact and wired, and `go test ./internal/scheduler -run TestWaveBudget -count=1` exits 0 with all three tests passing plus green build/vet and full package suites. [uncovered failure paths: failure mode 0 (Stale doc paragraph in wave_budget.go (lines 110-115) still describes the repealed load-aware min-with-ceiling budget \u2014 a future reader re-implementing from the docstring could reintroduce the load clamp the ruling removed): detected_by is empty \u2014 uncovered failure path]\n\nReview scope: repo-read (whole worktree; criteria source: task+derived)\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-02T02:59:26.058054",
+  "version": "0.23.0",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-02T02:59:26.173982+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 125280,
+        "truncated": false,
+        "source": "git show 7099212a0f47"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 10713,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "SCHED-GAP-17094"
+  }
+}

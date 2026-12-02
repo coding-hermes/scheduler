@@ -1,0 +1,261 @@
+{
+  "task_id": "README-30",
+  "task_title": "Remove stray README colon editing artifact from README.md",
+  "task_criteria": [
+    "The stray README colon drafting artifact is removed from README.md while the 40ae3d3b commit citation and the sentence meaning survive. FAILIF: the artifact grep pattern still matches README.md, or the diff touches any line other than the artifact line. PROOF: grep -nE for the README artifact pattern exits 1 with no output and git diff README.md shows exactly one changed line."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/coding-hermes-scheduler/coding-herms-scheduler",
+  "branch": "main",
+  "commit": "9839d6b2bdf990eab742829370329d27b23254d4",
+  "pass_class": "degraded",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "448a7a3de9b4b4b52f22188a46c5efd90fc28c9c6990a6781de202c9814733ab",
+  "working_tree_dirty_path_count": 3,
+  "items": [
+    {
+      "criterion": "The stray README colon drafting artifact is removed from README.md while the 40ae3d3b commit citation and the sentence meaning survive. FAILIF: the artifact grep pattern still matches README.md, or the diff touches any line other than the artifact line. PROOF: grep -nE for the README artifact pattern exits 1 with no output and git diff README.md shows exactly one changed line.",
+      "status": "PASS",
+      "detail": "FIX commit 498e879c is an ancestor of graded HEAD 9839d6b2 (git merge-base --is-ancestor ok) and README worktree == HEAD (git diff HEAD -- README.md empty). PROOF gate 1: `grep -nE '\\((README|README\\.md):' README.md` (pattern verbatim from board row README-30 acceptance_criteria) exits 1 with no output on the graded tree. PROOF gate 2: `git diff --numstat 498e879c^ 498e879c -- README.md` = '1\\t1'; `git diff --name-only 498e879c^ 498e879c` = README.md only; single hunk @@ -874,7 +874,7 @@ swaps '(README: the fix landed\u2026' for ': the fix landed\u2026'. Pre-image had exactly one artifact hit (git show 498e879c^:README.md | grep -nE \u2026 \u2192 line 877, exit 0). Citation survives: README.md:877 'the fix landed in the daemon at 40ae3d3b;'. Sentence meaning survives: paragraph is unchanged otherwise (read_file README.md:862-891). README-content gates green: `go test ./internal/mcp -run TestReadmeMCPToolsParity -count=1` \u2192 'ok \u2026 0.095s'; `go test ./cmd/schedulerd -run 'TestReadmePackageCountParity|TestDocsCapPolicyParity' -count=1` \u2192 'ok \u2026 0.242s' (exit_code 0). [resolution 0.03; README.md]"
+    }
+  ],
+  "merge_recommendation": "needs_review",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch",
+      "steps": [
+        {
+          "id": "guard",
+          "type": "script",
+          "passed": true,
+          "output": "WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-scheduler: the guard would be cut off mid-run and report a fail-open PASS. Raising this run's budget to 1920s \u2014 set guards.hook_timeout above guards.test_timeout to fix it at the source.\nTier 1: DEGRADED PASS (skips: go_build=No Go files staged, go_lint=No Go files staged, go_tests=No Go files staged)  (test mode: full, scope: staged (index))\n  \u2713 secrets \u2014 clean (gitleaks + builtin cross-check); scanners: nice=nice -n 10\n  ~ go_build \u2014 skipped (No Go files staged)\n  ~ go_lint \u2014 skipped (No Go files staged)\n  ~ go_tests \u2014 skipped (No Go files staged)\n  guard log: /home/kara/coding-hermes-scheduler/coding-herms-scheduler/.gitreins/logs/guard-20261202T013151.380797Z.log\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 The stray README colon drafting artifact is removed from README.md while the 40ae3d3b commit citation and the sentence meaning survive. FAILIF: the artifact grep pattern still matches README.md, or the diff touches any line other than the artifact line. PROOF: grep -nE for the README artifact pattern exits 1 with no output and git diff README.md shows exactly one changed line.: FIX commit 498e879c is an ancestor of graded HEAD 9839d6b2 (git merge-base --is-ancestor ok) and README worktree == HEAD (git diff HEAD -- README.md empty). PROOF gate 1: `grep -nE '\\((README|README\\.md):' README.md` (pattern verbatim from board row README-30 acceptance_criteria) exits 1 with no output on the graded tree. PROOF gate 2: `git diff --numstat 498e879c^ 498e879c -- README.md` = '1\\t1'; `git diff --name-only 498e879c^ 498e879c` = README.md only; single hunk @@ -874,7 +874,7 @@ swaps '(README: the fix landed\u2026' for ': the fix landed\u2026'. Pre-image had exactly one artifact hit (git show 498e879c^:README.md | grep -nE \u2026 \u2192 line 877, exit 0). Citation survives: README.md:877 'the fix landed in the daemon at 40ae3d3b;'. Sentence meaning survives: paragraph is unchanged otherwise (read_file README.md:862-891). README-content gates green: `go test ./internal/mcp -run TestReadmeMCPToolsParity -count=1` \u2192 'ok \u2026 0.095s'; `go test ./cmd/schedulerd -run 'TestReadmePackageCountParity|TestDocsCapPolicyParity' -count=1` \u2192 'ok \u2026 0.242s' (exit_code 0). [resolution 0.03; README.md]\nPASS: the stray '(README:' artifact is gone (grep exits 1, no output), the 40ae3d3b citation and sentence meaning survive, and the diff is exactly one line (numstat 1/1) in ancestor commit 498e879c of graded HEAD \u2014 with an unrelated orphaned ')' residue at README.md:878 reported as an uncovered failure mode rather than a criterion violation. [uncovered failure paths: failure mode 0 (The fix stripped the opening '(' together with the artifact token, leaving an orphaned closing paren: README.md:878 ends 'regardless of commits landed).' with no matching opener anywhere in the sentence \u2014 a vestigial punctuation artifact of the same class the task removed, created by the edit itself.): detected_by is empty \u2014 uncovered failure path]",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n  \u2713 The stray README colon drafting artifact is removed from README.md while the 40ae3d3b commit citation and the sentence meaning survive. FAILIF: the artifact grep pattern still matches README.md, or the diff touches any line other than the artifact line. PROOF: grep -nE for the README artifact pattern exits 1 with no output and git diff README.md shows exactly one changed line.: FIX commit 498e879c is an ancestor of graded HEAD 9839d6b2 (git merge-base --is-ancestor ok) and README worktree == HEAD (git diff HEAD -- README.md empty). PROOF gate 1: `grep -nE '\\((README|README\\.md):' README.md` (pattern verbatim from board row README-30 acceptance_criteria) exits 1 with no output on the graded tree. PROOF gate 2: `git diff --numstat 498e879c^ 498e879c -- README.md` = '1\\t1'; `git diff --name-only 498e879c^ 498e879c` = README.md only; single hunk @@ -874,7 +874,7 @@ swaps '(README: the fix landed\u2026' for ': the fix landed\u2026'. Pre-image had exactly one artifact hit (git show 498e879c^:README.md | grep -nE \u2026 \u2192 line 877, exit 0). Citation survives: README.md:877 'the fix landed in the daemon at 40ae3d3b;'. Sentence meaning survives: paragraph is unchanged otherwise (read_file README.md:862-891). README-content gates green: `go test ./internal/mcp -run TestReadmeMCPToolsParity -count=1` \u2192 'ok \u2026 0.095s'; `go test ./cmd/schedulerd -run 'TestReadmePackageCountParity|TestDocsCapPolicyParity' -count=1` \u2192 'ok \u2026 0.242s' (exit_code 0). [resolution 0.03; README.md]\nPASS: the stray '(README:' artifact is gone (grep exits 1, no output), the 40ae3d3b citation and sentence meaning survive, and the diff is exactly one line (numstat 1/1) in ancestor commit 498e879c of graded HEAD \u2014 with an unrelated orphaned ')' residue at README.md:878 reported as an uncovered failure mode rather than a criterion violation. [uncovered failure paths: failure mode 0 (The fix stripped the opening '(' together with the artifact token, leaving an orphaned closing paren: README.md:878 ends 'regardless of commits landed).' with no matching opener anywhere in the sentence \u2014 a vestigial punctuation artifact of the same class the task removed, created by the edit itself.): detected_by is empty \u2014 uncovered failure path]",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "The stray README colon drafting artifact is removed from README.md while the 40ae3d3b commit citation and the sentence meaning survive. FAILIF: the artifact grep pattern still matches README.md, or the diff touches any line other than the artifact line. PROOF: grep -nE for the README artifact pattern exits 1 with no output and git diff README.md shows exactly one changed line.",
+                "status": "PASS",
+                "detail": "FIX commit 498e879c is an ancestor of graded HEAD 9839d6b2 (git merge-base --is-ancestor ok) and README worktree == HEAD (git diff HEAD -- README.md empty). PROOF gate 1: `grep -nE '\\((README|README\\.md):' README.md` (pattern verbatim from board row README-30 acceptance_criteria) exits 1 with no output on the graded tree. PROOF gate 2: `git diff --numstat 498e879c^ 498e879c -- README.md` = '1\\t1'; `git diff --name-only 498e879c^ 498e879c` = README.md only; single hunk @@ -874,7 +874,7 @@ swaps '(README: the fix landed\u2026' for ': the fix landed\u2026'. Pre-image had exactly one artifact hit (git show 498e879c^:README.md | grep -nE \u2026 \u2192 line 877, exit 0). Citation survives: README.md:877 'the fix landed in the daemon at 40ae3d3b;'. Sentence meaning survives: paragraph is unchanged otherwise (read_file README.md:862-891). README-content gates green: `go test ./internal/mcp -run TestReadmeMCPToolsParity -count=1` \u2192 'ok \u2026 0.095s'; `go test ./cmd/schedulerd -run 'TestReadmePackageCountParity|TestDocsCapPolicyParity' -count=1` \u2192 'ok \u2026 0.242s' (exit_code 0). [resolution 0.03; README.md]",
+                "resolution_probability": 0.03,
+                "cited_path": "README.md"
+              }
+            ],
+            "summary": "PASS: the stray '(README:' artifact is gone (grep exits 1, no output), the 40ae3d3b citation and sentence meaning survive, and the diff is exactly one line (numstat 1/1) in ancestor commit 498e879c of graded HEAD \u2014 with an unrelated orphaned ')' residue at README.md:878 reported as an uncovered failure mode rather than a criterion violation. [uncovered failure paths: failure mode 0 (The fix stripped the opening '(' together with the artifact token, leaving an orphaned closing paren: README.md:878 ends 'regardless of commits landed).' with no matching opener anywhere in the sentence \u2014 a vestigial punctuation artifact of the same class the task removed, created by the edit itself.): detected_by is empty \u2014 uncovered failure path]",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 2086,
+              "prompt_bytes": 15275
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 2086,
+        "prompt_bytes": 15275
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"README-30\"}",
+          "exit_code": 0,
+          "output_sha": "b0f67a55e06e6daf34b96e2714aaf815040293c14063434f399fef57e681ec09"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n -A 20 \"README-30\" /home/kara/coding-hermes-scheduler/coding-herms-scheduler/.gitreins/tasks.yaml",
+          "exit_code": 0,
+          "output_sha": "b925f416d3adcdf647210040c20ce9bafba42073707dd4b522f2ecd8569bd85d"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && git status --short && echo \"---\" && git diff README.md && echo \"---DIFF-STAGED---\" && git diff --cached README.md",
+          "exit_code": 0,
+          "output_sha": "2f762d861bd10170de96649d450d3da237deb998d72e5e7a053a1a1a7f6b9c27"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && git log --oneline -5 -- README.md && echo \"---RECENT---\" && git log --oneline -5 && echo \"---GREP 40ae3d3b---\" && grep -n \"40ae3d3b\" README.md",
+          "exit_code": 0,
+          "output_sha": "bc0d82ca10812c51f28a8428889622c259f61ddc2f4f004cfa2c09e77a5d5e17"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && grep -nE \"::|: :|:::|:$\" README.md | head -30",
+          "exit_code": 0,
+          "output_sha": "eef885d75646f7892958473ac09aa98e554622f2d9c381d835d4e2eda105a3ec"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && git show 498e879c --stat && echo \"===DIFF===\" && git show 498e879c",
+          "exit_code": 0,
+          "output_sha": "c3c2cc6a79d0ff9a9f7ab431c962f6756a48fb6880bb2ac1fc02da72985b83a3"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 30, \"offset\": 862, \"path\": \"README.md\"}",
+          "exit_code": 0,
+          "output_sha": "946203dbe0e8fbab6c7c922cb8ae84bf31bf66c3bbee9b86900557240068b3bc"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && echo \"===ARTIFACT GREP===\" && grep -nE '\\((README|README\\.md):' README.md; echo \"exit=$?\"; echo \"===NUMSTAT vs parent===\" && git diff --numstat 498e879c^ 498e879c -- README.md && echo \"===NAME-ONLY===\" && git diff --name-only 498e879c^ 498e879c && echo \"===WORKTREE vs HEAD README===\" && git diff HEAD -- README.md; echo \"exit=$?\"",
+          "exit_code": 0,
+          "output_sha": "4394c0b6be7049a72496aff553b0d03d57a327798c0e41168adbcf42ba376ea6"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && grep -rn \"README:\" --include=\"*.md\" docs/ specs/ 2>/dev/null | head -10; echo \"===SEARCH TESTS GREPPING README===\"; grep -rln \"README\" --include=\"*_test.go\" . | head; echo \"===BOARD ROW README-30===\"; grep -n \"README-30\" .coding-hermes/board/tasks.jsonl | head -3",
+          "exit_code": 0,
+          "output_sha": "d84279508063130efea9c19d3706bf729a011756c16cdafd3f4e1bc340e3bce3"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && grep -rn \"stray\\|drafting artifact\" docs/ .gitreins/ --include=\"*.md\" --include=\"*.yaml\" 2>/dev/null | grep -i readme | head -10",
+          "exit_code": 0,
+          "output_sha": "7fb6f8a7c1e5682cc42bc471a98a2259cc5eaa91094fc682a18979eb05f9c6c9"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && echo \"===PARENT README artifact hits===\" && git show 498e879c^:README.md | grep -nE '\\((README|README\\.md):' ; echo \"exit=$?\" && echo \"===ANCESTOR CHECK===\" && git merge-base --is-ancestor 498e879c HEAD && echo \"498e879c IS ancestor of HEAD $(git rev-parse --short HEAD)\"",
+          "exit_code": 0,
+          "output_sha": "3eac2ba1672530e15b26f1d589b9a001c2374fd508561ccdde2f8b23121862a1"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && grep -n \"^func Test\" internal/mcp/readme_tools_parity_test.go cmd/schedulerd/readme_package_count_parity_test.go cmd/schedulerd/docs_cap_policy_parity_test.go cmd/schedulerd/show_config_test.go internal/scheduler/board_guard_test.go 2>/dev/null | head -25 && cat .gitreins/config.yaml | grep -A 5 \"test_command\" | head -10",
+          "exit_code": 0,
+          "output_sha": "dc4914205bbea0485fdeaae3378a25e9242557ce2e3174f4cbe131a1ffd87854"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && grep -B2 -A8 \"test_command\\|hook_timeout\" .gitreins/config.yaml | head -30",
+          "exit_code": 0,
+          "output_sha": "9b069dd012c2b467ddedc70c903c90c9677c4b7780223ff0dc57965f0dc57f2a"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && go test ./internal/mcp -run 'TestReadmeMCPToolsParity' -count=1 2>&1 | tail -3 && go test ./cmd/schedulerd -run 'TestReadmePackageCountParity|TestDocsCapPolicyParity' -count=1 2>&1 | tail -3",
+          "exit_code": 0,
+          "output_sha": "a91ef5fbce79ee82e2ea14fb1d80d107ad783899701ca906db0a4af49654fb1f"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && head -40 .gitreins/config.yaml",
+          "exit_code": 0,
+          "output_sha": "fc5761e6bdeb6d3d28ba9a077242dfd74db50c55b9f5dd52c724d47023c9c66e"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS (given criterion 1): (a) Artifact grep \\u2014 `grep -nE '\\\\((README|README\\\\.md):' README.md` on graded tree exits 1 with no output (run_command exit_code captured; pattern taken verbatim from board row README-30 acceptance_criteria). (b) Pre-image had exactly one hit: `git show 498e879c^:README.md | grep -nE ...` \\u2192 line 877 \\\"pre-SCHED-GAP-202 defect (README: the fix landed in the daemon at 40ae3d3b;\\\", exit 0. (c) Diff touches exactly one line: `git diff --numstat 498e879c^ 498e879c -- README.md` = \\\"1\\\\t1\\\"; `git diff --name-only 498e879c^ 498e879c` = README.md only; single hunk @@ -874,7 +874,7 @@ replacing \\\"(README: \\\" with \\\": \\\" on the artifact line. (d) Citation survives: README.md:877 \\\"the fix landed in the daemon at 40ae3d3b;\\\". (e) Worktree clean vs HEAD for README (git diff HEAD -- README.md empty); 498e879c IS ancestor of graded HEAD 9839d6b2 (git merge-base --is-ancestor ok). (f) README-content parity tests green: `go test ./internal/mcp -run TestReadmeMCPToolsParity -count=1` \\u2192 \\\"ok ... 0.095s\\\"; `go test ./cmd/schedulerd -run 'TestReadmePackageCountParity|TestDocsCapPolicyParity' -count=1` \\u2192 \\\"ok ... 0.242s\\\".\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "66a5702eca977d408d25f84df1b7add3ce0497d3f1d5a9e259503268b335d9f4"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"Derived criteria: NONE proposed. This is a trivial one-line docs edit whose author pre-specified the artifact pattern, the FAILIF set, and the diff shape; both FAILIF conditions are absent and both PROOF gates verified. Residual defect found and reported in failure_modes instead (not graded as criterion): the fix deleted the opening '(' along with the artifact token, so README.md:878 still ends \\\"commits landed).\\\" with no matching opener in the sentence \\u2014 a vestigial punctuation artifact of the same class the task removed, created by the edit, caught by no gate (the README-30 grep does not match it; parity tests check tools/packages/caps, not paren balance). The completion summary (.gitreins/history/2026-12-02/ab4781d4/summary.md:33) self-reports this exact residue as an uncovered failure path. It does not violate the criterion's stated requirements (artifact pattern gone, citation intact, meaning preserved, one-line diff), and the repo enforces no paren-balance gate, so per the precision rule it is reported as a failure mode, not graded FAIL.\", \"key\": \"derived_decision\"}",
+          "exit_code": 0,
+          "output_sha": "9cea5e0901c69e2bed0113bcb914c7ec1620a1a14cc0382cad55329a436a5663"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 2086,
+    "prompt_bytes": 15275
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "",
+    "error": "unparseable reviewer reply: no parseable JSON object in reply: ''",
+    "raw_reply": "",
+    "retry": {
+      "count": 1,
+      "raw_reply": "",
+      "reduced_input": true,
+      "input": "reduced"
+    },
+    "review_state": {
+      "emitted": [],
+      "carried": [],
+      "summary": {
+        "new": 0,
+        "carried": 0,
+        "resolved": 36
+      }
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "review_scope": "repo-read",
+  "criterion_source": "task",
+  "summary": "Stage tier1: PASS\n    \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 The stray README colon drafting artifact is removed from README.md while the 40ae3d3b commit citation and the sentence meaning survive. FAILIF: the artifact grep pattern still matches README.md, or the diff touches any line other than the artifact line. PROOF: grep -nE for the README artifact pattern exits 1 with no output and git diff README.md shows exactly one changed line.: FIX commit 498e879c is an ancestor of graded HEAD 9839d6b2 (git merge-base --is-ancestor ok) and README worktree == HEAD (git diff HEAD -- README.md empty). PROOF gate 1: `grep -nE '\\((README|README\\.md):' README.md` (pattern verbatim from board row README-30 acceptance_criteria) exits 1 with no output on the graded tree. PROOF gate 2: `git diff --numstat 498e879c^ 498e879c -- README.md` = '1\\t1'; `git diff --name-only 498e879c^ 498e879c` = README.md only; single hunk @@ -874,7 +874,7 @@ swaps '(README: the fix landed\u2026' for ': the fix landed\u2026'. Pre-image had exactly one artifact hit (git show 498e879c^:README.md | grep -nE \u2026 \u2192 line 877, exit 0). Citation survives: README.md:877 'the fix landed in the daemon at 40ae3d3b;'. Sentence meaning survives: paragraph is unchanged otherwise (read_file README.md:862-891). README-content gates green: `go test ./internal/mcp -run TestReadmeMCPToolsParity -count=1` \u2192 'ok \u2026 0.095s'; `go test ./cmd/schedulerd -run 'TestReadmePackageCountParity|TestDocsCapPolicyParity' -count=1` \u2192 'ok \u2026 0.242s' (exit_code 0). [resolution 0.03; README.md]\nPASS: the stray '(README:' artifact is gone (grep exits 1, no output), the 40ae3d3b citation and sentence meaning survive, and the diff is exactly one line (numstat 1/1) in ancestor commit 498e879c of graded HEAD \u2014 with an unrelated orphaned ')' residue at README.md:878 reported as an uncovered failure mode rather than a criterion violation. [uncovered failure paths: failure mode 0 (The fix stripped the opening '(' together with the artifact token, leaving an orphaned closing paren: README.md:878 ends 'regardless of commits landed).' with no matching opener anywhere in the sentence \u2014 a vestigial punctuation artifact of the same class the task removed, created by the edit itself.): detected_by is empty \u2014 uncovered failure path]\n\nReview scope: repo-read (whole worktree; criteria source: task)\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-02T01:38:33.613443",
+  "version": "0.23.0",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-02T01:38:33.667135+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 18967,
+        "truncated": false,
+        "source": "git show 9839d6b2bdf9"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 52754,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "README-30"
+  }
+}

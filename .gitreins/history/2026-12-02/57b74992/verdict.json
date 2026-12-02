@@ -1,0 +1,285 @@
+{
+  "task_id": "DOC-38",
+  "task_title": "CONTRIBUTING.md project-structure counts corrected or dropped",
+  "task_criteria": [
+    "CONTRIBUTING.md Project Structure block no longer states 15 endpoints or 14 tools; it carries either derived counts matching the served surface of 60 /api/v1 paths and 81 MCP tools, or no numerals at all, and no code behaviour changes. FAILIF: any hand-maintained count in that block disagrees with the served surface, or a file other than CONTRIBUTING.md is modified. PROOF: grep -n endpoints CONTRIBUTING.md and grep -n tools CONTRIBUTING.md show no stale numeral, and the worker quotes the derived counts it measured in the row summary."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/coding-hermes-scheduler/coding-herms-scheduler",
+  "branch": "main",
+  "commit": "9839d6b2bdf990eab742829370329d27b23254d4",
+  "pass_class": "degraded",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "1c9940ceaf59e3be9e97c34450a95dd11d3ed03d052f5e0bb64ac6457f8d4725",
+  "working_tree_dirty_path_count": 4,
+  "items": [
+    {
+      "criterion": "CONTRIBUTING.md Project Structure block no longer states 15 endpoints or 14 tools; it carries either derived counts matching the served surface of 60 /api/v1 paths and 81 MCP tools, or no numerals at all, and no code behaviour changes. FAILIF: any hand-maintained count in that block disagrees with the served surface, or a file other than CONTRIBUTING.md is modified. PROOF: grep -n endpoints CONTRIBUTING.md and grep -n tools CONTRIBUTING.md show no stale numeral, and the worker quotes the derived counts it measured in the row summary.",
+      "status": "PASS",
+      "detail": "grep -n 'endpoints' CONTRIBUTING.md and grep -n 'tools' CONTRIBUTING.md both exit 1 with no output (no stale numeral anywhere). Project Structure block (CONTRIBUTING.md:67-86) took option (b): :74 'api/  # REST API server over /api/v1', :78 'mcp/  # MCP JSON-RPC server' \u2014 the only digits in the block are the /api/v1 route prefix, not a count. Commit 62cfe702 ('docs(contributing): drop stale project-structure counts (DOC-38)') stat = 'CONTRIBUTING.md | 4 ++-- | 1 file changed, 2 insertions(+), 2 deletions(-)': docs-only, no code behaviour changes. Served surface re-derived independently: python json parse of the openapiSpec literal (internal/api/server_helpers.go:1055) prints paths=60, operations=79, zero non-/api/v1 paths; MCP count guard internal/mcp/server_test.go:1495 asserts len(toolsList)==81 and 'go test ./internal/mcp/ -run ToolCount|ToolList|ToolsList|Count -count=1' exited 0 with 'ok github.com/coding-hermes/scheduler/internal/mcp 0.303s' \u2014 so 15/14 were indeed stale vs 60/81. Worker quotes the derivation in the row summary: .coding-hermes/board/tasks.jsonl DOC-38 worker_summary = \"numerals dropped (option b...); derivation paths=60 ops=79, MCP tools 81; product commit 62cfe702\". Other-file check: deliverable commit touches only CONTRIBUTING.md; working-tree modifications are .gitreins/tasks.yaml and .coding-hermes board/wave bookkeeping (the repo's own [ci skip] task-tracking convention), not product files. [resolution 0.20; CONTRIBUTING.md]"
+    },
+    {
+      "criterion": "The criterion's stated served surface (60 /api/v1 paths, 81 MCP tools) is real on the graded tree, so the 'derived counts matching the served surface' branch was satisfiable and the stale 15/14 premise holds",
+      "status": "PASS",
+      "detail": "openapiSpec parse output: 'openapiSpec paths = 60 / openapiSpec operations = 79 / non-/api/v1 paths: []'; internal/mcp/server_test.go:1495 'if len(toolsList) != 81' with per-family breakdown, and the -count=1 test run exits 0 ('ok ...internal/mcp 0.303s'). 15 vs 60 and 14 vs 81 confirm the counts the block dropped were wrong by the stated magnitude.",
+      "derived": true
+    }
+  ],
+  "merge_recommendation": "needs_review",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch",
+      "steps": [
+        {
+          "id": "guard",
+          "type": "script",
+          "passed": true,
+          "output": "WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-scheduler: the guard would be cut off mid-run and report a fail-open PASS. Raising this run's budget to 1920s \u2014 set guards.hook_timeout above guards.test_timeout to fix it at the source.\nTier 1: DEGRADED PASS (skips: go_build=No Go files staged, go_lint=No Go files staged, go_tests=No Go files staged)  (test mode: full, scope: staged (index))\n  \u2713 secrets \u2014 clean (gitleaks + builtin cross-check); scanners: nice=nice -n 10\n  ~ go_build \u2014 skipped (No Go files staged)\n  ~ go_lint \u2014 skipped (No Go files staged)\n  ~ go_tests \u2014 skipped (No Go files staged)\n  guard log: /home/kara/coding-hermes-scheduler/coding-herms-scheduler/.gitreins/logs/guard-20261202T014233.642543Z.log\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 CONTRIBUTING.md Project Structure block no longer states 15 endpoints or 14 tools; it carries either derived counts matching the served surface of 60 /api/v1 paths and 81 MCP tools, or no numerals at all, and no code behaviour changes. FAILIF: any hand-maintained count in that block disagrees with the served surface, or a file other than CONTRIBUTING.md is modified. PROOF: grep -n endpoints CONTRIBUTING.md and grep -n tools CONTRIBUTING.md show no stale numeral, and the worker quotes the derived counts it measured in the row summary.: grep -n 'endpoints' CONTRIBUTING.md and grep -n 'tools' CONTRIBUTING.md both exit 1 with no output (no stale numeral anywhere). Project Structure block (CONTRIBUTING.md:67-86) took option (b): :74 'api/  # REST API server over /api/v1', :78 'mcp/  # MCP JSON-RPC server' \u2014 the only digits in the block are the /api/v1 route prefix, not a count. Commit 62cfe702 ('docs(contributing): drop stale project-structure counts (DOC-38)') stat = 'CONTRIBUTING.md | 4 ++-- | 1 file changed, 2 insertions(+), 2 deletions(-)': docs-only, no code behaviour changes. Served surface re-derived independently: python json parse of the openapiSpec literal (internal/api/server_helpers.go:1055) prints paths=60, operations=79, zero non-/api/v1 paths; MCP count guard internal/mcp/server_test.go:1495 asserts len(toolsList)==81 and 'go test ./internal/mcp/ -run ToolCount|ToolList|ToolsList|Count -count=1' exited 0 with 'ok github.com/coding-hermes/scheduler/internal/mcp 0.303s' \u2014 so 15/14 were indeed stale vs 60/81. Worker quotes the derivation in the row summary: .coding-hermes/board/tasks.jsonl DOC-38 worker_summary = \"numerals dropped (option b...); derivation paths=60 ops=79, MCP tools 81; product commit 62cfe702\". Other-file check: deliverable commit touches only CONTRIBUTING.md; working-tree modifications are .gitreins/tasks.yaml and .coding-hermes board/wave bookkeeping (the repo's own [ci skip] task-tracking convention), not product files. [resolution 0.20; CONTRIBUTING.md]\n  \u2713 The criterion's stated served surface (60 /api/v1 paths, 81 MCP tools) is real on the graded tree, so the 'derived counts matching the served surface' branch was satisfiable and the stale 15/14 premise holds: openapiSpec parse output: 'openapiSpec paths = 60 / openapiSpec operations = 79 / non-/api/v1 paths: []'; internal/mcp/server_test.go:1495 'if len(toolsList) != 81' with per-family breakdown, and the -count=1 test run exits 0 ('ok ...internal/mcp 0.303s'). 15 vs 60 and 14 vs 81 confirm the counts the block dropped were wrong by the stated magnitude.\nDOC-38's commit 62cfe702 removed the stale 15-endpoint/14-tool numerals from CONTRIBUTING.md's Project Structure block (now numeral-free at :74/:78), touching only that file, and both the 60-path and 81-tool served-surface premises were independently re-derived and confirmed, with the worker quoting paths=60 ops=79 / 81 tools in the row summary. [uncovered failure paths: failure mode 0 (A future hand-edit reintroduces an unguarded count numeral in CONTRIBUTING.md's Project Structure block; nothing parses that file for numerals, so it could rot again undetected (the repo chose removal over adding a guard).): detected_by is empty \u2014 uncovered failure path]",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n  \u2713 CONTRIBUTING.md Project Structure block no longer states 15 endpoints or 14 tools; it carries either derived counts matching the served surface of 60 /api/v1 paths and 81 MCP tools, or no numerals at all, and no code behaviour changes. FAILIF: any hand-maintained count in that block disagrees with the served surface, or a file other than CONTRIBUTING.md is modified. PROOF: grep -n endpoints CONTRIBUTING.md and grep -n tools CONTRIBUTING.md show no stale numeral, and the worker quotes the derived counts it measured in the row summary.: grep -n 'endpoints' CONTRIBUTING.md and grep -n 'tools' CONTRIBUTING.md both exit 1 with no output (no stale numeral anywhere). Project Structure block (CONTRIBUTING.md:67-86) took option (b): :74 'api/  # REST API server over /api/v1', :78 'mcp/  # MCP JSON-RPC server' \u2014 the only digits in the block are the /api/v1 route prefix, not a count. Commit 62cfe702 ('docs(contributing): drop stale project-structure counts (DOC-38)') stat = 'CONTRIBUTING.md | 4 ++-- | 1 file changed, 2 insertions(+), 2 deletions(-)': docs-only, no code behaviour changes. Served surface re-derived independently: python json parse of the openapiSpec literal (internal/api/server_helpers.go:1055) prints paths=60, operations=79, zero non-/api/v1 paths; MCP count guard internal/mcp/server_test.go:1495 asserts len(toolsList)==81 and 'go test ./internal/mcp/ -run ToolCount|ToolList|ToolsList|Count -count=1' exited 0 with 'ok github.com/coding-hermes/scheduler/internal/mcp 0.303s' \u2014 so 15/14 were indeed stale vs 60/81. Worker quotes the derivation in the row summary: .coding-hermes/board/tasks.jsonl DOC-38 worker_summary = \"numerals dropped (option b...); derivation paths=60 ops=79, MCP tools 81; product commit 62cfe702\". Other-file check: deliverable commit touches only CONTRIBUTING.md; working-tree modifications are .gitreins/tasks.yaml and .coding-hermes board/wave bookkeeping (the repo's own [ci skip] task-tracking convention), not product files. [resolution 0.20; CONTRIBUTING.md]\n  \u2713 The criterion's stated served surface (60 /api/v1 paths, 81 MCP tools) is real on the graded tree, so the 'derived counts matching the served surface' branch was satisfiable and the stale 15/14 premise holds: openapiSpec parse output: 'openapiSpec paths = 60 / openapiSpec operations = 79 / non-/api/v1 paths: []'; internal/mcp/server_test.go:1495 'if len(toolsList) != 81' with per-family breakdown, and the -count=1 test run exits 0 ('ok ...internal/mcp 0.303s'). 15 vs 60 and 14 vs 81 confirm the counts the block dropped were wrong by the stated magnitude.\nDOC-38's commit 62cfe702 removed the stale 15-endpoint/14-tool numerals from CONTRIBUTING.md's Project Structure block (now numeral-free at :74/:78), touching only that file, and both the 60-path and 81-tool served-surface premises were independently re-derived and confirmed, with the worker quoting paths=60 ops=79 / 81 tools in the row summary. [uncovered failure paths: failure mode 0 (A future hand-edit reintroduces an unguarded count numeral in CONTRIBUTING.md's Project Structure block; nothing parses that file for numerals, so it could rot again undetected (the repo chose removal over adding a guard).): detected_by is empty \u2014 uncovered failure path]",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "CONTRIBUTING.md Project Structure block no longer states 15 endpoints or 14 tools; it carries either derived counts matching the served surface of 60 /api/v1 paths and 81 MCP tools, or no numerals at all, and no code behaviour changes. FAILIF: any hand-maintained count in that block disagrees with the served surface, or a file other than CONTRIBUTING.md is modified. PROOF: grep -n endpoints CONTRIBUTING.md and grep -n tools CONTRIBUTING.md show no stale numeral, and the worker quotes the derived counts it measured in the row summary.",
+                "status": "PASS",
+                "detail": "grep -n 'endpoints' CONTRIBUTING.md and grep -n 'tools' CONTRIBUTING.md both exit 1 with no output (no stale numeral anywhere). Project Structure block (CONTRIBUTING.md:67-86) took option (b): :74 'api/  # REST API server over /api/v1', :78 'mcp/  # MCP JSON-RPC server' \u2014 the only digits in the block are the /api/v1 route prefix, not a count. Commit 62cfe702 ('docs(contributing): drop stale project-structure counts (DOC-38)') stat = 'CONTRIBUTING.md | 4 ++-- | 1 file changed, 2 insertions(+), 2 deletions(-)': docs-only, no code behaviour changes. Served surface re-derived independently: python json parse of the openapiSpec literal (internal/api/server_helpers.go:1055) prints paths=60, operations=79, zero non-/api/v1 paths; MCP count guard internal/mcp/server_test.go:1495 asserts len(toolsList)==81 and 'go test ./internal/mcp/ -run ToolCount|ToolList|ToolsList|Count -count=1' exited 0 with 'ok github.com/coding-hermes/scheduler/internal/mcp 0.303s' \u2014 so 15/14 were indeed stale vs 60/81. Worker quotes the derivation in the row summary: .coding-hermes/board/tasks.jsonl DOC-38 worker_summary = \"numerals dropped (option b...); derivation paths=60 ops=79, MCP tools 81; product commit 62cfe702\". Other-file check: deliverable commit touches only CONTRIBUTING.md; working-tree modifications are .gitreins/tasks.yaml and .coding-hermes board/wave bookkeeping (the repo's own [ci skip] task-tracking convention), not product files. [resolution 0.20; CONTRIBUTING.md]",
+                "resolution_probability": 0.2,
+                "cited_path": "CONTRIBUTING.md"
+              },
+              {
+                "criterion": "The criterion's stated served surface (60 /api/v1 paths, 81 MCP tools) is real on the graded tree, so the 'derived counts matching the served surface' branch was satisfiable and the stale 15/14 premise holds",
+                "status": "PASS",
+                "detail": "openapiSpec parse output: 'openapiSpec paths = 60 / openapiSpec operations = 79 / non-/api/v1 paths: []'; internal/mcp/server_test.go:1495 'if len(toolsList) != 81' with per-family breakdown, and the -count=1 test run exits 0 ('ok ...internal/mcp 0.303s'). 15 vs 60 and 14 vs 81 confirm the counts the block dropped were wrong by the stated magnitude.",
+                "derived": true
+              }
+            ],
+            "summary": "DOC-38's commit 62cfe702 removed the stale 15-endpoint/14-tool numerals from CONTRIBUTING.md's Project Structure block (now numeral-free at :74/:78), touching only that file, and both the 60-path and 81-tool served-surface premises were independently re-derived and confirmed, with the worker quoting paths=60 ops=79 / 81 tools in the row summary. [uncovered failure paths: failure mode 0 (A future hand-edit reintroduces an unguarded count numeral in CONTRIBUTING.md's Project Structure block; nothing parses that file for numerals, so it could rot again undetected (the repo chose removal over adding a guard).): detected_by is empty \u2014 uncovered failure path]",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 2607,
+              "prompt_bytes": 15938
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 2607,
+        "prompt_bytes": 15938
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"DOC-38\"}",
+          "exit_code": 0,
+          "output_sha": "a726274edf8ca33e7e6c11c40de8aea828ad9f709c5f534ef489c9d139e50d5d"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n endpoints CONTRIBUTING.md; echo \"---exit $?\"; grep -n tools CONTRIBUTING.md; echo \"---exit $?\"",
+          "exit_code": 0,
+          "output_sha": "aa4f1dd2c21d414669c596449bccab91f4d8f69dcd567fd47e3f785455fe60a1"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler 2>/dev/null || cd $(git rev-parse --show-toplevel 2>/dev/null); pwd; git status --porcelain | head -50; echo '--- diff vs HEAD:'; git diff --name-only HEAD | head -50",
+          "exit_code": 0,
+          "output_sha": "39db167f42543bbe87b65e000edf8c8eb3389eacdc5e4fac984176952a26de16"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"CONTRIBUTING.md\"}",
+          "exit_code": 0,
+          "output_sha": "f4088e720c9916ed9200701ec36b99cc7d0e1dbe042af3cb761eb4115154680f"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler; git log --format='%h %ad %s' --date=iso -8 -- CONTRIBUTING.md; echo '=== recent commits ==='; git log --format='%h %ad %s' --date=iso -12",
+          "exit_code": 0,
+          "output_sha": "0852dc7d0de1801927597787b383dced8e475d0671e0d6f7078b5fcc0b7ee408"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler; grep -nE '(15|14)' CONTRIBUTING.md; echo \"numerals-exit=$?\"; git show HEAD --stat | head -20",
+          "exit_code": 0,
+          "output_sha": "6e5265cce35b629cf5571fbfbe05f1c04c5a39c40501aacea4735cc5c52efb2d"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler; git show 62cfe702 --stat; echo '=== full patch ==='; git show 62cfe702 | head -80",
+          "exit_code": 0,
+          "output_sha": "2a018e2fe99cba2bf7da0f16fa09543f5f229bd2dda8296f4ae9af95cb7ad477"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler; grep -n \"DOC-38\" .gitreins/tasks.yaml | head; echo '==='; grep -rn \"DOC-38\" .coding-hermes/board/tasks.jsonl | head -3 | cut -c1-2000",
+          "exit_code": 0,
+          "output_sha": "4a316f0f0d730dbacc3c73ba9585cc1d94b92f3b84ba36f7415fb4c5d074d554"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler; echo '--- Project Structure block with line numbers:'; grep -n '## Project Structure' CONTRIBUTING.md; awk '/## Project Structure/,/## Running Integration Tests/' CONTRIBUTING.md | grep -nE '[0-9]' ; echo \"digits-in-block-exit=$?\"; echo '--- any digit anywhere in CONTRIBUTING.md:'; grep -nE '[0-9]' CONTRIBUTING.md; echo \"digits-anywhere-exit=$?\"",
+          "exit_code": 0,
+          "output_sha": "c4255bb9072aceedc80742215f196138577940eae7a16c16acdfc2b2136d0b75"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler; grep -rn \"openapiSpec\" internal/api/*.go | grep -v _test | head -5",
+          "exit_code": 0,
+          "output_sha": "549f6ca5db772ca25d55aceb9a2d411a94649944eaf9f15ed821d70f29470f8b"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler; python3 - <<'EOF'\nimport re, json\nsrc = open('internal/api/server_helpers.go').read()\nm = re.search(r'var openapiSpec = \\[\\]byte\\(`(.*?)`\\)', src, re.S)\nspec = json.loads(m.group(1))\npaths = spec.get('paths', {})\nprint(\"openapiSpec paths =\", len(paths))\nops = sum(len([k for k in v if k in ('get','post','put','patch','delete')]) for v in paths.values())\nprint(\"openapiSpec operations =\", ops)\nnon_apiv1 = [p for p in paths if not p.startswith('/api/v1')]\nprint(\"non-/api/v1 paths:\", non_apiv1)\nEOF",
+          "exit_code": 0,
+          "output_sha": "422db0e4e3fd36b31ae108a33604fa784ecd425726829b38d81491633775a6c2"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler; echo '--- MCP tool registrations (non-test):'; grep -rnE 'Name:\\s*\"' internal/mcp/*.go | grep -v _test | wc -l; grep -rnE 'Name:\\s*\"' internal/mcp/*.go | grep -v _test | head -3; echo '--- README MCP table rows:'; grep -cE '^\\| `?[a-z_]+' README.md; echo '--- parity guard test files:'; ls cmd/schedulerd/ | grep -i parity; grep -rn \"81\" README.md | head -5",
+          "exit_code": 0,
+          "output_sha": "ecccea8f62d11dfd70534e538539886e22383ea2bd1fa7ed421b42dc35061592"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler; grep -rn \"tools/list\\|toolCount\\|len(tools)\\|ToolsList\" internal/mcp/*_test.go | head -10; echo '---'; grep -rln \"81\" internal/mcp/*_test.go | head -5",
+          "exit_code": 0,
+          "output_sha": "84d0e342ac2498df4b4e9c039753d5941d853e59d37b24e4493b729e6683e5e7"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler; echo '--- files changed in DOC-38 commit (base 63e4862d):'; git diff --name-only 63e4862d 62cfe702; echo '--- diff of tasks.yaml row DOC-38 in .gitreins (working tree):'; grep -A22 '^  criteria:' .gitreins/tasks.yaml | grep -n \"DOC-38\" ; sed -n '7042,7062p' .gitreins/tasks.yaml",
+          "exit_code": 0,
+          "output_sha": "41a9599cb7187ab418c3cc7a1a9f64532203c44e1085164557c885f683c3903a"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler; grep -n \"81\" internal/mcp/server_test.go | head; echo '---'; grep -rn \"DOC-38\" .coding-hermes/board/events.jsonl | tail -2 | cut -c1-1500",
+          "exit_code": 0,
+          "output_sha": "ed089450940d777a2147bd454474b0b1490b8febd2e11b41084684a11a0630c9"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler; go test ./internal/mcp/ -run 'ToolCount|ToolList|ToolsList|Count' -count=1 2>&1 | tail -5",
+          "exit_code": 0,
+          "output_sha": "29b9ccf752c3f6de3ffa54d33c9f47d4fb86e44c57392b9e26dfea4c34647757"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler; python3 - <<'EOF'\nimport json\nfor line in open('.coding-hermes/board/tasks.jsonl'):\n    if '\"DOC-38\"' in line and '\"summary\"' in line or ('DOC-38' in line and 'complete' in line):\n        try:\n            row = json.loads(line)\n        except Exception:\n            continue\n        if row.get('id') == 'DOC-38':\n            for k in ('status','worker_status','notes','summary','evidence','completion_notes','result'):\n                if k in row:\n                    print(f\"--- {k}: {str(row[k])[:1200]}\")\n            extra = {k: v for k, v in row.items() if k not in ('id','title','description','acceptance_criteria','reasoning','capability_tags','created_at','updated_at','foreman_note','status','priority','worker_status','evidence')}\n            for k, v in extra.items():\n                print(f\"--- {k}: {str(v)[:1200]}\")\nEOF",
+          "exit_code": 0,
+          "output_sha": "ea8035bac546ea546d41d18fa92b7d8138406aaac44aec3a1057bad8411671d1"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS \\u2014 Given criterion 1 (counts corrected/dropped, no code changes):\\n- grep -n endpoints CONTRIBUTING.md \\u2192 exit 1, no output; grep -n tools CONTRIBUTING.md \\u2192 exit 1, no output (PROOF clause satisfied: no stale numeral).\\n- Project Structure block (CONTRIBUTING.md:67-86) now reads \\\"api/  # REST API server over /api/v1\\\" (:74) and \\\"mcp/  # MCP JSON-RPC server\\\" (:78) \\u2014 option (b), no count numerals. Only digits in the block are the \\\"/api/v1\\\" route prefix, not a count.\\n- Premise verified against served surface: python over openapiSpec literal (internal/api/server_helpers.go:1055) derives paths=60, operations=79, all under /api/v1 \\u2014 matches the criterion's 60 /api/v1 paths. MCP tool count: internal/mcp/server_test.go:1495 asserts len(toolsList)==81 and `go test ./internal/mcp/ -run '...Count...' -count=1` \\u2192 exit 0, \\\"ok github.com/coding-hermes/scheduler/internal/mcp 0.303s\\\".\\n- No code behaviour changes: git show 62cfe702 --stat = \\\"CONTRIBUTING.md | 4 ++-- | 1 file changed, 2 insertions(+), 2 deletions(-)\\\" \\u2014 docs-only commit.\\n- Worker quotes derived counts in row summary: .coding-hermes/board/tasks.jsonl DOC-38 worker_summary = \\\"...derivation paths=60 ops=79, MCP tools 81; product commit 62cfe702...\\\" (PROOF clause satisfied).\\n- FAILIF other-file check: the deliverable commit touches only CONTRIBUTING.md; working-tree modifications are .gitreins/tasks.yaml + .coding-hermes board/wave bookkeeping (status flips), the repo's own task-tracking convention ([ci skip] board commits), not product changes.\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "67e871a245c73d48ab47c033214443af7efcdf8e3e248549e1f6dccda906b11f"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS \\u2014 Derived criterion 0 (the criterion's stated served surface is real on this tree, so \\\"derived counts matching the served surface\\\" was satisfiable): python json parse of the openapiSpec literal in internal/api/server_helpers.go:1055 prints \\\"openapiSpec paths = 60 / openapiSpec operations = 79 / non-/api/v1 paths: []\\\"; internal/mcp/server_test.go:1495 asserts tool count == 81 with a per-family breakdown and the run \\\"go test ./internal/mcp/ -run 'ToolCount|ToolList|ToolsList|Count' -count=1\\\" exits 0 with \\\"ok github.com/coding-hermes/scheduler/internal/mcp\\\". Since option (b) dropped numerals, the served-surface numbers only needed to confirm the stale 15/14 were wrong by the stated magnitude \\u2014 they do (15\\u219260, 14\\u219281).\", \"key\": \"derived_0\"}",
+          "exit_code": 0,
+          "output_sha": "07782fd46f690f7ec32f82512ec4f4bc9d3aad2b1e4c7eb64ee564544c67b45d"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 2607,
+    "prompt_bytes": 15938
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "",
+    "error": "unparseable reviewer reply: no parseable JSON object in reply: ''",
+    "raw_reply": "",
+    "retry": {
+      "count": 1,
+      "raw_reply": "",
+      "reduced_input": true,
+      "input": "reduced"
+    },
+    "review_state": {
+      "emitted": [],
+      "carried": [],
+      "summary": {
+        "new": 0,
+        "carried": 0,
+        "resolved": 36
+      }
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "review_scope": "repo-read",
+  "criterion_source": "task+derived",
+  "summary": "Stage tier1: PASS\n    \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 CONTRIBUTING.md Project Structure block no longer states 15 endpoints or 14 tools; it carries either derived counts matching the served surface of 60 /api/v1 paths and 81 MCP tools, or no numerals at all, and no code behaviour changes. FAILIF: any hand-maintained count in that block disagrees with the served surface, or a file other than CONTRIBUTING.md is modified. PROOF: grep -n endpoints CONTRIBUTING.md and grep -n tools CONTRIBUTING.md show no stale numeral, and the worker quotes the derived counts it measured in the row summary.: grep -n 'endpoints' CONTRIBUTING.md and grep -n 'tools' CONTRIBUTING.md both exit 1 with no output (no stale numeral anywhere). Project Structure block (CONTRIBUTING.md:67-86) took option (b): :74 'api/  # REST API server over /api/v1', :78 'mcp/  # MCP JSON-RPC server' \u2014 the only digits in the block are the /api/v1 route prefix, not a count. Commit 62cfe702 ('docs(contributing): drop stale project-structure counts (DOC-38)') stat = 'CONTRIBUTING.md | 4 ++-- | 1 file changed, 2 insertions(+), 2 deletions(-)': docs-only, no code behaviour changes. Served surface re-derived independently: python json parse of the openapiSpec literal (internal/api/server_helpers.go:1055) prints paths=60, operations=79, zero non-/api/v1 paths; MCP count guard internal/mcp/server_test.go:1495 asserts len(toolsList)==81 and 'go test ./internal/mcp/ -run ToolCount|ToolList|ToolsList|Count -count=1' exited 0 with 'ok github.com/coding-hermes/scheduler/internal/mcp 0.303s' \u2014 so 15/14 were indeed stale vs 60/81. Worker quotes the derivation in the row summary: .coding-hermes/board/tasks.jsonl DOC-38 worker_summary = \"numerals dropped (option b...); derivation paths=60 ops=79, MCP tools 81; product commit 62cfe702\". Other-file check: deliverable commit touches only CONTRIBUTING.md; working-tree modifications are .gitreins/tasks.yaml and .coding-hermes board/wave bookkeeping (the repo's own [ci skip] task-tracking convention), not product files. [resolution 0.20; CONTRIBUTING.md]\n  \u2713 The criterion's stated served surface (60 /api/v1 paths, 81 MCP tools) is real on the graded tree, so the 'derived counts matching the served surface' branch was satisfiable and the stale 15/14 premise holds: openapiSpec parse output: 'openapiSpec paths = 60 / openapiSpec operations = 79 / non-/api/v1 paths: []'; internal/mcp/server_test.go:1495 'if len(toolsList) != 81' with per-family breakdown, and the -count=1 test run exits 0 ('ok ...internal/mcp 0.303s'). 15 vs 60 and 14 vs 81 confirm the counts the block dropped were wrong by the stated magnitude.\nDOC-38's commit 62cfe702 removed the stale 15-endpoint/14-tool numerals from CONTRIBUTING.md's Project Structure block (now numeral-free at :74/:78), touching only that file, and both the 60-path and 81-tool served-surface premises were independently re-derived and confirmed, with the worker quoting paths=60 ops=79 / 81 tools in the row summary. [uncovered failure paths: failure mode 0 (A future hand-edit reintroduces an unguarded count numeral in CONTRIBUTING.md's Project Structure block; nothing parses that file for numerals, so it could rot again undetected (the repo chose removal over adding a guard).): detected_by is empty \u2014 uncovered failure path]\n\nReview scope: repo-read (whole worktree; criteria source: task+derived)\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-02T01:46:44.576185",
+  "version": "0.23.0",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-02T01:46:44.643110+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 18967,
+        "truncated": false,
+        "source": "git show 9839d6b2bdf9"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 96949,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "DOC-38"
+  }
+}
