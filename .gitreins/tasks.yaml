@@ -5440,14 +5440,6 @@ tasks:
     for SCHED-GAP-1752.'
   status: in_progress
   created_at: '2026-10-21T18:50:24.651051+00:00'
-- id: SCHED-GAP-1753
-  title: 'gitreins tier-1 phantom pass on merged commits: task complete grades empty
-    Git index'
-  criteria:
-  - 'Tier 1: go build ./... && go vet ./... passes. Tier 2: verify gitreins reads
-    committed diff not working tree for already-merged work'
-  status: in_progress
-  created_at: '2026-10-22T08:40:43.015112+00:00'
 - id: INT-CI-189
   title: 'Hosted CI red on TestFreshnessScript_ExitCodes: ops script exit codes broken'
   criteria:
