@@ -1227,14 +1227,22 @@ Configure allowed operations in the `[federation]` section of your scheduler con
 ```toml
 [federation]
 # Fleet-wide default: every caller that has no table of its own inherits these ops.
+# `fleet.aggregate` is the EXTRA op `scheduler-query --all <op>` posts (the daemon
+# fans out and merges, so no single peer serves it) — it is deliberately absent from
+# the §2.3 catalogue and must be granted explicitly or `--all` answers op_not_allowed.
 [federation.allow."*"]
-ops = ["peer.status", "fleet.status", "projects.list", "queue.get", "ticks.list", "events.list"]
+ops = ["peer.status", "fleet.status", "projects.list", "queue.get", "ticks.list", "events.list", "fleet.aggregate"]
 
 # A caller's own table OVERRIDES "*" in both directions — it grants only what it
 # lists, so name the identities your transports actually present (see below).
 [federation.allow."operator:token"]
-ops = ["fleet.status", "queue.get"]
+ops = ["fleet.status", "queue.get", "fleet.aggregate"]
 ```
+
+Granting the six catalogue ops alone enables single-peer reads (`scheduler-query <peer> <op>`)
+but NOT the authoritative aggregate: `scheduler-query --all <op>` posts `op="fleet.aggregate"`
+to `POST /api/v1/federation/query`, and an allow list without that op id is refused with
+`op_not_allowed`. Add `fleet.aggregate` to the caller's `ops` to enable `--all`.
 
 There is **no scalar list form** (`allow = […]` with no caller key is not a wire-schema field — `"*"` is a caller key, never an op wildcard, and a bare list is therefore ignored), and `fed_fleet_status` is a *tool* name, not a table key — keying a table to it produces a grant for a caller named `fed_fleet_status` that no transport ever presents (a silent deny-all in practice). The identities a live caller presents are:
 

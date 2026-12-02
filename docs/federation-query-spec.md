@@ -124,6 +124,11 @@ peer's), and remote reads keep their own addressing: the CLI positional, the bus
   keyed by the caller identity from the audit rows, `"*"` being the fleet-wide default key; see
   `config.example.toml`); anything else is `status="error" code="op_not_allowed"`
   — a named refusal, never an empty answer (an empty answer lies).
+- **The aggregate is an extra grant.** `scheduler-query --all <op>` does not ask a peer: it posts
+  `op="fleet.aggregate"` to this daemon's `POST /api/v1/federation/query`, which fans out and merges.
+  That op id is intentionally NOT one of the six §2.3 catalogue ops (the catalogue is what a PEER
+  serves; peers do not aggregate), so an allow list holding only the six enables single-peer reads
+  and refuses `--all` with `op_not_allowed`. Name `fleet.aggregate` in the caller's `ops` to enable it.
 - **Per-peer scoping.** The primary may ask peer A more than peer B; the allow-list is per peer, keyed
   by the peer's identity from the registry (REMOTE-003).
 - **Auth.** Every transport fails closed when no operator credential is configured (the REMOTE-003

@@ -109,6 +109,11 @@ url = "http://localhost:3000"
 # ops = ["fleet.status", "queue.get"]
 # [federation.allow."primary-01"]
 # ops = ["fleet.status"]
+# The authoritative aggregate (`scheduler-query --all <op>`) posts op="fleet.aggregate",
+# which is NOT one of the six §2.3 catalogue ops (peers do not aggregate) — grant it
+# explicitly on the caller that runs `--all`, or it answers op_not_allowed:
+# [federation.allow."operator:token"]
+# ops = ["fleet.status", "fleet.aggregate"]
 
 # ── Fleet — Declarative Project Definitions ─────────────────────────────────
 # Projects are seeded at startup (create-only upsert — existing rows survive).
