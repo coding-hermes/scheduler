@@ -32,28 +32,89 @@ import (
 //     worked first try (AC 3). The rows are persisted as a JSON array on
 //     ticks.gateway_attempts (migration v79).
 
-// Hop attempt terminal reasons. These are the vocabulary of the attempts[]
-// rows; a reader distinguishes "succeeded first try" (one row, completed) from
-// "stalled on hop 1, succeeded on hop 2" (two rows: idle-stall, completed).
+// Hop attempt terminal reasons — the closed vocabulary of attempts[].reason.
+//
+// SCHED-GAP-16954(a): SERVED hops state their success POSITIVELY. A successful
+// POST carries reason=hopReasonCompleted ("completed"); no row is ever left
+// without a reason, so a consumer never has to infer "this hop worked" from a
+// missing key. classifyHopErr returns a non-empty member of this vocabulary on
+// every path, including err == nil, and jsonBlob WARNs loudly (never silently)
+// if a row ever reaches serialization with an empty reason.
+//
+// The vocabulary is EXTENDED, never renamed: existing readers distinguish
+// "succeeded first try" (one row, completed) from "stalled on hop 1, succeeded
+// on hop 2" (two rows: idle-stall, completed) and from "same pair retried after
+// a transport blip" (two rows, both transport then completed). Any new reason
+// MUST be added here AND documented in specs/S02-data-model.md §3.2.1 — the
+// guard test (schedgap16954_attempt_ledger_test.go) reads both and goes red
+// when they drift.
 const (
+	// hopReasonCompleted is the explicit SUCCESS reason (the hop served the
+	// tick). It is a fact, not the absence of a failure.
 	hopReasonCompleted = "completed"
+	// hopReasonIdleStall: the per-turn watchdog fired on this POST while the
+	// tick deadline was still alive (SCHED-GAP-16939 advance arm).
 	hopReasonIdleStall = "idle-stall"
-	hopReasonTickWall  = "tick-wall"
+	// hopReasonTickWall: the tick-wide wall clock expired on this POST.
+	hopReasonTickWall = "tick-wall"
+	// hopReasonTransport: a transient transport failure (5xx, refused dial,
+	// stream drop) — the only class the same-pair retry loop re-POSTs.
 	hopReasonTransport = "transport"
-	hopReasonAuth      = "auth"
-	hopReasonGateway   = "gateway-error"
+	// hopReasonAuth: the gateway rejected the key (401/403); terminal, never
+	// retried on the same pair.
+	hopReasonAuth = "auth"
+	// hopReasonGateway: any other gateway-side failure.
+	hopReasonGateway = "gateway-error"
 )
 
-// hopAttempt is one gateway POST this tick made. Hop is the index into the
-// tick's resolved hop list (0 = the pair the tick was dispatched with);
-// -1 marks a pair that is NOT in the chain (the final foreman-fallback
-// attempt), so an off-chain attempt never pretends to be a chain position.
+// hopAttempt is one gateway POST this tick made.
+//
+// SCHED-GAP-16954(b): Hop is a CHAIN POSITION, never the attempt ordinal.
+//
+//   - It is the index into the tick's ordered, de-duplicated hop list
+//     (hopList), which contains only the DISTINCT pairs the merged chain can
+//     actually serve. 0 is the pair the tick was dispatched with, forced to
+//     position 0 even when the router head sits outside the merged chain.
+//   - The list is COMPACT (0..len(hops)-1), but index != attempt ordinal and
+//     index != the entry's ordinal in the merged chain: an absent/unresolvable
+//     chain entry is dropped from the list entirely, so every hop registered
+//     after it shifts down by one. The same hop also REPEATS when the
+//     SCHED-GAP-080 same-pair transient retry re-POSTs one hop (one row per
+//     POST, so a hop that failed then succeeded appears twice at one index),
+//     and an off-chain attempt serializes as -1. A consumer that assumes the
+//     i-th row has hop i, that hop+1 is the next attempt, or that the hop value
+//     is the chain ordinal, mis-reads the ledger.
+//   - -1 marks a pair that is NOT in the chain (the final foreman-fallback
+//     attempt), so an off-chain attempt never pretends to be a chain position.
+//
+// (Contrast, and the reason this is spelled out: the task-router
+// outcomes.jsonl store also calls its field "hop", but there it is a position
+// in the FULL ordered registry — ineligible lanes are skipped, so the numbers
+// have gaps. Same word, different ledger; neither is an attempt ordinal.)
+//
+// Reason is ALWAYS set (see the vocabulary above); DurationMS is the wall time
+// of THAT POST only. The schema record is documented for consumers in
+// specs/S02-data-model.md §3.2.1.
 type hopAttempt struct {
-	Hop        int    `json:"hop"`
-	Model      string `json:"model"`
-	Provider   string `json:"provider"`
-	DurationMS int64  `json:"duration_ms"`
-	Reason     string `json:"reason"`
+	Hop        int    `json:"hop"`         // chain position; not an attempt ordinal; -1 = off-chain
+	Model      string `json:"model"`       // canonical model id
+	Provider   string `json:"provider"`    // canonical provider id
+	DurationMS int64  `json:"duration_ms"` // wall time of this POST
+	Reason     string `json:"reason"`      // always set: "completed" on success
+}
+
+// hopReasonVocabulary is the ordered, closed set of terminal reasons an
+// attempts[] row may carry. The doc guard test pins it against
+// specs/S02-data-model.md §3.2.1 so a new reason cannot land undocumented.
+func hopReasonVocabulary() []string {
+	return []string{
+		hopReasonCompleted,
+		hopReasonIdleStall,
+		hopReasonTickWall,
+		hopReasonTransport,
+		hopReasonAuth,
+		hopReasonGateway,
+	}
 }
 
 // tickHopLog is the per-tick, in-memory record of every POST attempt. It is
@@ -99,10 +160,21 @@ func (l *tickHopLog) attemptedPairs() map[string]struct{} {
 // jsonBlob marshals the attempt rows. "" means "no POST attempt was recorded"
 // — the honest empty for an exec spawn or a spawn-site refusal, never a
 // fabricated completed row.
+//
+// SCHED-GAP-16954(a) guard: every row must carry a terminal reason, so a served
+// hop is a positive fact rather than a missing key. A row that reaches
+// serialization with an empty reason would make a consumer infer success from
+// an absence, so it is reported LOUDLY here (one WARN per offending row) and
+// still written as-is — no reason is ever fabricated and no row is dropped.
 func (l *tickHopLog) jsonBlob() string {
 	rows := l.snapshot()
 	if len(rows) == 0 {
 		return ""
+	}
+	for i, a := range rows {
+		if a.Reason == "" {
+			log.Printf("WARN: gateway attempt %d (%s/%s hop=%d) carries no terminal reason — a consumer must not read a missing reason as success", i, a.Provider, a.Model, a.Hop)
+		}
 	}
 	blob, err := json.Marshal(rows)
 	if err != nil {

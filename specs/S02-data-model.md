@@ -98,6 +98,71 @@ CREATE INDEX IF NOT EXISTS idx_ticks_status ON ticks(status);
 
 Example: `muster-2026-07-12-14-03-01`
 
+### 3.2.1 `ticks.gateway_attempts` — per-hop attempt ledger (Migration v79)
+
+`ALTER TABLE ticks ADD COLUMN gateway_attempts TEXT NOT NULL DEFAULT ''` — a JSON
+array with **one row per gateway POST** the tick made (SCHED-GAP-16939). `''` (never
+`'null'`, never `'[]'`) is the honest empty: an exec spawn or a spawn-site refusal
+made no POST. Written by `persistHopAttempts` (`internal/scheduler/stall_hop_advance.go`)
+on every gateway return path, so a tick that stalled on hop 0 and succeeded on hop 1
+cannot be read as a first-try success.
+
+Record shape (`hopAttempt`):
+
+| field | type | meaning |
+| --- | --- | --- |
+| `hop` | int | **chain position**, not an attempt ordinal — see below. `-1` = off-chain (final foreman fallback) |
+| `model` | string | canonical model id of the POST |
+| `provider` | string | canonical provider id of the POST |
+| `duration_ms` | int | wall time of THAT POST only |
+| `reason` | string | terminal reason; **always present**, `"completed"` on success |
+
+**`hop` is a CHAIN POSITION.** It indexes the tick's ordered, de-duplicated hop
+list (`hopList`): the distinct pairs the merged chain can actually serve, with the
+pair the tick dispatched forced to position `0` (the router head can sit outside the
+merged chain). The list is compact (`0..len(hops)-1`), but a hop value is **not** an
+attempt ordinal and **not** the entry's ordinal in the merged chain
+(SCHED-GAP-16954(b)):
+
+* an absent/unresolvable chain entry is dropped from the list entirely, so every hop
+  registered after it shifts down — the hop number is smaller than the chain ordinal;
+* the same hop **repeats** when the SCHED-GAP-080 same-pair transient retry re-POSTs
+  one hop (one row per POST; a hop that failed then succeeded appears twice at one index);
+* `hop = -1` marks a pair that is not in the chain at all (final foreman fallback);
+* the i-th row of `attempts[]` is **not** hop `i`, and `hop+1` is not "the next
+  attempt". Only `hop` itself carries the chain position.
+
+Same word, different ledger: task-router's `outcomes.jsonl` also has a `hop` field, but
+there it is a position in the **full ordered registry**, so ineligible lanes are skipped
+and the numbers have gaps. Neither field is an attempt ordinal; a consumer must read the
+ledger it is actually holding.
+
+**`reason` vocabulary (closed, extended never renamed):**
+
+| reason | meaning |
+| --- | --- |
+| `completed` | the hop **served** the tick — success is a positive fact, never a missing key |
+| `idle-stall` | per-turn watchdog fired on this POST while the tick deadline was alive |
+| `tick-wall` | tick-wide wall clock expired on this POST |
+| `transport` | transient transport failure (5xx, refused dial, stream drop); the only class retried on the same pair |
+| `auth` | gateway rejected the key (401/403) — terminal, never retried on the same pair |
+| `gateway-error` | any other gateway-side failure |
+
+Where an attempt is unscored (`reason` absent or `null`, as the task-router
+`outcomes.jsonl` store can be — a different ledger, written by
+`/home/kara/task-router/scripts/record_outcome.py`), success means `reason == "completed"` **and
+nothing else**; a missing key there is an unrecorded outcome, not a served hop.
+
+**Row identity vs correlation key (SCHED-GAP-16954(c)).** The row key of this
+ledger is `ticks.id` (PRIMARY KEY, `Tick ID format` above). `ticks.session_id` is a
+**correlation** key — for Hermes attribution join `ticks.id` to `sessions.session_key`,
+not `ticks.session_id` to `sessions.id` (see `docs/reference/tick-session-attribution.md`).
+Two rows may legitimately carry the same `session_id` with different bodies (a resumed
+or re-attached session); they are two ticks and **both count**. Collapse rule for any
+aggregate: key by `ticks.id` (or by the `(id)` of whatever row is being counted), never
+by `session_id`. Loss accounting: none — no row is collapsed away, and no attempt row is
+dropped; a `session_id`-keyed aggregate is a **bug**, not a de-duplication.
+
 ### 3.3 Namespace Ticks Table (Migration v2)
 
 Records per-namespace utilization for each evaluation cycle. Used for borrowing decisions and dashboard visibility.
