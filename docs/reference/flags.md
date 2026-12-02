@@ -29,7 +29,7 @@ Defaults match `cmd/schedulerd/main.go` — the canonical source. This is the ag
 | `--tick-timeout` | `2h` | Maximum tick duration before timeout (2h) |
 | `--api-read-timeout` | `5s` | Per-request deadline for the heavy read API surfaces (`/api/v1/status`, `/projects`, `/namespaces`, `/ticks`); a stalled DB helper returns 504 naming the helper instead of hanging the handler (SCHED-GAP-1575-B; `<= 0` = keep the 5s default). Layers: `--api-read-timeout` > `SCHEDULER_API_READ_TIMEOUT` > `[api] read_timeout` > default |
 | `--test-verify` | `0` | Run N-cycle correctness verification and exit |
-| `--verify-board` | (none) | Check board closure-evidence violations (SCHED-GAP-085): exit 0 when no closed row is missing all of reasoning/commit_hash/worker_summary, exit 1 when any |
+| `--verify-board` | (none) | Check board closure-evidence violations (SCHED-GAP-085): exit 0 when no closed row is missing all of reasoning/commit_hash/worker_summary, exit 1 when any. Also refuses a structurally damaged JSONL board — torn/truncated trailing record, invalid JSON, or a blank interior line — with a `<path>: line N: …` error (DOGFOOD-041; see "Board verification") |
 | `--duckbrain-ns` | `scheduler` | DuckBrain namespace for sync |
 | `--duckbrain-url` | `http://localhost:3000` | DuckBrain HTTP server URL |
 | `--duckbrain-interval` | `5m0s` | DuckBrain sync interval (spool replay cadence) |
@@ -63,6 +63,20 @@ Defaults match `cmd/schedulerd/main.go` — the canonical source. This is the ag
 | `--session-reap-threshold` | `24h0m0s` | Stale api_server session reap threshold (SCHED-GAP-089; default 24h) |
 
 Related: every environment variable the daemon reads is tabulated in [env-vars.md](env-vars.md), including the env-only knobs with no flag (`SCHEDULER_OPERATOR_TOKEN`, `SCHEDULER_WAVE_TICK_TIMEOUT`, the `SCHEDULER_FOREMAN_*` model pins).
+
+## Board verification
+
+`--verify-board <file>` is the CI board gate (`.github/workflows/ci.yml`, the `build` job's "Board closure-evidence gate"). It runs two passes in order; either refusal exits 1 with `VERIFY-BOARD FAILED:` on stderr:
+
+1. **Structure — strict (DOGFOOD-041).** Every record must be exactly one line containing one JSON object. Refused with `<path>: line <N>: …`:
+   - `invalid JSON: <parse error>` — a line that does not parse as a JSON object (arrays, scalars, and `null` included).
+   - `blank line inside board records` — a blank or whitespace-only line between records. Only the single trailing newline at EOF is exempt; a file of just `"\n"` is one blank record, not an empty board.
+   - `unterminated final record … torn or truncated write` — the file does not end with a newline. Refused even when the final line's JSON parses: a complete board file always terminates its last record, so a missing newline means the write was cut short (`head -c N` is the canonical shape).
+
+   A 0-byte file is a valid empty board. This is the strictness a damaged board must hit: pre-DOGFOOD-041 a torn or malformed board fell through the lenient reader below and the gate exited 0.
+2. **Closure evidence (SCHED-GAP-085).** Every CLOSED row (`status=complete` AND `worker_status=complete` AND `completed_at` set) must carry at least one of `reasoning` / `commit_hash` / `worker_summary`; each offender prints a `VIOLATION <id>` line and the gate exits 1.
+
+The live tick gate (`SpawnedTick.boardClosureGate`, inside `Wait()`) uses only the lenient closure scan: it skips malformed lines and flags them via WARN/HIGH `board_closure` events instead of failing a tick (SCHED-GAP-085/-163 — a legacy bad line on a live board must not fail every tick). The strict structure rules apply to the `--verify-board` CLI surface only.
 
 ## Config precedence (one authority chain)
 

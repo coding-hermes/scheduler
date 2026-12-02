@@ -18,8 +18,13 @@ push.
 - Full (non-`-short`) test suite (`go test -count=1 ./...`, `build` job)
 - Live-config invariant fixture battery (`scripts/check-invariants.sh`,
   SCHED-GAP-147, `build` job)
-- Board closure-evidence gate (`schedulerd --verify-board` on a fixture board,
-  SCHED-GAP-085, `build` job)
+- Board gate (`schedulerd --verify-board` on a fixture board, SCHED-GAP-085 +
+  DOGFOOD-041, `build` job): first a strict structure pass that REFUSES a
+  structurally damaged board — a torn/truncated trailing record, an
+  invalid-JSON line, or a blank interior line — with a `<path>: line N: …`
+  error on stderr (exit 1), then the closure-evidence check (a closed row
+  missing all of reasoning/commit_hash/worker_summary exits 1 listing
+  `VIOLATION <id>` lines). A damaged board can no longer pass CI.
 - End-to-end scheduler verify (`schedulerd --test-verify 3`)
 - Dedicated race job on `internal/blocks/...` + `internal/scheduler/...` with
   a 900s timeout (CI-004)
