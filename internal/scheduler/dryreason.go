@@ -268,19 +268,49 @@ func waveManifestHasWorkers(workdir, tickID string) bool {
 	return len(m.Workers) > 0
 }
 
+// boardScanMaxTokenSizes are the per-line caps scanBoardDryEvidence retries
+// with, smallest first. A board row can be arbitrarily long (long acceptance
+// text, embedded evidence blobs); a scanner that hits its token cap stops the
+// loop EARLY and reports a partial count.
+var boardScanMaxTokenSizes = []int{1024 * 1024, 8 * 1024 * 1024, 64 * 1024 * 1024}
+
 // scanBoardDryEvidence reads one board file and counts open / pending /
-// deferred rows. ok=false means the file could not be opened (the evidence gap
-// the callers must never read as "empty").
+// deferred rows. ok=false means the file could not be opened OR could not be
+// read in full (the evidence gap the callers must never read as "empty").
+//
+// SCHED-GAP-17001: the read is retried with a larger per-line cap before it is
+// declared complete. A partial scan is never returned as evidence — that is the
+// exact shape that turned real pending rows into an IDLE tick, because
+// open==0 from a truncated read maps onto DryReasonEmptyBoard. When even the
+// largest cap fails the file is reported as an evidence gap AND named in the
+// log, so the truncation is visible instead of silent.
 func scanBoardDryEvidence(boardPath string) (dryBoardEvidence, bool) {
+	var lastErr error
+	for _, maxToken := range boardScanMaxTokenSizes {
+		ev, err := scanBoardDryEvidenceOnce(boardPath, maxToken)
+		if err == nil {
+			return ev, true
+		}
+		lastErr = err
+	}
+	log.Printf("BOARD-SCAN: INCOMPLETE read of %s even at the %d-byte per-line cap (%v) — this is an evidence gap, NOT an empty board",
+		boardPath, boardScanMaxTokenSizes[len(boardScanMaxTokenSizes)-1], lastErr)
+	return dryBoardEvidence{}, false
+}
+
+// scanBoardDryEvidenceOnce runs ONE scan pass at the given per-line cap and
+// returns the scanner's own error, so the caller can decide whether the pass is
+// complete enough to count.
+func scanBoardDryEvidenceOnce(boardPath string, maxToken int) (dryBoardEvidence, error) {
 	f, err := os.Open(boardPath)
 	if err != nil {
-		return dryBoardEvidence{}, false
+		return dryBoardEvidence{}, err
 	}
 	defer f.Close()
 
 	fixtureIDs := loadFixtureRegistry(boardPath)
 	scanner := bufio.NewScanner(f)
-	scanner.Buffer(make([]byte, 64*1024), 1024*1024)
+	scanner.Buffer(make([]byte, 64*1024), maxToken)
 
 	var ev dryBoardEvidence
 	ev.read = true
@@ -328,5 +358,5 @@ func scanBoardDryEvidence(boardPath string) (dryBoardEvidence, bool) {
 			ev.pending++
 		}
 	}
-	return ev, true
+	return ev, scanner.Err()
 }

@@ -126,7 +126,11 @@ func scanBoardWorkable(workdir string) (workable int, ids []string, ok bool) {
 	fixtureIDs := loadFixtureRegistry(boardPath)
 
 	scanner := bufio.NewScanner(f)
-	scanner.Buffer(make([]byte, 64*1024), 1024*1024)
+	// SCHED-GAP-17001: a board row can exceed a small per-line cap; hitting it
+	// stops the loop early (the Err() check below then reports "unknown", which
+	// still withholds a count the lane may need). Headroom instead of a 1 MiB
+	// ceiling.
+	scanner.Buffer(make([]byte, 64*1024), 64*1024*1024)
 	isJSONL := strings.HasSuffix(boardPath, ".jsonl")
 
 	// Pass 1: parse every JSONL line once (the open scanner's struct, plus
