@@ -291,7 +291,7 @@ func (g *Generator) degradeOverview(ctx context.Context, budget time.Duration, w
 	// No snapshot at all (first render after boot, or right after an
 	// invalidation): render the shell honestly instead of blocking.
 	data = FleetData{
-		Title:       "Fleet Overview",
+		Title: "Fleet Overview",
 		// UTC render (QA-CHS-206): same contract as collect() — a host-local
 		// offset would be html/template-escaped into "&#43;" on the page.
 		GeneratedAt: g.clock().Now().UTC().Format(time.RFC3339),

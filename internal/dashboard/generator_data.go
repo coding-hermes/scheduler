@@ -702,7 +702,7 @@ func (g *Generator) collect(ctx context.Context, opts ...collectOpts) FleetData 
 		budgetTotal = 100
 	}
 	data := FleetData{
-		Title:       "Fleet Overview",
+		Title: "Fleet Overview",
 		// UTC render (QA-CHS-206): a host-local offset would carry a "+"
 		// that html/template escapes as "&#43;", corrupting the meta line.
 		GeneratedAt: g.clock().Now().UTC().Format(time.RFC3339),
