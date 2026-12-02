@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -459,102 +460,169 @@ func TestCTL002_EventsStream_MethodNotAllowed(t *testing.T) {
 }
 
 // TestCTL002_EventsStream_SlowClientDoesNotBlockWritersOrLoseEvents is the
-// back-pressure contract. One client opens the stream and never reads (its
-// handler eventually blocks in a socket write); a second client drains. The
-// writers must stay fast, the healthy client must see a gap-free sequence, and
-// the stalled subscription must be reclaimed once it disconnects.
+// back-pressure contract, asserted structurally instead of by wall clock.
+//
+// SCHED-GAP-1702-R3: this test used to measure the same burst twice — once on a
+// database with no subscribers (control) and once behind a stalled client — and
+// fail when the stalled burst exceeded 4x control + 250ms. That ratio is still
+// a wall-clock oracle: on the shared arm64 CI runner the CONTROL arm itself
+// inflated (542.9ms and 836.0ms observed) and the stalled burst outran 4x of
+// it, producing red, red, green on byte-identical product code. Nothing about
+// the property this test names is a function of elapsed time, so nothing here
+// measures elapsed time.
+//
+// The stall is HELD OPEN by the test: the stalled client's ResponseWriter parks
+// inside its first Write until this test closes `release`, so between parking
+// and release that subscriber consumes NOTHING. The whole burst must commit
+// inside that window — a happens-before ordering the test controls outright,
+// with no ratio to scale off a measurement. `burstHangGuard` is a HANG guard
+// (a publish that blocks on a full subscriber buffer never returns at ANY
+// threshold, however fast the host), never a latency gate, and it reports how
+// far the writer got. The healthy client must still see every event exactly
+// once: dropped events are repaired from the log, not lost.
 func TestCTL002_EventsStream_SlowClientDoesNotBlockWritersOrLoseEvents(t *testing.T) {
 	_, db, ts := newStreamTestServer(t)
 
-	// Measure the same database write burst in this process before any client
-	// subscribes; the stalled burst may take at most 4x this control plus 250ms.
-	// Fourfold slack accommodates scheduler/SQLite variance while still making
-	// a blocked publish (which cannot finish the burst) fail independently of
-	// an arbitrary host-specific one-second cutoff.
+	// The subscriber buffer is 64 events deep (streamBufferSize), so a burst
+	// many times that depth means every write past the 65th can only commit if
+	// publish DROPS for the stalled subscriber instead of blocking on it.
 	pad := strings.Repeat("x", 64*1024)
 	const burst = 512
-	writeBurst := func(writeDB *sql.DB, prefix string) (int64, error) {
+
+	writeBurst := func(progress *atomic.Int64) (int64, error) {
 		lastID := int64(0)
 		for i := 1; i <= burst; i++ {
 			ev := database.Event{
 				Severity:  database.SeverityInfo,
 				Component: "ctltest",
-				Message:   fmt.Sprintf("%s-%d", prefix, i),
+				Message:   fmt.Sprintf("burst-%d", i),
 				Details:   fmt.Sprintf(`{"pad":%q}`, pad),
 			}
-			if err := database.LogEvent(context.Background(), writeDB, &ev); err != nil {
+			if err := database.LogEvent(context.Background(), db, &ev); err != nil {
 				return lastID, fmt.Errorf("LogEvent %d: %w", i, err)
 			}
 			lastID = ev.ID
+			progress.Store(int64(i))
 		}
 		return lastID, nil
 	}
-	controlDB, err := database.InitDB(filepath.Join(t.TempDir(), "control.db"))
-	if err != nil {
-		t.Fatalf("control InitDB: %v", err)
-	}
-	defer controlDB.Close()
-	controlStart := time.Now()
-	if _, err := writeBurst(controlDB, "control"); err != nil {
-		t.Fatalf("control burst: %v", err)
-	}
-	controlDuration := time.Since(controlStart)
-	writeBudget := 4*controlDuration + 250*time.Millisecond
 
-	// Stalled client: connected, never reads its body.
-	stalled, stalledCancel := openStream(t, ts, "")
-	_ = stalled
+	// Stalled client: the handler parks inside a client write and stays there
+	// until this test says otherwise. Holding the stall on a channel (rather
+	// than relying on a socket buffer filling) is what makes the condition
+	// deterministic on any host.
+	stalled := newBlockedStreamWriter()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	stallReq := httptest.NewRequest(http.MethodGet, "/api/v1/events/stream", nil).WithContext(ctx)
+	stallDone := make(chan struct{})
+	go func() {
+		defer close(stallDone)
+		ts.Config.Handler.ServeHTTP(stalled, stallReq)
+	}()
+	waitForSubscribers(t, db, 1, 5*time.Second)
 
-	// Healthy client: drains from the start.
+	// Healthy client over the REAL route, draining from the start.
 	healthy, _ := openStream(t, ts, "")
 	frames := readFrames(healthy.Body)
+	waitForSubscribers(t, db, 2, 5*time.Second)
 
-	waitForSubscribers(t, db, 2, 2*time.Second)
+	// Park the stalled consumer: one live event reaches it, the handler picks
+	// it up, and blocks inside the write that delivers it.
+	stallProbe := logStreamEvent(t, db, "stall-probe")
+	select {
+	case <-stalled.entered:
+	case <-time.After(10 * time.Second):
+		t.Fatal("stalled handler never parked inside a client write")
+	}
 
-	// Run asynchronously so the measured relative budget detects a genuinely
-	// blocking publish rather than hanging the test forever.
+	// release is what ends the stall: every assertion below runs while it is
+	// still closed, so "the writers finished before the subscriber resumed" is
+	// enforced by construction. The deferred call keeps a failing run from
+	// leaking a parked handler goroutine.
+	var releaseOnce sync.Once
+	release := func() { releaseOnce.Do(func() { close(stalled.release) }) }
+	defer release()
+
 	type burstResult struct {
 		lastID int64
 		err    error
 	}
+	var progress atomic.Int64
 	result := make(chan burstResult, 1)
-	stalledStart := time.Now()
 	go func() {
-		lastID, err := writeBurst(db, "burst")
+		lastID, err := writeBurst(&progress)
 		result <- burstResult{lastID: lastID, err: err}
 	}()
+
+	// HANG GUARD, not a latency gate: an unblocked 512 x 64KiB burst measured
+	// ~1.7s wall on a loaded 16-core host, while a publish that blocks on a
+	// full subscriber buffer never completes at ANY threshold. The guard only
+	// bounds how long a deadlock takes to report.
+	const burstHangGuard = 2 * time.Minute
 	var lastID int64
 	select {
 	case got := <-result:
 		if got.err != nil {
-			t.Fatalf("stalled burst: %v", got.err)
+			t.Fatalf("burst: %v", got.err)
 		}
 		lastID = got.lastID
-		if elapsed := time.Since(stalledStart); elapsed > writeBudget {
-			t.Errorf("stalled burst took %s; control %s, budget 4x control + 250ms = %s", elapsed, controlDuration, writeBudget)
-		}
-	case <-time.After(writeBudget):
-		stalledCancel()
-		t.Fatalf("stalled burst exceeded measured budget %s (4x control %s + 250ms)", writeBudget, controlDuration)
+	case <-time.After(burstHangGuard):
+		t.Fatalf("writers were BLOCKED by the stalled subscriber: only %d of %d events committed within %s while the subscriber sat parked in a client write and was never released (a publish that blocks on a full subscriber channel in internal/database/events_hub.go stalls exactly here)", progress.Load(), burst, burstHangGuard)
 	}
 
-	// The healthy client must converge on a gap-free sequence covering the
-	// whole burst (repairing anything it dropped).
-	ids := drainContiguous(t, db, frames, lastID, 20*time.Second)
-	if len(ids) == 0 {
+	// The stall really was held for the whole burst: the handler has not
+	// returned and the stalled subscriber is still registered.
+	select {
+	case <-stallDone:
+		t.Fatal("stalled handler returned before the burst finished; the stall was not held")
+	default:
+	}
+	if got := database.SubscriberCount(db); got != 2 {
+		t.Errorf("subscriber count = %d, want 2 (stalled + healthy) while the burst was written", got)
+	}
+	if got := progress.Load(); got != burst {
+		t.Errorf("writer progress = %d, want %d", got, burst)
+	}
+
+	// Resume the stalled consumer. It was parked for 512 events against a
+	// 64-deep buffer, so it necessarily dropped events: first it drains what
+	// the buffer held, then a later live event reveals the ID gap and the
+	// handler repairs it from the log (the path GapRepair pins), so nothing is
+	// lost and nothing is duplicated.
+	release()
+	drainTo := stallProbe.ID + streamBufferSize
+	waitForStreamID(t, stalled, drainTo, 60*time.Second)
+	closer := logStreamEvent(t, db, "closer")
+	waitForStreamID(t, stalled, closer.ID, 60*time.Second)
+
+	ids := idsInStream(stalled.snapshot())
+	wantContiguous(t, ids, 1)
+	if ids[len(ids)-1] != closer.ID {
+		t.Errorf("stalled client reached id %d, want %d", ids[len(ids)-1], closer.ID)
+	}
+	if len(ids) != int(closer.ID) {
+		t.Errorf("stalled client carried %d frames for ids 1..%d, want %d (no duplicates)", len(ids), closer.ID, closer.ID)
+	}
+
+	// The healthy client saw the whole burst live, gap-free, even while the
+	// other subscriber was stalled.
+	healthyIDs := drainContiguous(t, db, frames, lastID, 60*time.Second)
+	if len(healthyIDs) == 0 {
 		t.Fatalf("healthy client received no event frames")
 	}
-	wantContiguous(t, ids, 1)
-	if ids[len(ids)-1] < lastID {
-		t.Errorf("healthy client reached id %d, want at least %d (ids: %v)", ids[len(ids)-1], lastID, ids)
+	wantContiguous(t, healthyIDs, 1)
+	if healthyIDs[len(healthyIDs)-1] < lastID {
+		t.Errorf("healthy client reached id %d, want at least %d", healthyIDs[len(healthyIDs)-1], lastID)
 	}
 
-	// The stalled subscription stops blocking once the client disconnects and
-	// is released promptly.
-	if got := database.SubscriberCount(db); got != 2 {
-		t.Errorf("subscriber count = %d, want 2 before disconnect", got)
+	// Disconnecting the stalled client releases its subscription promptly.
+	cancel()
+	select {
+	case <-stallDone:
+	case <-time.After(10 * time.Second):
+		t.Fatal("stalled handler did not return after the request context was canceled")
 	}
-	stalledCancel()
 	waitForSubscribers(t, db, 1, 5*time.Second)
 }
 
