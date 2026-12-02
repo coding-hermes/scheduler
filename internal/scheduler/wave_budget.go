@@ -69,62 +69,85 @@ func waveBudgetLine(n int) string {
 // waveBudgetReminder is appended with the budget line: composition doctrine.
 const waveBudgetReminder = "Compose from MUTUALLY INDEPENDENT board rows only (no depends_on edges, disjoint files)."
 
-// namespaceWaveWorkersCap loads wave_workers_cap for one namespace. Single
-// PK lookup per spawn — the same perf class as SCHED-GAP-111's waveNamespace
-// (spec §14: serial fleets pay nothing; a capped namespace pays one SELECT
-// next to the gateway HTTP call it bounds). ok=false for an empty namespace
-// id, unknown namespaces, and DB errors (logged) — every miss means "inject
+// namespaceWaveConfig loads wave_enabled + wave_workers_cap for one
+// namespace (SCHED-GAP-17095: the switch and the cap are read TOGETHER so
+// the budget arithmetic can honor the operator's opt-out — wave injection
+// never keys on the cap alone again). Single PK lookup per spawn — the
+// same perf class as SCHED-GAP-111's waveNamespace (spec §14: serial
+// fleets pay nothing; a capped namespace pays one SELECT next to the
+// gateway HTTP call it bounds). ok=false for an empty namespace id,
+// unknown namespaces, and DB errors (logged) — every miss means "inject
 // nothing", the fail-open default-off answer.
-func (s *Spawner) namespaceWaveWorkersCap(ctx context.Context, namespaceID string) (int, bool) {
+func (s *Spawner) namespaceWaveConfig(ctx context.Context, namespaceID string) (enabled bool, wcap int, ok bool) {
 	if namespaceID == "" {
-		return 0, false
+		return false, 0, false
 	}
-	var wcap int
+	var enabledInt int
 	err := s.db.QueryRowContext(ctx,
-		`SELECT COALESCE(wave_workers_cap, 0) FROM namespaces WHERE id = ?`,
-		namespaceID).Scan(&wcap)
+		`SELECT COALESCE(wave_enabled, 0), COALESCE(wave_workers_cap, 0) FROM namespaces WHERE id = ?`,
+		namespaceID).Scan(&enabledInt, &wcap)
 	if err == sql.ErrNoRows {
-		return 0, false
+		return false, 0, false
 	}
 	if err != nil {
-		log.Printf("WARN: wave_workers_cap lookup for namespace %q failed (%v) — WAVE_BUDGET not injected this tick", namespaceID, err)
-		return 0, false
+		log.Printf("WARN: wave config lookup for namespace %q failed (%v) — WAVE_BUDGET not injected this tick", namespaceID, err)
+		return false, 0, false
 	}
-	return wcap, true
+	return enabledInt != 0, wcap, true
 }
 
 // waveBudget resolves the WAVE_BUDGET figure for one spawn (the composition
 // layer's single resolution site). Returns (n, inject):
 //
-//   - inject=false — no namespace, cap lookup miss, or a live-depth query
-//     error: the scheduler has no trustworthy cap signal, so it injects
-//     NOTHING (unlimited, today's behavior). Fail-open matches §15.
+//   - inject=false — no namespace, config lookup miss, or a live-depth
+//     query error: the scheduler has no trustworthy cap signal, so it
+//     injects NOTHING (unlimited, today's behavior). Fail-open matches §15.
 //   - inject=true, n>0 — the namespace's remaining wave worker budget.
-//   - inject=true, n=0 — serial tick: either the cap is exhausted by live
-//     depth (n clamped at 0, never negative) or the admission layer already
-//     shed the namespace (project.WaveSerial, set by the packer when a live
-//     wave was in flight at pack time). The pack-time shed decision is
-//     authoritative and deliberately coarse (§6.2: consistent with
-//     SCHED-GAP-103's tick-boundary discipline) — the spawn does NOT
+//   - inject=true, n=0 — serial tick: the flag opt-out (SCHED-GAP-17095:
+//     wave_enabled=false), the cap exhausted by live depth (n clamped at 0,
+//     never negative), or the admission layer already shed the namespace
+//     (project.WaveSerial, set by the packer when a live wave was in flight
+//     at pack time — wave-enabled namespaces only). The pack-time shed
+//     decision is authoritative and deliberately coarse (§6.2: consistent
+//     with SCHED-GAP-103's tick-boundary discipline) — the spawn does NOT
 //     re-read live depth to un-shed itself, because a wave completing
 //     between pack and spawn must not open a second-wave race.
 //
-// SCHED-GAP-170: after the depth arithmetic, the load-aware ceiling (when
-// armed, telemetry present) min's n with 1-per-spare-load-point, floored at
-// 1 (owner: "min 1 upto 12"). Load BELOW the floor never serializes a tick —
-// that is the load GATE's job (SCHED-GAP-125 defers the whole spawn at
-// load ≥ threshold).
+// SCHED-GAP-17095 CONTRACT (the one the tests pin): namespaces.wave_enabled
+// is authoritative in the spawn/packer path. false + cap>0 → WAVE_BUDGET: 0
+// plus exactly one WAVE-OFF log line naming the flag and the namespace (an
+// operator must be able to opt OUT of waves without clearing the cap).
+// false + cap 0 (the legacy default-off row) → inject NOTHING, prompt
+// byte-identical — the default-off fleet never changes. true/omitted-at-
+// create (SCHED-GAP-17094 default-on) → the cap−depth arithmetic below.
 //
-// A serial tick (n=0 due to the cap or the shed) logs one WAVE-SHED line so
-// the forced serial tick is observable.
+// SCHED-GAP-170: after the depth arithmetic there is NO load scaling (owner
+// ruling 2026-11-30) — n is exactly cap − depth (or 0 on shed).
+//
+// A serial tick (n=0 due to the flag, the cap or the shed) logs its one
+// WAVE-OFF / WAVE-SHED line so the forced serial tick is observable.
 func (s *Spawner) waveBudget(project PackedProject) (n int, inject bool) {
 	if project.WaveSerial {
 		log.Printf("WAVE-SHED: %s namespace=%s WAVE_BUDGET: 0 (packer shed — live wave in flight at pack time) — serial tick",
 			project.Name, project.NamespaceID)
 		return 0, true
 	}
-	wcap, ok := s.namespaceWaveWorkersCap(context.Background(), project.NamespaceID)
-	if !ok || wcap <= 0 {
+	enabled, wcap, ok := s.namespaceWaveConfig(context.Background(), project.NamespaceID)
+	if !ok {
+		return 0, false // no namespace row → inject NOTHING
+	}
+	if !enabled {
+		if wcap > 0 {
+			// SCHED-GAP-17095: the operator's opt-out is authoritative.
+			// Inject the serial budget (the foreman's composition
+			// instruction) and name the flag exactly once per spawn.
+			log.Printf("WAVE-OFF: %s namespace=%s wave_enabled=false cap=%d — waves opted out; WAVE_BUDGET: 0 (serial tick)",
+				project.Name, project.NamespaceID, wcap)
+			return 0, true
+		}
+		return 0, false // legacy default-off (flag false, cap 0): byte-identical, inject NOTHING
+	}
+	if wcap <= 0 {
 		return 0, false // wave_workers_cap = 0 → unlimited → inject NOTHING
 	}
 	depth, err := database.CountRunningWorkersByNamespace(context.Background(), s.db, project.NamespaceID)
@@ -149,10 +172,12 @@ func (s *Spawner) waveBudget(project PackedProject) (n int, inject bool) {
 // buildSpawnPrompt assembles the foreman prompt for one spawn: the
 // SCHED-GAP-078 body (namespace default_prompt + project append/replace +
 // the dynamic tick-id/workdir/worker-model footer) plus, when the project's
-// namespace sets wave_workers_cap > 0, the single WAVE_BUDGET line (S12
-// §6.2 composition layer). Namespaces without a cap — and every error path
-// in waveBudget — return the body BYTE-IDENTICAL to buildForemanPrompt
-// (asserted by test), so default-off fleets see zero prompt change.
+// namespace is wave_enabled with wave_workers_cap > 0 (SCHED-GAP-17095: the
+// flag is consulted first — false means no injection beyond the WAVE-OFF
+// serial budget), the single WAVE_BUDGET line (S12 §6.2 composition layer).
+// Namespaces without a cap — and every error path in waveBudget — return
+// the body BYTE-IDENTICAL to buildForemanPrompt (asserted by test), so
+// default-off fleets see zero prompt change.
 //
 // SCHED-GAP-114 (S12 §8.2 item 5): before any of that, the recover-before-
 // dispatch check runs. When the project's workdir holds a wave manifest
@@ -219,26 +244,31 @@ func (s *Spawner) waveRecoveryBlock(project PackedProject, tickID string) string
 
 // resolveWaveShed returns the per-cycle set of namespace IDs in
 // "wave-shed" (S12 §6.2 item 3, admission layer — SCHED-GAP-113): every
-// namespace with wave_workers_cap > 0 that currently has an in-flight tick
-// with worker_count > 0. This is deliberately COARSER than the composition
-// arithmetic — ANY live wave in a capped namespace sheds further waves
-// there (the namespace's next ticks go serial), not just a depth-exhausting
-// one. Consistent with SCHED-GAP-103: the scheduler sheds at tick
-// boundaries, where it has authority, never mid-tick (§6.3).
+// namespace with wave_enabled=true AND wave_workers_cap > 0 that currently
+// has an in-flight tick with worker_count > 0. SCHED-GAP-17095: the flag
+// gates the shed too — a wave_enabled=false namespace can never compose a
+// wave, so it is never shed (its spawn resolves WAVE-OFF serial anyway, and
+// the packer must not claim a shed that cannot happen). This is
+// deliberately COARSER than the composition arithmetic — ANY live wave in a
+// waving namespace sheds further waves there (the namespace's next ticks go
+// serial), not just a depth-exhausting one. Consistent with SCHED-GAP-103:
+// the scheduler sheds at tick boundaries, where it has authority, never
+// mid-tick (§6.3).
 //
-// Cost (spec §14): zero queries while no namespace sets a cap; otherwise
-// ONE ListRunningWaves query (indexed over running ticks, the SCHED-GAP-112
-// status surface). A query error logs and returns nil — no shed this cycle
-// (fail-open: scheduling continues exactly as before SCHED-GAP-113).
+// Cost (spec §14): zero queries while no namespace is BOTH wave-enabled and
+// capped; otherwise ONE ListRunningWaves query (indexed over running ticks,
+// the SCHED-GAP-112 status surface). A query error logs and returns nil —
+// no shed this cycle (fail-open: scheduling continues exactly as before
+// SCHED-GAP-113).
 func resolveWaveShed(ctx context.Context, db *sql.DB, namespaces []database.Namespace) map[string]bool {
-	anyCapped := false
+	anyWaving := false
 	for _, ns := range namespaces {
-		if ns.WaveWorkersCap > 0 {
-			anyCapped = true
+		if ns.WaveEnabled && ns.WaveWorkersCap > 0 {
+			anyWaving = true
 			break
 		}
 	}
-	if !anyCapped {
+	if !anyWaving {
 		return nil
 	}
 	waves, err := database.ListRunningWaves(ctx, db)
@@ -248,7 +278,7 @@ func resolveWaveShed(ctx context.Context, db *sql.DB, namespaces []database.Name
 	}
 	shed := make(map[string]bool)
 	for _, ns := range namespaces {
-		if ns.WaveWorkersCap <= 0 {
+		if !ns.WaveEnabled || ns.WaveWorkersCap <= 0 {
 			continue
 		}
 		for _, w := range waves {

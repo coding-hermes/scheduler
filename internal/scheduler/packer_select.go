@@ -51,10 +51,12 @@ func (m *MultiPoolPacker) Pack(
 	nsCapMap := make(map[string]int, len(namespaces))
 	nsRunningMap := make(map[string]int, len(namespaces))
 	// SCHED-GAP-113 (S12 §6.2 admission layer): waveShed[nsID] = the
-	// namespace has wave_workers_cap > 0 AND a live wave (running tick
-	// with worker_count > 0) in flight. Selected projects there run
-	// SERIAL (WaveSerial → WAVE_BUDGET: 0 at spawn); the packer may still
-	// select them — this is a coarse tick-boundary shed, not a block.
+	// namespace is wave_enabled with wave_workers_cap > 0 (SCHED-GAP-17095:
+	// the flag gates the shed — a wave-off namespace is never shed) AND has
+	// a live wave (running tick with worker_count > 0) in flight. Selected
+	// projects there run SERIAL (WaveSerial → WAVE_BUDGET: 0 at spawn); the
+	// packer may still select them — this is a coarse tick-boundary shed,
+	// not a block.
 	waveShed := m.waveShedSet(namespaces)
 	// SCHED-GAP-124: per-namespace admission mode map (namespace default;
 	// per-project overrides resolve in admissionModeFor).

@@ -162,7 +162,8 @@ func TestPack_WaveShedSerialOnly(t *testing.T) {
 	shedNs, otherNs := "shed", "other"
 	if err := database.CreateNamespace(ctx, db, &database.Namespace{
 		ID: shedNs, Weight: 10, Reserved: 1, HardCap: 100,
-		Enabled: true, WaveWorkersCap: 3,
+		// SCHED-GAP-17095: only wave-enabled namespaces shed.
+		Enabled: true, WaveEnabled: true, WaveWorkersCap: 3,
 	}); err != nil {
 		t.Fatalf("CreateNamespace shed: %v", err)
 	}
@@ -270,7 +271,7 @@ func TestPack_WaveShedDisabledWithoutDB(t *testing.T) {
 	ns := "off"
 	if err := database.CreateNamespace(ctx, db, &database.Namespace{
 		ID: ns, Weight: 10, Reserved: 1, HardCap: 100,
-		Enabled: true, WaveWorkersCap: 3,
+		Enabled: true, WaveEnabled: true, WaveWorkersCap: 3,
 	}); err != nil {
 		t.Fatalf("CreateNamespace: %v", err)
 	}
