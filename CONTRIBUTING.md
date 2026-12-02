@@ -71,11 +71,11 @@ cmd/
   schedulerd/    # Scheduler daemon entry point
   migrate/       # Cron → scheduler migration tool
 internal/
-  api/           # REST API server (15 endpoints)
+  api/           # REST API server over /api/v1
   config/        # TOML fleet config loader
   dashboard/     # HTML dashboard (dark theme)
   database/      # SQLite schema, migrations, CRUD
-  mcp/           # MCP JSON-RPC server (14 tools)
+  mcp/           # MCP JSON-RPC server
   scheduler/     # Core engine: urgency, packer, spawner, events, alerts, simulator
   sync/          # DuckBrain read-replica sync
 plugin/          # Hermes plugin (Python, /fleet commands)
