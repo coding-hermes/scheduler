@@ -7297,3 +7297,41 @@ tasks:
   status: complete
   created_at: '2026-12-02T18:54:04.597009+00:00'
   completed_at: '2026-12-02T19:54:07.796967+00:00'
+- id: SCHED-GAP-17035
+  title: 'Two-tier load gate: batch/drain lanes spawn at nice 19 between soft floor
+    and hard cap'
+  criteria:
+  - 'PROOF: a new test file internal/scheduler/two_tier_load_gate_test.go exists in
+    the committed tree and asserts that a batch-marked lane spawns at host load 21-24
+    with nice 19 declared while an interactive lane is refused at load 21, and the
+    tick receipt records the tier used; go test ./internal/scheduler/... ./internal/database/...
+    -count=1 exits 0. FAILIF: a batch lane spawns through the soft gate at normal
+    priority, or an interactive lane also passes at soft-gate load.'
+  status: in_progress
+  created_at: '2026-12-02T21:42:30.566355+00:00'
+- id: DOC-42
+  title: docs/reference/root-toml.md scheduler key table must cover every SchedulerConfig
+    key
+  criteria:
+  - 'PROOF: the [scheduler] key table in docs/reference/root-toml.md lists every toml
+    key that internal/config/config.go SchedulerConfig decodes at the committed tip,
+    including budget_exempt and foreman_routing_mode, each row carrying an Applies
+    value and How column consistent with cmd/schedulerd/main.go wiring. FAILIF: any
+    SchedulerConfig toml key is absent from the table, or a documented Applies value
+    contradicts the wiring in internal/config/config.go and cmd/schedulerd/main.go.'
+  status: in_progress
+  created_at: '2026-12-02T21:42:32.217319+00:00'
+- id: DOC-43
+  title: docs/ci-workflows.md job inventory must match the workflow YAML
+  criteria:
+  - 'PROOF: docs/ci-workflows.md''s Jobs row lists exactly the job names in the jobs:
+    block of .github/workflows/ci.yml (build, multiarch, lint, govulncheck, race-blocks,
+    race-scheduler, guard-log) and .github/workflows/ci.yaml (lint, guard-log, test,
+    race-api, simulation, integration, build-artifacts, all-clear), state no job named
+    race, and quote the per-job bounds (race-blocks 300s, race-scheduler 1800s with
+    GOMAXPROCS=8, race-api 1800s) plus the grep -Ev exclusion of internal/(api|scheduler|blocks)
+    from the ci.yaml race step. FAILIF: any documented job name is absent from the
+    YAML it is attributed to, or any job of the two gating workflows is unnamed on
+    the page, or a quoted bound differs from the YAML.'
+  status: in_progress
+  created_at: '2026-12-02T22:03:33.608227+00:00'

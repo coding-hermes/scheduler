@@ -1,0 +1,57 @@
+{
+  "tick": "coding-hermes-scheduler-foreman-2026-12-02-21-11-23",
+  "block": "SCHED-GAP-17123",
+  "block_reason": "resume: last tick (18-26-27) named block SCHED-GAP and it still has 108 ready rows; block_drive.py ranks it DRIVE with 112 pending / 108 ready",
+  "path": "wave",
+  "path_reason": "slots=2: nproc 16, loadavg 13.82 at tick start -> max(1, min(6, 16-14)) = 2; 2 mutually independent ready rows with no depends_on edges",
+  "base": "d94347e95abeb96df35574d89eb39983465d53b4",
+  "base_ref": "origin/main",
+  "worker_model": "z-ai/glm-5.3-flashx",
+  "worker_provider": "commandcode",
+  "wave_budget": 12,
+  "slots": 2,
+  "started_at": "2026-12-02T21:11:23Z",
+  "rows": [
+    {
+      "id": "SCHED-GAP-17035",
+      "branch": "wt/SCHED-GAP-17035",
+      "worktree": "/home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17035",
+      "base_sha": "d94347e9",
+      "scope": "internal/scheduler two-tier load gate (soft floor / hard cap, batch tier at nice 19) + new test internal/scheduler/two_tier_load_gate_test.go + config knobs in internal/config",
+      "independence": "no depends_on edge on the row; only wave row touching internal/scheduler Go code; the other row is docs-only",
+      "premise_check": "grep -c 'two_tier|twoTier|TwoTier' --include=*.go internal/ = 0 at d94347e9 (premise TRUE: path does not exist)",
+      "brief": "/home/kara/.hermes/cache/scratch/brief-SCHED-GAP-17035-211123.txt"
+    },
+    {
+      "id": "DOC-42",
+      "branch": "wt/DOC-42",
+      "worktree": "/home/kara/worktrees/coding-herms-scheduler-DOC-42",
+      "base_sha": "d94347e9",
+      "scope": "docs/reference/root-toml.md [scheduler] key table: add budget_exempt, foreman_routing_mode, oversubscription_policy (+ any other uncovered SchedulerConfig toml key)",
+      "independence": "no depends_on edge; docs-only, single file, cannot conflict with the internal/scheduler code row",
+      "premise_check": "docs/reference/root-toml.md has no budget_exempt/foreman_routing_mode rows while internal/config/config.go:64,71,78 decode them (premise TRUE)",
+      "brief": "/home/kara/.hermes/cache/scratch/brief-DOC-42-211123.txt"
+    }
+  ],
+  "considered_and_rejected": [
+    {
+      "id": "SCHED-GAP-17095",
+      "why": "premise already implemented at base: internal/scheduler/schedgap17095_waveoff_test.go present and packer_select.go:54 comment says the flag gates the shed; an in_progress GitReins task already exists -> landed-implementation closeout, not a worker row"
+    },
+    {
+      "id": "SCHED-GAP-17036",
+      "why": "premise already implemented at base: commit 441cc194 'discriminate failure cause in tasks post-failure pacing ... Addresses SCHED-GAP-17036' + internal/scheduler/failure_cause.go + failure_cause_pacing_test.go -> closeout-only"
+    },
+    {
+      "id": "QA-CHS-191",
+      "why": "target is ~/.hermes/scripts/bunker-qa.sh, outside this repo; not a worktree-committable row"
+    }
+  ],
+  "foreman_direct_in_parallel": [
+    {
+      "id": "SCHED-GAP-17095",
+      "mode": "closeout-only verification: premise already landed (schedgap17095_waveoff_test.go at base); verify tests, judge at live tip, close row, task complete"
+    }
+  ],
+  "status": "dispatching"
+}
