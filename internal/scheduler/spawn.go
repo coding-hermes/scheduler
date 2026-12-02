@@ -3042,7 +3042,7 @@ func (s *Spawner) Spawn(project PackedProject, tickID string) (*SpawnedTick, err
 				// unnoticed. Auth rejections never reach this block — they
 				// stay terminal on GAP-035 above and never touch the counter.
 				s.recordGatewayDrop(project.Name, tickID, gwErr)
-				dropErr := fmt.Errorf("%s and exec fallback disabled: %w", gatewayDropLabel(gwErr), gwErr)
+				dropErr := fmt.Errorf("%s and exec fallback disabled: %w (no local harness spawn was attempted; this drop is classified harness-side and excluded from the lane's failure rate. Operator: check the configured gateway and schedulerd logs for the gateway POST error, then retry after it recovers)", gatewayDropLabel(gwErr), gwErr)
 				// SCHED-GAP-17038: the drop error is the text slot_pool books
 				// into ticks.error (completeTick → outcome.Error), so a
 				// delivered session's drop carries the delivered-once marker

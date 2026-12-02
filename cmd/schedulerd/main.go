@@ -197,7 +197,7 @@ func main() {
 	gatewayURL := flag.String("gateway-url", "http://127.0.0.1:8642", "Hermes gateway API URL (empty = use exec.Command)")
 	gatewayKey := flag.String("gateway-key", os.Getenv("API_SERVER_KEY"), "Hermes gateway API key")
 	modelRatesFile := flag.String("model-rates-file", os.Getenv("SCHEDULER_MODEL_RATES_FILE"), "JSON price-sticker file applied over the builtin model rates at startup (ADV-R09/G8): {as_of, models:{name:{in_per_m,out_per_m}}, providers:{...}} — refresh stickers without a rebuild")
-	noExecFallback := flag.Bool("no-exec-fallback", true, "Disable exec.Command fallback when gateway fails (default true for safety)")
+	noExecFallback := flag.Bool("no-exec-fallback", true, "Deliberate permanent default: prevent local CLI spawn stampedes during gateway outages; drops are harness-side, not charged to the lane. Check the configured gateway and schedulerd POST-error logs, then retry after recovery")
 	foremanHome := flag.String("foreman-home", os.ExpandEnv("$HOME/.hermes/foreman"), "HERMES_HOME path for foreman sessions")
 	simSetup := flag.Bool("sim-setup", false, "Create test fixture with 13 dry-run projects (12 enabled + 1 disabled)")
 	simTicks := flag.Int("sim-ticks", 10, "Number of evaluation ticks to run in sim-setup mode")

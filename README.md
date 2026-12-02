@@ -21,7 +21,7 @@ Instead of 33 cron jobs like `*/120 * * * * hermes chat -q "foreman tick for pro
 - **Evaluates on demand** — event-driven (startup, slot-freed debounce, or manual `POST /api/v1/evaluate`) with a 30s min-interval and a 5-min eval-stall watchdog
 - **Packs greedily** — fills a weight budget with the most urgent projects
 - **Spawns foremen via HTTP** — sends prompts to the Hermes gateway API (`POST /v1/responses`) instead of per-process `hermes chat`. Zero subprocess overhead, zero MCP duplication per tick
-- **Falls back gracefully** — if the gateway is unreachable, exec.Command(`hermes`, ...) handles it. **Note:** exec fallback is DISABLED by default (`--no-exec-fallback` defaults to `true` for safety); pass `--no-exec-fallback=false` to re-enable it.
+- **Avoids fallback stampedes** — `--no-exec-fallback=true` is a deliberate permanent default: an upstream outage on an already load-70 host must not trigger a stampede of local CLI spawns. Gateway drops are classified harness-side and excluded from the lane's failure rate. On a drop, check the configured gateway and `schedulerd` logs for the gateway POST error, then retry after recovery. An operator can explicitly opt in to exec fallback with `--no-exec-fallback=false`.
 - **Tracks outcomes** — every tick is recorded (queued → running → completed/failed)
 - **Exposes control** — REST API, MCP, dashboard, DuckBrain sync
 - **Auto-approves** — scheduler agents send `require_approval: false` via the gateway API, so foremen run autonomously without pausing for user confirmation. User-facing chats (Telegram, Discord) keep approvals enabled.
@@ -580,7 +580,7 @@ Every environment variable the daemon reads — precedence chain (flag > env > T
 | `-sim-count` | `0` | Generate N simulated ticks and exit (0 = run loop) |
 | `-gateway-url` | `http://127.0.0.1:8642` | Hermes gateway API URL (empty = use exec.Command) |
 | `-gateway-key` | `$API_SERVER_KEY` | Hermes gateway API key |
-| `-no-exec-fallback` | `true` | Disable exec.Command fallback when gateway fails (default true for safety) |
+| `-no-exec-fallback` | `true` | Permanent deliberate default: avoid a local CLI spawn stampede when an upstream outage hits an already load-70 host. Gateway drops are harness-side and excluded from the lane's failure rate; check the configured gateway and `schedulerd` logs for the POST error, then retry after recovery. Set `false` to opt in to exec fallback. |
 | `-foreman-home` | `~/.hermes/foreman` | HERMES_HOME path for foreman sessions |
 | `-sim-setup` | `false` | Create test fixture with 13 dry-run projects (12 enabled + 1 disabled) |
 | `-sim-ticks` | `10` | Number of evaluation ticks to run in sim-setup mode |
