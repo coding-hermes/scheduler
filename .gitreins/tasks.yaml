@@ -7187,8 +7187,9 @@ tasks:
     ./... and go vet ./... exit 0. FAILIF: a stand-in lane with a resolvable repo_url
     still books dry_run/no_changes, or the fallback changes dispatch behavior, or
     no test pins the seam.'
-  status: in_progress
+  status: complete
   created_at: '2026-12-02T09:57:48.209294+00:00'
+  completed_at: '2026-12-02T11:13:41.669323+00:00'
 - id: SCHED-GAP-16954
   title: 'hop ledger residuals: served-hop reason, hop position docs, session_id idempotency'
   criteria:
@@ -7208,8 +7209,9 @@ tasks:
     exits 0, with a regression test asserting UTC RFC3339 output under a positive-offset
     TZ. FAILIF: GeneratedAt still renders in local zone or the CET-host test still
     fails.'
-  status: in_progress
+  status: complete
   created_at: '2026-12-02T09:57:56.760522+00:00'
+  completed_at: '2026-12-02T10:41:12.238287+00:00'
 - id: SCHED-GAP-1702-R3
   title: deterministic stalled-burst oracle replacing wall-clock ratio
   criteria:

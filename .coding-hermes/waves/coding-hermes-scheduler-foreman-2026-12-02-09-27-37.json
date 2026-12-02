@@ -1,0 +1,27 @@
+{
+  "tick": "coding-hermes-scheduler-foreman-2026-12-02-09-27-37",
+  "created_at": "2026-12-02T09:47:00-05:00",
+  "block": "INT-CI-4203",
+  "block_reason": "Resume-first: previous tick (2026-12-02-08-23-24) closed on block INT-CI-4203 (P0, 85% done) and left it open; 113 ready rows.",
+  "base_sha": "c82304c3dd8f0636ec72673e4170fdb9ad822e31",
+  "branch_base": "origin/main",
+  "slots": 6,
+  "wave_budget": 12,
+  "nproc": 16,
+  "loadavg_at_start": "8.00 9.99 14.76",
+  "seat_requested": {"model": "glm-5.3-flash", "provider": "ollama-cloud"},
+  "seat_served": "3x glm-5.3-flash @ zai-glm-default (same model, provider failover); 3x deepseek-flash @ deepseek-foreman (chain fallback after ollama-cloud refused)",
+  "dispatch_platform": "chat session.create dead; `hermes -z` + -s/--ignore-rules also takes the dead gateway path; workers launched as pty-backed detached tmux one-shots without those flags. All six turns later cut by 'Gateway disconnected; turn outcome is unknown'.",
+  "sibling_wave": {"owner": "session 93ec41d6 / local-60e3fa09 in /home/kara/worktrees/coding-herms-scheduler-DOGFOOD-045", "status": "left untouched: live ownership, different files"},
+  "status": "finished",
+  "finished_at": "2026-12-02T07:45:00-05:00",
+  "result": "6/6 rows merged to main; 2 lifecycles fully closed (QA-CHS-206, SCHED-GAP-17029), 1 board-complete with honest judge (SCHED-GAP-16954), 3 rows pending with verdict owed",
+  "rows": [
+    {"id": "INT-CI-4201", "worktree": "/home/kara/worktrees/coding-herms-scheduler-INT-CI-4201", "branch": "wt/INT-CI-4201", "merge": "5c15bc01", "row": "pending (verdict owed)", "evidence": "go test -race ./internal/api ok 582.381s"},
+    {"id": "SCHED-GAP-17029", "worktree": "/home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17029", "branch": "wt/SCHED-GAP-17029", "merge": "4112f218", "verdict": "867214d2", "row": "complete"},
+    {"id": "SCHED-GAP-16954", "worktree": "/home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-16954", "branch": "wt/SCHED-GAP-16954", "merge": "3543740d", "verdict": "53e0d5b9", "row": "complete"},
+    {"id": "QA-CHS-206", "worktree": "/home/kara/worktrees/coding-herms-scheduler-QA-CHS-206", "branch": "wt/QA-CHS-206", "merge": "fce94a8c", "verdict": "150f7827", "row": "complete"},
+    {"id": "SCHED-GAP-17021", "worktree": "/home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17021", "branch": "wt/SCHED-GAP-17021", "merge": "8ae7f554", "row": "pending (verdict owed)", "evidence": "tests/test_pre_push_guard.sh 33 passed 0 failed"},
+    {"id": "SCHED-GAP-1702-R3", "worktree": "/home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-1702-R3", "branch": "wt/SCHED-GAP-1702-R3", "merge": "7e5c5898", "row": "pending (verdict owed)", "evidence": "TestCTL002 slow-client 20/20 PASS (55.9s)"}
+  ]
+}
