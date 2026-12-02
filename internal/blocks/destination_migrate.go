@@ -182,10 +182,12 @@ type DestinationChangeView struct {
 	Moves      []DestinationMoveRef `json:"moves"`
 }
 
-// DestinationMoveRef is one sanitized transition.
+// DestinationMoveRef is one sanitized transition. prior_ref is ALWAYS emitted
+// (the empty string when the lane had no current target) so a consumer can rely
+// on both keys being present on every moves[] entry, as docs/api.md states.
 type DestinationMoveRef struct {
 	Project  string `json:"project"`
-	PriorRef string `json:"prior_ref,omitempty"`
+	PriorRef string `json:"prior_ref"`
 	NextRef  string `json:"next_ref"`
 }
 

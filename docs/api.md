@@ -263,6 +263,10 @@ POST /api/v1/groups/{name}/deploy  {"destination_rollback":{"plan_digest":"sha25
 → 200 {"dry_run":false,"rolled_back":1,"plan_digest":"sha256:…","moves":[…],"change":{…}}
 ```
 
+Every `moves[]` entry always carries both `prior_ref` and `next_ref`; `prior_ref`
+is the empty string (`""`) when the lane had no current target (an unset lane),
+never omitted. Both are `<sha256:8>` fingerprints — never a raw destination.
+
 Rules, all enforced at apply time against the CURRENT store (a plan the operator
 saw earlier cannot be applied to a store that moved since):
 
