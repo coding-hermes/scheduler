@@ -28,7 +28,9 @@
 #     7. EVERY EXECSTART COMMAND IS CHECKED — a oneshot unit with two ExecStart
 #        commands whose FIRST executable vanished is red; reading only the last
 #        command was a silent miss caught in review.
-#     8. THE SELFTEST CAN FAIL — a mutated copy of the checker (missing-target
+#     8. A VANISHED env BINARY IS RED — an ExecStart path ending in `env` that no
+#        longer exists fails; resolving only its argument hid that.
+#     9. THE SELFTEST CAN FAIL — a mutated copy of the checker (missing-target
 #        downgraded to ok) makes claim 2 fail; if the mutation passes, this
 #        selftest is decoration.
 #
@@ -164,7 +166,14 @@ unit multi-good.service loaded "{ path=$TMP/store/present-bin ; argv[]=$TMP/stor
 out=$(run_check --unit multi-good.service --log "$TMP/log-multi2.txt"); rc=$?
 expect_rc "two resolvable ExecStart commands exit 0" "$rc" 0
 
-hdr "8. the selftest can fail (mutation)"
+hdr "8. a vanished env binary is red"
+# basename must be `env` to take the env-form branch; the file itself is absent.
+unit env-dead.service loaded "{ path=$TMP/store/dead/env ; argv[]=$TMP/store/dead/env /bin/true ; ignore_errors=no }"
+out=$(run_check --unit env-dead.service --log "$TMP/log-envdead.txt"); rc=$?
+expect_rc "unit whose env binary vanished exits 1" "$rc" 1
+expect_has "finding names the vanished env path" "$out" "target=$TMP/store/dead/env"
+
+hdr "9. the selftest can fail (mutation)"
 MUT="$TMP/mutant-check.sh"
 sed 's/FIND_CLASS="missing-target"/FIND_CLASS="none"/' "$CHECK" > "$MUT"
 chmod +x "$MUT"

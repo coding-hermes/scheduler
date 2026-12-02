@@ -151,6 +151,13 @@ check_block() { # unit block
   fi
 
   if [ "$(basename "$es_path")" = "env" ]; then
+    # The env binary itself must exist: a unit whose ExecStart path is a vanished
+    # /usr/bin/env never runs, and resolving only its argument reported that as
+    # healthy (tier-2 finding, fire 4).
+    if ! resolved_env=$(resolve_in_manager_path "$es_path"); then
+      FIND_CLASS="missing-target"; FIND_DETAIL="$es_path (env binary absent or not executable; manager PATH: $MGR_PATH)"
+      return 0
+    fi
     target=$(env_command "$es_argv") || { FIND_CLASS="no-env-command"; FIND_DETAIL="$es_argv"; return 0; }
     if resolved=$(resolve_in_manager_path "$target"); then
       FIND_CLASS=""; FIND_DETAIL="$target -> $resolved"
