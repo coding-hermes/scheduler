@@ -2226,3 +2226,6 @@
 {"event_type": "task_updated", "actor": "foreman", "task_id": "DOGFOOD-040", "id": 1796259640199064579, "timestamp": "2026-12-03T08:46:33Z", "detail": "{\"status\":\"in_progress\"}"}
 {"event_type": "task_updated", "actor": "foreman", "task_id": "DOGFOOD-042", "id": 1796259640199064580, "timestamp": "2026-12-03T08:46:33Z", "detail": "{\"status\":\"in_progress\"}"}
 {"event_type": "task_updated", "actor": "foreman", "task_id": "DOGFOOD-044", "id": 1796259640199064581, "timestamp": "2026-12-03T08:46:33Z", "detail": "{\"status\":\"in_progress\"}"}
+{"event_type": "task_completed", "actor": "foreman", "task_id": "DOGFOOD-039", "id": 1796259640199064582, "timestamp": "2026-12-03T08:55:59Z", "detail": "{\"status\":\"complete\",\"evidence_run_id\":\"f80ef1c0\"}"}
+{"event_type": "task_completed", "actor": "foreman", "task_id": "DOGFOOD-041", "id": 1796259640199064583, "timestamp": "2026-12-03T08:56:03Z", "detail": "{\"status\":\"complete\",\"evidence_run_id\":\"774fb8f0\"}"}
+{"event_type": "task_completed", "actor": "foreman", "task_id": "DOGFOOD-043", "id": 1796259640199064584, "timestamp": "2026-12-03T08:56:03Z", "detail": "{\"status\":\"complete\",\"evidence_run_id\":\"cdd5a466\"}"}
