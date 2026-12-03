@@ -6009,8 +6009,9 @@ tasks:
     text and fails on the pre-fix classifier, and a test proves a project whose ticks
     are dispatch refusals reports auto_disable_armed false with failure_rate below
     0.9 while stored ticks are unchanged
-  status: in_progress
+  status: complete
   created_at: '2026-11-08T10:50:03.917408+00:00'
+  completed_at: '2026-12-03T10:28:58.394334+00:00'
 - id: SCHED-GAP-17004
   title: "ops gate check 12 flags enabled COMMAND lanes as uninstructed (lane-repair,\
     \ lane-cadence-check) \u2014 spawn never builds a prompt for them"
@@ -7258,8 +7259,9 @@ tasks:
     ./... && go vet ./... exit 0 and env -u SCHEDULER_OPERATOR_RESTART_APPROVED go
     test -short -count=1 ./internal/... exits 0. FAILIF: the helper is absent, the
     call sites still read the workdir first, or the red proof is missing.'
-  status: in_progress
+  status: complete
   created_at: '2026-12-02T16:51:55.324826+00:00'
+  completed_at: '2026-12-03T10:38:24.410238+00:00'
 - id: SCHED-GAP-16930
   title: 'Federation aggregate is enableable from shipped docs: fleet.aggregate named
     in the allow recipe'
@@ -7405,3 +7407,54 @@ tasks:
   status: complete
   created_at: '2026-12-03T08:45:48.838123+00:00'
   completed_at: '2026-12-03T09:11:07.743077+00:00'
+- id: SCHED-GAP-17121
+  title: '[P2] sync-lane dry_run outcome detector cannot see DuckBrain writes: verified
+    syncs mislabeled dry_run/no_changes, scan over-counts ~100M tok/48h as burn'
+  criteria:
+  - "1. FAILIF the row cites no tick ids: must name >=2 of consensus-sync-2026-12-01-08-41-41\
+    \ (5.33M tok), lore-sync-2026-12-01-08-10-10 (2.73M), dagger-v2-sync-2026-12-01-07-28-46\
+    \ (3.67M) with their DuckBrain key counts.\n2. PROOF: for each cited tick, state.db\
+    \ session shows a final assistant message listing N keys written, all HTTP 201\
+    \ + exact-id readback verified (consensus-sync: 7 keys; lore-sync: 6; dagger-v2-sync:\
+    \ 7 incl /sync/axiom/last-success marker).\n3. PROOF: scheduler.db records those\
+    \ same ticks outcome=dry_run, error=no_changes|recovery_available \u2014 the detector\
+    \ credited zero artifacts despite verified writes.\n4. DELIVERABLE: outcome classifier\
+    \ gains a sync-lane artifact signal \u2014 a fresh per-namespace last-success\
+    \ marker under /sync/ (e.g. /sync/consensus/last-success) (or the lanes verified\
+    \ DuckBrain key writes) counts as a committed artifact for sync-family lanes,\
+    \ so a successful sync closes committed/not-dry; no-change syncs stay dry_run.\n\
+    5. FAILIF the fix changes foreman-lane semantics: foremen without DuckBrain writes\
+    \ must still classify by git artifacts only.\n6. PROOF: unblock_scan.py 48h re-run\
+    \ after fix shows sync-family lanes with real key writes no longer ranked as top\
+    \ burners (or their suggested_action stops being settle/digest)."
+  status: complete
+  created_at: '2026-12-03T09:50:53.694785+00:00'
+  completed_at: '2026-12-03T10:17:48.614701+00:00'
+- id: SCHED-GAP-17092
+  title: "Noop-retry-in-tick (lever 3, owner-approved 2026-11-29): a tick finalizing\
+    \ dry with recovery_state=no_changes whose lane board holds >=2 ready rows re-dispatches\
+    \ the next independent ready row within the same tick budget \u2014 bounded 1\
+    \ retry, ledger-logged"
+  criteria:
+  - "RED-PROOF direction 1 (the retry fires, bounded, ledger-logged): a new test under\
+    \ internal/scheduler asserts that a tick finalizing TickCompleted with Commits<=0,\
+    \ FilesChanged<=0, MemoryKeys<=0 and recovery_state=no_changes, on a lane whose\
+    \ board reports 2+ ready rows through boardWorkableRows, re-dispatches exactly\
+    \ ONE next independent ready row within the SAME tick budget via lifecycle.Enqueue\
+    \ + p.SpawnEnqueued (SCHED-GAP-091 machinery, 17090 precedent) \u2014 and the\
+    \ attempt lands exactly one ledger row (new migration v98 table) naming tick id,\
+    \ project, the dispatched row and the evidence. RED-PROOF direction 2 (class boundaries,\
+    \ no duplicates of siblings): recovery_state=recovery_available must take the\
+    \ SCHED-GAP-17090 commit-discipline nudge and NOTHING from this lever \u2014 the\
+    \ 17090 commit_discipline tests must stay green unchanged; fewer than 2 ready\
+    \ rows, a productive tick, a failed tick, a deferred tick, and the retried dispatch\
+    \ itself must produce ZERO further dispatches in the same budget (cap 1 retry\
+    \ per finalize, never chained). FAIL-CLOSED: every error path (scanner ok=false,\
+    \ census error, enqueue error, ledger write error, even a panic) is a log line\
+    \ plus the ordinary dry handling \u2014 the lever can only add a dispatch or walk\
+    \ away, it must never change the completed tick's outcome row or loop. SCOPE AND\
+    \ DRY-RUN: scheduler Go code plus tests and one migration only; no gateway change,\
+    \ no config change. go build ./... and go vet ./... must exit 0 and env -u SCHEDULER_OPERATOR_RESTART_APPROVED\
+    \ go test -short -count=1 -p 1 ./... must exit 0."
+  status: in_progress
+  created_at: '2026-12-03T09:50:58.182537+00:00'

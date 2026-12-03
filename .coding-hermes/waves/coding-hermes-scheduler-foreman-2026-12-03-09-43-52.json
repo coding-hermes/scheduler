@@ -1,0 +1,45 @@
+{
+  "wave_id": "coding-hermes-scheduler-foreman-2026-12-03-09-43-52",
+  "created_at": "2026-12-03T09:50:00Z",
+  "block": "INT-CI-4205",
+  "base_sha": "66a9dbec",
+  "slots": 6,
+  "wave_budget": 12,
+  "path_reason": "block INT-CI-4205 has 99 ready rows but most are routed (host/other-repo), owner-gated or already landed; premise-check left 2 dispatchable code rows with disjoint surfaces (failure classifier vs repo-resolution probes) plus 1 landed-branch merge job (17121) and 2 verification-only closes (16979 fixed+applied, 17092 implemented+verified)",
+  "workers": [
+    {
+      "row": "SCHED-GAP-16982",
+      "kind": "worker",
+      "worktree": "/home/kara/worktrees/coding-hermes-scheduler-SCHED-GAP-16982",
+      "branch": "wt/SCHED-GAP-16982",
+      "base_sha": "66a9dbec",
+      "brief": "/home/kara/.hermes/cache/scratch/brief-SCHED-GAP-16982.txt",
+      "premise_check": "grep 'dispatch refused'/'GUARD_BLOCKED' in internal/scheduler/failureclass.go = 0 hits (absent)",
+      "surface": "internal/scheduler/failureclass.go, internal/scheduler/alert_escalation.go, internal/scheduler/*failureclass*_test.go"
+    },
+    {
+      "row": "SCHED-GAP-17037",
+      "kind": "worker",
+      "worktree": "/home/kara/worktrees/coding-hermes-scheduler-SCHED-GAP-17037",
+      "branch": "wt/SCHED-GAP-17037",
+      "base_sha": "66a9dbec",
+      "brief": "/home/kara/.hermes/cache/scratch/brief-SCHED-GAP-17037.txt",
+      "premise_check": "no repo-resolution helper; workdir-fed exec git remains (absent)",
+      "surface": "internal/scheduler (probe/verify call sites), new helper file, tests"
+    }
+  ],
+  "merge_jobs": [
+    {
+      "row": "SCHED-GAP-17121",
+      "kind": "merge-and-close",
+      "branch": "wt/SCHED-GAP-17121",
+      "tip": "c762d940",
+      "ahead": 1,
+      "note": "already implemented (sync_artifacts.go + 377-line test + memory_keys/spawn wiring + docs); rebase, gate, ff-merge, judge, close"
+    }
+  ],
+  "verification_only": [
+    {"row": "SCHED-GAP-16979", "premise": "foreman_note 2026-11-04 FIXED + APPLIED LIVE (--regen-only)"},
+    {"row": "SCHED-GAP-17092", "premise": "foreman_note 2026-12-02 implemented + wired, 22 tests PASS"}
+  ]
+}
