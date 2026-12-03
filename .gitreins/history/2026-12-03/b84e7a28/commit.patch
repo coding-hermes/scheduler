@@ -1,0 +1,46 @@
+commit 746632ceb1bf56544212203da0992fc04790b90b
+Author:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+AuthorDate: Wed Dec 2 07:34:29 2026 -0500
+Commit:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+CommitDate: Wed Dec 2 07:34:29 2026 -0500
+
+    style(dashboard): gofmt the comment inserts from QA-CHS-206 — hosted lint was red
+    
+    CI run 46877586445 failed the lint job with
+      internal/dashboard/generator_data.go:705: File is not properly formatted (gofmt)
+      internal/dashboard/overview_cache.go:294: File is not properly formatted (gofmt)
+    because the inserted UTC comments changed struct-literal field alignment.
+    gofmt -l internal/dashboard/ is now empty; behaviour unchanged.
+    
+    Co-authored-by: Alexis Okuwa <wojonstech@gmail.com>
+---
+ internal/dashboard/generator_data.go | 2 +-
+ internal/dashboard/overview_cache.go | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/internal/dashboard/generator_data.go b/internal/dashboard/generator_data.go
+index d2721f51..02d65b0a 100644
+--- a/internal/dashboard/generator_data.go
++++ b/internal/dashboard/generator_data.go
+@@ -702,7 +702,7 @@ func (g *Generator) collect(ctx context.Context, opts ...collectOpts) FleetData
+ 		budgetTotal = 100
+ 	}
+ 	data := FleetData{
+-		Title:       "Fleet Overview",
++		Title: "Fleet Overview",
+ 		// UTC render (QA-CHS-206): a host-local offset would carry a "+"
+ 		// that html/template escapes as "&#43;", corrupting the meta line.
+ 		GeneratedAt: g.clock().Now().UTC().Format(time.RFC3339),
+diff --git a/internal/dashboard/overview_cache.go b/internal/dashboard/overview_cache.go
+index 9713aa95..e3329c21 100644
+--- a/internal/dashboard/overview_cache.go
++++ b/internal/dashboard/overview_cache.go
+@@ -291,7 +291,7 @@ func (g *Generator) degradeOverview(ctx context.Context, budget time.Duration, w
+ 	// No snapshot at all (first render after boot, or right after an
+ 	// invalidation): render the shell honestly instead of blocking.
+ 	data = FleetData{
+-		Title:       "Fleet Overview",
++		Title: "Fleet Overview",
+ 		// UTC render (QA-CHS-206): same contract as collect() — a host-local
+ 		// offset would be html/template-escaped into "&#43;" on the page.
+ 		GeneratedAt: g.clock().Now().UTC().Format(time.RFC3339),

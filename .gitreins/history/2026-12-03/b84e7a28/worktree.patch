@@ -1,0 +1,14 @@
+diff --git a/.gitreins/tasks.yaml b/.gitreins/tasks.yaml
+index 0c44a843..84c5a376 100644
+--- a/.gitreins/tasks.yaml
++++ b/.gitreins/tasks.yaml
+@@ -7222,3 +7222,9 @@ tasks:
+     blocked, or the property assertion is weakened.'
+   status: in_progress
+   created_at: '2026-12-02T09:58:04.929841+00:00'
++- id: BIND-746632CE
++  title: bind evidence for 746632ce
++  criteria:
++  - 'PROOF: verdict.json commit field equals 746632ceb1bf56544212203da0992fc04790b90b'
++  status: in_progress
++  created_at: '2026-12-03T10:58:54.034027+00:00'

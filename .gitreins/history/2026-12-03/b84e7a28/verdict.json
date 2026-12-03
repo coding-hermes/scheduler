@@ -1,0 +1,166 @@
+{
+  "task_id": "BIND-746632CE",
+  "task_title": "bind evidence for 746632ce",
+  "task_criteria": [
+    "PROOF: verdict.json commit field equals 746632ceb1bf56544212203da0992fc04790b90b"
+  ],
+  "passed": true,
+  "worktree": "/home/kara/worktrees/bind-746632ce",
+  "branch": "",
+  "commit": "746632ceb1bf56544212203da0992fc04790b90b",
+  "pass_class": "degraded",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "b60a3ea27ce2e554ab40e37d0a21d844a62b3892b6ff7cfd3e3e9e9d62c4408c",
+  "working_tree_dirty_path_count": 1,
+  "items": [],
+  "merge_recommendation": "needs_review",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/worktrees/bind-746632ce: the guard would",
+      "steps": [
+        {
+          "id": "guard",
+          "type": "script",
+          "passed": true,
+          "output": "WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/worktrees/bind-746632ce: the guard would be cut off mid-run and report a fail-open PASS. Raising this run's budget to 1920s \u2014 set guards.hook_timeout above guards.test_timeout to fix it at the source.\nTier 1: DEGRADED PASS (skips: go_build=No Go files staged, go_lint=No Go files staged, go_tests=No Go files staged)  (test mode: full, scope: staged (index))\n  \u2713 secrets \u2014 clean (gitleaks + builtin cross-check); scanners: nice=nice -n 10\n  ~ go_build \u2014 skipped (No Go files staged)\n  ~ go_lint \u2014 skipped (No Go files staged)\n  ~ go_tests \u2014 skipped (No Go files staged)\n  guard log: /home/kara/worktrees/bind-746632ce/.gitreins/logs/guard-20261203T105901.155925Z.log\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "INCOMPLETE\n  \u2717 Coverage FAILED \u2014 ungraded: PROOF: verdict.json commit field equals 746632ceb1bf56544212203da0992fc04790b90b\nEvaluator error: LLM call failed: LLM request failed after 3 attempts (provider=openai model=glm-5.3-flash url=https://api.z.ai/api/coding/paas/v4/chat/completions key=<GITREINS_LLM_API_KEY>) \u2014 last error: 429 Client Error: Too Many Requests for url: https://api.z.ai/api/coding/paas/v4/chat/completions",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "INCOMPLETE\n  \u2717 Coverage FAILED \u2014 ungraded: PROOF: verdict.json commit field equals 746632ceb1bf56544212203da0992fc04790b90b\nEvaluator error: LLM call failed: LLM request failed after 3 attempts (provider=openai model=glm-5.3-flash url=https://api.z.ai/api/coding/paas/v4/chat/completions key=<GITREINS_LLM_API_KEY>) \u2014 last error: 429 Client Error: Too Many Requests for url: https://api.z.ai/api/coding/paas/v4/chat/completions",
+          "error": "",
+          "data": {
+            "verdict": "INCOMPLETE",
+            "items": [],
+            "summary": "Evaluator error: LLM call failed: LLM request failed after 3 attempts (provider=openai model=glm-5.3-flash url=https://api.z.ai/api/coding/paas/v4/chat/completions key=<GITREINS_LLM_API_KEY>) \u2014 last error: 429 Client Error: Too Many Requests for url: https://api.z.ai/api/coding/paas/v4/chat/completions",
+            "ungraded_criteria": [
+              "PROOF: verdict.json commit field equals 746632ceb1bf56544212203da0992fc04790b90b"
+            ],
+            "coverage_arms": [
+              {
+                "criterion": "PROOF: verdict.json commit field equals 746632ceb1bf56544212203da0992fc04790b90b",
+                "status": "ungraded",
+                "cause": "provider_fault"
+              }
+            ],
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 530,
+              "prompt_bytes": 12409
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "ungraded_criteria": [
+        "PROOF: verdict.json commit field equals 746632ceb1bf56544212203da0992fc04790b90b"
+      ],
+      "coverage_arms": [
+        {
+          "criterion": "PROOF: verdict.json commit field equals 746632ceb1bf56544212203da0992fc04790b90b",
+          "status": "ungraded",
+          "cause": "provider_fault"
+        }
+      ],
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 530,
+        "prompt_bytes": 12409
+      }
+    }
+  },
+  "ungraded_criteria": [
+    "PROOF: verdict.json commit field equals 746632ceb1bf56544212203da0992fc04790b90b"
+  ],
+  "coverage_arms": [
+    {
+      "criterion": "PROOF: verdict.json commit field equals 746632ceb1bf56544212203da0992fc04790b90b",
+      "status": "ungraded",
+      "cause": "provider_fault"
+    }
+  ],
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 530,
+    "prompt_bytes": 12409
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "",
+    "error": "LLM call failed: LLM request failed after 3 attempts (provider=openai model=glm-5.3-flash url=https://api.z.ai/api/coding/paas/v4/chat/completions key=<GITREINS_LLM_API_KEY>) \u2014 last error: 429 Client Error: Too Many Requests for url: https://api.z.ai/api/coding/paas/v4/chat/completions",
+    "review_state": {
+      "emitted": [],
+      "carried": [],
+      "summary": {
+        "new": 0,
+        "carried": 0,
+        "resolved": 0
+      }
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/worktrees/bind-746632ce: the guard would",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "review_scope": "repo-read",
+  "criterion_source": "task",
+  "summary": "Stage tier1: PASS\n    \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/worktrees/bind-746632ce: the guard would\n\nStage tier2: PASS\n  INCOMPLETE\n  \u2717 Coverage FAILED \u2014 ungraded: PROOF: verdict.json commit field equals 746632ceb1bf56544212203da0992fc04790b90b\nEvaluator error: LLM call failed: LLM request failed after 3 attempts (provider=openai model=glm-5.3-flash url=https://api.z.ai/api/coding/paas/v4/chat/completions key=<GITREINS_LLM_API_KEY>) \u2014 last error: 429 Client Error: Too Many Requests for url: https://api.z.ai/api/coding/paas/v4/chat/completions\n\nReview scope: repo-read (whole worktree; criteria source: task)\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-03T10:59:12.616745",
+  "version": "0.23.0",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-03T10:59:12.705882+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 2293,
+        "truncated": false,
+        "source": "git show 746632ceb1bf"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 531,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "BIND-746632CE"
+  }
+}
