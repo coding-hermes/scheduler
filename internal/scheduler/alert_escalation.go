@@ -633,6 +633,12 @@ const (
 	// "hook_failed:<id> — <err>"). The veto fired BEFORE the gateway spawn,
 	// so the gateway refused nothing — the class must not claim its hop.
 	FailureReasonHookFailed = "hook_failed"
+	// SCHED-GAP-16982: the Crier relay/bus refused the dispatch (4xx) before
+	// the project was reached. This is NOT gateway_transport: the gateway
+	// never saw the tick. Naming the relay hop keeps the operator-facing
+	// class honest and makes the refusal SQL-auditable like every other
+	// harness-side class.
+	FailureReasonDispatchRefused = "dispatch_refused"
 )
 
 // failureReasonClass returns the canonical transport-class marker for a
@@ -698,6 +704,15 @@ func failureReasonClass(errText string) string {
 	// surfaces classify with.
 	if strings.HasPrefix(strings.ToLower(errText), HookVetoMarker) {
 		return FailureReasonHookFailed
+	}
+	// SCHED-GAP-16982: the relay/bus refused the dispatch before any project
+	// code ran. The class must name the RELAY hop — the gateway never saw
+	// this tick — so it is neither gateway_transport nor project-side. Both
+	// stable markers come from failureclass.go (the single authority).
+	lowerDispatch := strings.ToLower(errText)
+	if strings.Contains(lowerDispatch, DispatchRefusedMarker) ||
+		strings.Contains(lowerDispatch, DispatchGuardMarker) {
+		return FailureReasonDispatchRefused
 	}
 	if strings.Contains(strings.ToLower(errText), "draining") {
 		return FailureReasonGatewayDrain

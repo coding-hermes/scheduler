@@ -24,6 +24,18 @@ const OrphanAbortMarker = "aborted by graceful shutdown"
 // (alert_escalation.go) must name the same text — never restate it.
 const HookVetoMarker = "hook_failed:"
 
+// Relay dispatch-refusal markers (SCHED-GAP-16982). The scheduler-owned
+// sentinel is bus.ErrDispatchRefused ("bus: dispatch refused"); the relay's
+// stable 403 guard detail is GUARD_BLOCKED. Both are matched because the
+// stored error may carry either the full wrapped client error or only the
+// relay detail. Never widen this to a bare "(403)" or to arbitrary relay
+// prose: the marker list must only classify a refusal that happened on the
+// bus/relay before the project ran.
+const (
+	DispatchRefusedMarker = "dispatch refused"
+	DispatchGuardMarker   = "guard_blocked"
+)
+
 // HarnessFailure reports whether a failed tick's error came from the harness
 // (gateway / scheduler infrastructure) rather than from the project itself.
 // These ticks never reached the project, so they must not feed per-project
@@ -119,6 +131,15 @@ func HarnessFailure(errText string) bool {
 		// failure writes no tick error at all (outcome already recorded,
 		// receipts only), so this marker cannot exclude a recorded outcome.
 		HookVetoMarker,
+		// SCHED-GAP-16982: the relay/bus refused the dispatch (4xx) before
+		// any project code ran. Measured 2026-11: code-factory-qa was
+		// auto-disabled at 91.3% because 82 consecutive ticks carried
+		// "bus: dispatch refused (403): GUARD_BLOCKED" from remote agent
+		// cf-node — one relay incident, counted as 82 lane failures. The
+		// bus client's sentinel is the stable scheduler-owned text; the
+		// guard detail is the relay's stable 403 code, not arbitrary prose.
+		DispatchRefusedMarker,
+		DispatchGuardMarker,
 		// SCHED-GAP-1641: an instant one-shot gateway turn is a HARNESS
 		// verdict, not a project failure — a completed response that did a
 		// near-zero-output single turn must not count in any healthy-tick
