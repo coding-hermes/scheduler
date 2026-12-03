@@ -7094,8 +7094,9 @@ tasks:
     -count=1 exits 0 with both parse-refusal controls covered; docs/reference/flags.md
     and docs/ci-workflows.md state the strictness contract. FAILIF: a damaged board
     still exits 0, or the controls are compile-only rather than behavioural.'
-  status: in_progress
+  status: complete
   created_at: '2026-12-02T08:28:04.381927+00:00'
+  completed_at: '2026-12-03T08:59:49.742347+00:00'
 - id: DOGFOOD-039
   title: Serve the destination-policy surface and prior_ref in the OpenAPI
   criteria:
@@ -7107,8 +7108,9 @@ tasks:
     and next_ref as docs/api.md shows, or docs/api.md is deliberately updated and
     a test pins the agreed shape. FAILIF: the served spec still lacks the properties,
     or the assertions live only in a test-only copy.'
-  status: in_progress
+  status: complete
   created_at: '2026-12-02T08:28:06.572801+00:00'
+  completed_at: '2026-12-03T08:59:30.795710+00:00'
 - id: SCHED-GAP-17095
   title: namespaces.wave_enabled must be consulted or removed from the config surface
   criteria:
@@ -7135,8 +7137,9 @@ tasks:
     is reproduced by a probe; a regression guard fails when the documented flag/env
     list drifts from --help. FAILIF: the page still cannot be followed, or the guard
     is absent.'
-  status: in_progress
+  status: complete
   created_at: '2026-12-02T08:28:13.870106+00:00'
+  completed_at: '2026-12-03T09:00:09.997372+00:00'
 - id: INT-CI-4201
   title: make internal/api race run and TestSCHEDGAP17090 deterministic
   criteria:
