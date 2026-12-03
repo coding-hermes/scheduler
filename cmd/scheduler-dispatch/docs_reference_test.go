@@ -25,12 +25,15 @@ package main
 
 import (
 	"bytes"
+	"encoding/base64"
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 )
 
 const docsPath = "../../docs/reference/cli-tools.md"
@@ -222,6 +225,88 @@ func TestDocsValidationTablePinsMeasuredOrderAndMessages(t *testing.T) {
 			t.Errorf("validation table order is wrong: %q must come after the previous row (documented order must match the measured order)", msg)
 		}
 		last = idx
+	}
+}
+
+// TestDocsSynthesizedDirectivePinnedToMeasuredDryRun pins DOGFOOD-044: an
+// absent directive is not an absent member. It reads the exact rendered form
+// the page quotes, drives the CLI with CRIER_REPLY_TO set and neither
+// directive flag, and requires the dry-run body's text_b64 to decode to that
+// same string. It also asserts the page and the binary's --help both state the
+// synthesis and neither repeats the old directive-less claim.
+func TestDocsSynthesizedDirectivePinnedToMeasuredDryRun(t *testing.T) {
+	section := docsSchedulerDispatchSection(t)
+	usageText := binaryUsage()
+
+	const want = `[Scheduler dispatch] Carry out lane "docs" using board "/srv/b" and workdir "".`
+	if !strings.Contains(section, want) {
+		t.Fatalf("page does not quote the synthesized directive %q", want)
+	}
+
+	for _, doc := range []struct {
+		name string
+		text string
+	}{
+		{"page", section},
+		{"help", usageText},
+	} {
+		for _, stale := range []string{"no directive member", "bare envelope"} {
+			if strings.Contains(doc.text, stale) {
+				t.Errorf("%s still repeats the measured-false claim %q", doc.name, stale)
+			}
+		}
+		for _, needed := range []string{
+			"synthesizes",
+			`[Scheduler dispatch] Carry out lane "<lane>" using`,
+		} {
+			if !strings.Contains(doc.text, needed) {
+				t.Errorf("%s no longer states %q", doc.name, needed)
+			}
+		}
+	}
+
+	t.Setenv("CRIER_REPLY_TO", "sched-inbox")
+	t.Setenv("SCHEDULER_CONFIG", "")
+	t.Setenv("CRIER_URL", "")
+	t.Setenv("SCHEDULER_ID", "")
+
+	var stdout, stderr bytes.Buffer
+	code := runAt([]string{
+		"auger", "--lane", "docs", "--board", "/srv/b",
+		"--corr-id", "q-docs-synthesis", "--scheduler-id", "sched-docs", "--dry-run",
+	}, &stdout, &stderr, func() time.Time { return time.Unix(0, 0) })
+	if code != 0 {
+		t.Fatalf("synthesized-directive dry run exit %d, want 0\nstderr=%s", code, stderr.String())
+	}
+
+	const marker = "body: "
+	idx := strings.Index(stdout.String(), marker)
+	if idx < 0 {
+		t.Fatalf("dry-run output has no body: %q", stdout.String())
+	}
+	body := strings.TrimSpace(stdout.String()[idx+len(marker):])
+	var req struct {
+		Payload map[string]any `json:"payload"`
+	}
+	if err := json.Unmarshal([]byte(body), &req); err != nil {
+		t.Fatalf("dry-run body is not JSON: %v (%s)", err, body)
+	}
+	if got := req.Payload["reply_to"]; got != "sched-inbox" {
+		t.Fatalf("payload.reply_to = %v, want the CRIER_REPLY_TO value", got)
+	}
+	enc, ok := req.Payload["text_b64"].(string)
+	if !ok {
+		t.Fatalf("payload carries no text_b64 member: %v", req.Payload)
+	}
+	decoded, err := base64.StdEncoding.DecodeString(enc)
+	if err != nil {
+		t.Fatalf("text_b64 is not base64: %v", err)
+	}
+	if string(decoded) != want {
+		t.Errorf("decoded synthesized directive = %q, want the page's quoted %q", decoded, want)
+	}
+	if _, leaked := req.Payload["text"]; leaked {
+		t.Errorf("payload carries a plaintext text member alongside text_b64: %v", req.Payload)
 	}
 }
 

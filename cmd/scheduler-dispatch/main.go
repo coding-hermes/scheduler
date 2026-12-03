@@ -93,10 +93,10 @@ flags:
   --corr-id <id>         correlation id (default: minted unique; reused as the
                          relay's request id + idempotency key, so retrying the
                          SAME id is safe)
-  --text <directive>     what the node's harness is asked to carry. Without it
-                         the payload has no directive member at all and the
-                         node receives the bare envelope, so an operator
-                         dispatch carries its own prompt here.
+  --text <directive>     what the node's harness is asked to carry (inline).
+                         Without --text and --text-file the CLI synthesizes
+                         [Scheduler dispatch] Carry out lane "<lane>" using
+                         board "<board>" and workdir "<workdir>". The payload always carries a directive.
   --text-file <path>     read the directive from a file (same member; mutually
                          exclusive with --text — quoting a long prompt in argv
                          is how a shell mangles it)

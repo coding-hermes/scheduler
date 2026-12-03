@@ -616,6 +616,22 @@ board/workdir reference the agent resolves against its own checkout, and a
 correlation id: the scheduler picks the LANE, the foreman picks the TASK. That
 boundary is the reason the verb exists (`internal/bus/dispatch.go:1-58`).
 
+**An absent directive is not an absent member.** When neither `--text` nor
+`--text-file` is supplied, the CLI synthesizes a compact lane/reference
+directive and sends it as `payload.text_b64`, so the receiver always gets a
+directive rather than an envelope alone. The template is:
+
+```
+[Scheduler dispatch] Carry out lane "docs" using board "/srv/b" and workdir "".
+```
+
+That is the measured body for
+`CRIER_REPLY_TO=sched-inbox go run ./cmd/scheduler-dispatch auger --lane=docs --board=/srv/b --dry-run`
+(exit 0): each slot is the `%q`-quoted value of `--lane`, `--board` and
+`--workdir`, so an omitted reference renders as `""`. `--text` or a non-empty
+`--text-file` replaces the synthesized prose; an empty `--text-file` is still
+refused (validation row 6).
+
 Sources: `cmd/scheduler-dispatch/main.go` (the whole surface), with the wire
 shape and validation in `internal/bus/dispatch.go` (`validate` 146-168,
 `payload` 175-214, `BuildDispatch` 266-290, `DispatchTo` 321-391).
@@ -664,10 +680,10 @@ flags:
   --corr-id <id>         correlation id (default: minted unique; reused as the
                          relay's request id + idempotency key, so retrying the
                          SAME id is safe)
-  --text <directive>     what the node's harness is asked to carry. Without it
-                         the payload has no directive member at all and the
-                         node receives the bare envelope, so an operator
-                         dispatch carries its own prompt here.
+  --text <directive>     what the node's harness is asked to carry (inline).
+                         Without --text and --text-file the CLI synthesizes
+                         [Scheduler dispatch] Carry out lane "<lane>" using
+                         board "<board>" and workdir "<workdir>". The payload always carries a directive.
   --text-file <path>     read the directive from a file (same member; mutually
                          exclusive with --text — quoting a long prompt in argv
                          is how a shell mangles it)
@@ -710,8 +726,8 @@ runs first, so with no reply target configured the refusal names that instead
 | `--board <ref>` | string | `""` | a reference the agent resolves (path, or `path@host`); one of board/workdir is required | `main.go:130`, `dispatch.go:150-152` |
 | `--workdir <ref>` | string | `""` | a workdir reference the agent resolves; one of board/workdir is required | `main.go:131` |
 | `--corr-id <id>` | string | `""` → minted | correlation id; also the relay `request_id` and `idempotency_key`, so retrying the same id is safe | `main.go:132`, `dispatch.go:274-285` |
-| `--text <directive>` | string | `""` | inline directive; sent base64 as `payload.text_b64` | `main.go:133`, `dispatch.go:196-203` |
-| `--text-file <path>` | string | `""` | read the directive from a file; mutually exclusive with `--text` | `main.go:134,240-258` |
+| `--text <directive>` | string | `""` | inline directive; sent base64 as `payload.text_b64`; when both directive flags are absent the CLI synthesizes the lane/reference directive instead | `main.go:133`, `main.go:172-184,231-233`, `dispatch.go:196-203` |
+| `--text-file <path>` | string | `""` | read the directive from a file; mutually exclusive with `--text`; an empty file is refused; absent both flags ⇒ synthesized directive | `main.go:134,240-258` |
 | `--url <url>` | string | `""` → `CRIER_URL` → `[crier].url` (config) → `http://127.0.0.1:8767` | relay base URL | `main.go:135,167` |
 | `--scheduler-id <id>` | string | `""` → `SCHEDULER_ID` → short hostname → `scheduler` | sender identity (`payload.scheduler_id`, `sender`) | `main.go:136,65-80,168` |
 | `--reply-to <id>` | string | `""` → `CRIER_REPLY_TO` → `[crier].reply_to` | the **mandatory** reply target: `payload.reply_to`, the inbox the agent's answer is addressed to; all three sources empty ⇒ exit 2 before any bus validation | `main.go:137,169,176-179`, `dispatch.go:189-191` |
@@ -807,7 +823,10 @@ DRY RUN (nothing sent)
   passes: a missing reply target exits 2 even under `--dry-run` (measured),
   which is why the example above carries `--reply-to`.
 - The body is rendered by the same `bus.BuildDispatch` call the live path uses,
-  so the member set and bytes match that invocation exactly.
+  so the member set and bytes match that invocation exactly. That `text_b64`
+  decodes to `[Scheduler dispatch] Carry out lane "docs" using board
+  "/tmp/board.jsonl" and workdir "".` — neither directive flag was passed, so
+  the CLI synthesized it (see “An absent directive is not an absent member”).
 - The correlation id and `issued_at` are minted **per invocation**: to send the
   very body you inspected, pass the printed id back as `--corr-id <that id>`.
 
@@ -824,7 +843,7 @@ DRY RUN (nothing sent)
 | `payload.issued_at` | always | RFC3339Nano, UTC |
 | `payload.board` | only when `--board` is set | the board reference |
 | `payload.workdir` | only when `--workdir` is set | the workdir reference |
-| `payload.text_b64` | only when a directive resolved | **base64** (std encoding) of the directive — never plain `text` (`dispatch.go:196-203`) |
+| `payload.text_b64` | always for this CLI | **base64** (std encoding) of the directive — `--text`/`--text-file`, else the synthesized `[Scheduler dispatch] Carry out lane "…" using board "…" and workdir "…"`. Never plain `text` (`dispatch.go:196-203`, `main.go:172-184,231-233`) |
 | `payload.reply_to` | always (mandatory) | `--reply-to`, else `CRIER_REPLY_TO`, else `[crier].reply_to`; an absent target exits 2 before validation (`main.go:169,176-179`) |
 | `payload.limits.wall_s` | **never from this CLI** | no `--wall-s` flag |
 | `sender` | always | `scheduler-<scheduler-id>` |
@@ -949,10 +968,14 @@ $ CRIER_REPLY_TO=sched-inbox /tmp/scheduler-dispatch auger --lane docs --board b
    config/text/reply-target checks are the CLI's own post-parse checks
    (`main.go:154-179,240-258`). Only the flag and positional errors print the
    usage block; the measured order is the table above.
-5. **An empty `--text-file` is refused** (`is empty`) even though an absent
-   directive is legal. The help's "Without it the payload has no directive
-   member at all" describes omitting both directive flags, not pointing
-   `--text-file` at an empty file.
+5. **An empty `--text-file` is refused** (`is empty`) even though omitting both
+   directive flags is legal — and that omission does not leave the payload
+   directive-less. With neither `--text` nor `--text-file`, the CLI synthesizes
+   `[Scheduler dispatch] Carry out lane %q using board %q and workdir %q.` and
+   sends it as `payload.text_b64` (`main.go:181-184,231-233`); the older claim
+   that an absent directive left nothing to send was measured false. The
+   help now says so, and `TestDocsSynthesizedDirectivePinnedToMeasuredDryRun`
+   pins both the quoted page text and the built CLI's dry-run body.
 6. **`--json` only changes the success path.** A failure prints the human error
    line on stderr and nothing on stdout.
 7. **`--reply-to` exists; only `--wall-s` is unsettable from this CLI.**
