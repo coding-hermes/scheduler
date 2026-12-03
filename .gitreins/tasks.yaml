@@ -7353,3 +7353,49 @@ tasks:
   status: complete
   created_at: '2026-12-03T02:03:18.758057+00:00'
   completed_at: '2026-12-03T02:05:29.792412+00:00'
+- id: DOGFOOD-040
+  title: Idempotent destination_apply retry returns a digest that rollback rejects
+  criteria:
+  - 'PROOF: against a disposable dev daemon, POST destination_apply once and discard
+    the response, then POST the identical body again -> HTTP 200 with applied=0, already_applied=1,
+    moves=[], and the groups.jsonl sha256 byte-identical before and after the retry;
+    the retry response exposes the first apply''s migration digest such that POST
+    destination_rollback with that exact value returns 200 with rolled_back=1; a package
+    test in internal/api asserts this retry-then-rollback contract; go build ./...
+    and go test ./internal/api/... -count=1 exit 0. FAILIF: the retry response carries
+    no digest a rollback accepts, or the retry writes any byte to the store, or the
+    fix is claimed without a named passing test.'
+  status: in_progress
+  created_at: '2026-12-03T08:45:44.504010+00:00'
+- id: DOGFOOD-042
+  title: 'Local act CI red on a green native suite: three tests assume non-root and
+    complete reaping'
+  criteria:
+  - 'PROOF: go test ./internal/blocks -run TestJSONL_ReadOnlyParentDir -count=1 keeps
+    its unprivileged assertion when run as non-root and skips (or re-runs as an unprivileged
+    subprocess) under euid 0 with a named reason; go test ./internal/lanehook -run
+    TestTimeoutKillsProcessGroup -count=1 and go test ./internal/scheduler -run TestSpawnTimeoutKillsProcessGroup
+    -count=1 pass when the killed child is left a zombie and no LIVE process remains;
+    go test ./... -count=1 exits 0 on the fixed tree; docs/ci-workflows.md states
+    the supported local act runner or the three tests are green under a GitHub-compatible
+    non-root runner. FAILIF: any of the three tests is deleted, weakened, or skipped
+    without a named reason, or a fix makes act pass by dropping an assertion.'
+  status: in_progress
+  created_at: '2026-12-03T08:45:45.435495+00:00'
+- id: DOGFOOD-044
+  title: The scheduler-dispatch page says an absent directive leaves the envelope
+    bare; the CLI synthesizes one
+  criteria:
+  - 'PROOF: docs/reference/cli-tools.md no longer states that omitting --text/--text-file
+    leaves no directive member, and the page quotes the synthesized directive form
+    ([Scheduler dispatch] Carry out lane "..." using board "..." and workdir "...".)
+    with the flag combination that produces it; a probe or package test asserts that
+    with CRIER_REPLY_TO set and neither directive flag the dry-run body carries exactly
+    the quoted synthesized text_b64 (and the same assertion covers the quoted help
+    text); disagreement item 5 is restated against measured behaviour; go run cmd/scheduler-dispatch
+    auger --lane=docs --board=/srv/b --dry-run exits 0 with text_b64 decoding to the
+    quoted string; go test ./cmd/scheduler-dispatch -count=1 exits 0 with the existing
+    docs_reference_test.go pin intact. FAILIF: the page and cmd/scheduler-dispatch/main.go
+    still disagree, or the docs pin test is weakened or deleted.'
+  status: in_progress
+  created_at: '2026-12-03T08:45:48.838123+00:00'
