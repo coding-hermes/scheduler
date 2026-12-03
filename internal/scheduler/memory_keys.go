@@ -166,37 +166,24 @@ func countMemoryKeysInSession(tickID string) int {
 	// empty tool_calls column, so this scan counts one entry per memory-write
 	// CALL — no call/result double counting. Bounded like the guard's scan.
 	//
-	// SCHED-GAP-1651: each call is classified by BOTH rules — the
+	// SCHED-GAP-1651: each call is classified by BOTH legacy rules — the
 	// SCHED-GAP-1680 tool-NAME rule (MCP remember/write paths) and the
 	// curl-POST rule (the DuckBrain HTTP write protocol the sync family
-	// actually uses through `terminal`). A terminal call whose arguments
+	// used to drive through `terminal`). A terminal call whose arguments
 	// carry `curl … -X POST … /api/memories` is a memory-key write the
 	// name rule cannot see; both rules count the same bounded scan.
-	rows, err := sdb.QueryContext(ctx, `
-SELECT COALESCE(tool_calls, '')
-FROM messages
-WHERE session_id = (SELECT id FROM sessions WHERE session_key = ? ORDER BY started_at DESC LIMIT 1)
-ORDER BY timestamp DESC LIMIT 200`, tickID)
-	if err != nil {
+	//
+	// SCHED-GAP-17121: the scan itself lives in scanMemoryWriteCalls so the
+	// sync-family leg can extend the rule set (helper-script writes) without
+	// duplicating it. This path passes includeScriptWrites=false — a lane
+	// outside the sync family keeps exactly the pre-17121 rule set.
+	var sessionID string
+	if err := sdb.QueryRowContext(ctx, `
+SELECT id FROM sessions WHERE session_key = ? ORDER BY started_at DESC LIMIT 1`, tickID).Scan(&sessionID); err != nil {
 		return 0
 	}
-	defer rows.Close()
-
-	keys := 0
-	for rows.Next() {
-		var raw string
-		if err := rows.Scan(&raw); err != nil {
-			continue
-		}
-		for _, c := range callsFromAssistantRow(raw) {
-			if memoryWriteToolName(c.name) {
-				keys++
-				continue
-			}
-			keys += countCurlMemoryPostsInArgs(c.args)
-		}
-	}
-	if err := rows.Err(); err != nil {
+	keys, err := scanMemoryWriteCalls(ctx, sdb, sessionID, false)
+	if err != nil {
 		log.Printf("MEMORY-KEYS: %s transcript scan failed: %v (reading 0)", tickID, err)
 		return 0
 	}

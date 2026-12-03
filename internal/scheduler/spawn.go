@@ -3903,7 +3903,13 @@ func (st *SpawnedTick) Wait() TickOutcome {
 			// Measured from the tick's own gateway session transcript; 0
 			// when the transcript is unavailable (which can only fall back
 			// to the git artifacts, never fabricate a no-op).
-			MemoryKeys: countMemoryKeysInSession(st.TickID),
+			// SCHED-GAP-17121: countTickMemoryKeys adds the sync-family
+			// legs behind an explicit `-sync` lane gate — the tick-id
+			// session_key assumption broke for api_server spawns (tick id
+			// moved to the session title) and the family's writes go
+			// through helper scripts the legacy rules cannot see. Foreman
+			// lanes still read exactly the legacy count.
+			MemoryKeys: countTickMemoryKeys(st.TickID, st.Project, st.Started, st.completeAt),
 			// SCHED-GAP-1651 (vintage), SCHED-GAP-1651-R3 (transport): the
 			// price-list as-of returned alongside this call's own cost figure —
 			// no shared completion-path global. Rendered by the sync cost
