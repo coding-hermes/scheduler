@@ -27,7 +27,7 @@ import (
 // metricsEscalations block of /api/v1/metrics.
 // SCHED-GAP-17022 lands v94 (ticks.resumed_after_abort / resumed_from_tick)
 // for the fresh attempt's durable resume marker.
-const latestMigration = 98 // v96 SCHED-GAP-17089 infra_streak; v97 SCHED-GAP-17090 commit_discipline_nudges; v98 SCHED-GAP-17092 noop_retries
+const latestMigration = 99 // v99 SCHED-GAP-16943 bunker accounting
 
 // migration describes a single forward-only schema change.
 type migration struct {
@@ -2301,6 +2301,19 @@ CREATE INDEX IF NOT EXISTS idx_nrt_project_created ON noop_retries(project_name,
 CREATE INDEX IF NOT EXISTS idx_nrt_from_tick ON noop_retries(from_tick_id);
 CREATE INDEX IF NOT EXISTS idx_nrt_retry_tick ON noop_retries(retry_tick_id);
 
+`,
+	},
+	{
+		version: 99,
+		desc:    "SCHED-GAP-16943: bunker execution accounting",
+		stmt: `
+ALTER TABLE ticks ADD COLUMN executor TEXT NOT NULL DEFAULT '';
+ALTER TABLE ticks ADD COLUMN executor_model TEXT NOT NULL DEFAULT '';
+ALTER TABLE ticks ADD COLUMN executor_provider TEXT NOT NULL DEFAULT '';
+ALTER TABLE ticks ADD COLUMN model_http INTEGER;
+ALTER TABLE ticks ADD COLUMN build_exit INTEGER;
+ALTER TABLE ticks ADD COLUMN run_exit INTEGER;
+ALTER TABLE ticks ADD COLUMN command_exit INTEGER;
 `,
 	},
 }
