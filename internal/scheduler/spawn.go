@@ -745,9 +745,10 @@ func (s *Spawner) transientGatewayDeferral(project PackedProject, tickID string,
 // while its product (commits the gateway session makes and pushes) lands in
 // the checkout repo_url names. Measuring project.Workdir blind returned (0,0)
 // from every terminal site in this file, and a pre-counted (0,0) is exactly
-// what lifecycle.Complete TRUSTS: it only falls back to measureTerminalWindow
-// when the outcome carries no count at all, and deferred rows are never
-// re-measured. So a real commit-and-push turn booked as no work — the
+// what lifecycle.Complete TRUSTS: it only falls back to
+// measureTerminalWindowForTick when the outcome carries no count at all, and
+// deferred rows are never re-measured. So a real commit-and-push turn booked as
+// no work — the
 // SCHED-GAP-17044 defect on the completed path, here on the deferral,
 // tick-deadline, poll-loop, session-silence, builder-guard and stall paths.
 //

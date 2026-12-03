@@ -21,7 +21,7 @@ import (
 // workdir-if-git else the repo_url checkout (resolveWorkdirOrDefault →
 // resolveMeasureWorkdir) exactly like the completed path
 // (measureGatewayWindow, SCHED-GAP-17044) and the failed/timeout settlement
-// path (measureTerminalWindow).
+// path (measureTerminalWindowForTick).
 
 // measureWindowFixture sets up a real checkout holding one in-window commit
 // and returns (repo, standin, start, end).

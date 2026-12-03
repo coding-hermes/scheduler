@@ -21,7 +21,7 @@ package scheduler
 // from three sides):
 //
 //  1. lifecycle.Complete measures the git window for failed/timeout
-//     outcomes too (measureTerminalWindow below), so a row booked at a
+//     outcomes too (measureTerminalWindowForTick below), so a row booked at a
 //     moment its window already holds commits carries them.
 //
 //  2. THIS pass reconciles the rows whose commits landed AFTER booking. It
@@ -421,31 +421,28 @@ func gitNewestCommitTime(workdir string, since, until time.Time) (time.Time, boo
 	return t, true
 }
 
-// measureTerminalWindow is the failed/timeout half of the fix (fix 1): the
-// git-window measurement the completed path has always run in Wait(), now
-// applied when a terminal row is booked. It is called from
-// lifecycle.Complete so EVERY failed/timeout outcome — the spawn drop path
-// included, which has no SpawnedTick and previously wrote the struct-default
-// 0 — carries the commits its own start..end window holds.
+// measureTerminalWindowForTick is the failed/timeout half of the fix (fix 1):
+// the git-window measurement the completed path has always run in Wait(), now
+// applied when a terminal row is booked. It is called from lifecycle.Complete
+// so EVERY failed/timeout outcome — the spawn drop path included, which has no
+// SpawnedTick and previously wrote the struct-default 0 — carries the commits
+// its own start..end window holds.
+//
+// It is the ONLY form: the project-name-only measureTerminalWindow it replaced
+// was deleted once every caller moved to tick-aware resolution
+// (SCHED-GAP-17037), so the gate cannot silently measure the wrong repo.
 //
 // Sentinel contract (SCHED-GAP-1652/202): a MEASURED window writes its real
 // figures (0 included — a measured zero is a fact, not a fake); an
-// UNMEASURABLE one (no workdir, no git repo) writes the explicit -1/-1
-// unmeasured marker so it can never read as a zero-commit tick. An outcome
-// that already carries a measurement (the spawn path's pre-counted
-// gwFailCommits) is respected and left untouched.
-func measureTerminalWindow(db *sql.DB, project string, started, finished time.Time) (commits, files int) {
-	workdir, ok := resolveMeasureWorkdir(db, project)
-	if !ok {
-		return -1, -1
-	}
-	return countGitChanges(workdir, started, finished)
-}
-
-// measureTerminalWindowForTick is the tick-aware form: it resolves the
-// session-reported repo first (SCHED-GAP-17037) and measures the window
-// THERE. No resolvable repo is unmeasurable (-1/-1), never a shell-out into a
-// registered non-git directory that would fabricate a measured zero.
+// UNMEASURABLE one (no resolvable repo) writes the explicit -1/-1 unmeasured
+// marker so it can never read as a zero-commit tick. An outcome that already
+// carries a measurement (the spawn path's pre-counted gwFailCommits) is
+// respected and left untouched.
+//
+// It resolves the session-reported repo first and measures the window THERE
+// (SCHED-GAP-17037). No resolvable repo is unmeasurable (-1/-1), never a
+// shell-out into a registered non-git directory that would fabricate a
+// measured zero.
 func measureTerminalWindowForTick(db *sql.DB, project, tickID string, started, finished time.Time) (commits, files int) {
 	res := resolveTickRepo(db, project, tickID, "")
 	if !res.ok() {
@@ -497,7 +494,7 @@ func resolveWorkdirOrDefault(db *sql.DB, project, registeredWorkdir string) stri
 //     pre-17044 behavior for lanes with no measurable repo.
 //
 // The projects-table lookup is resolveMeasureWorkdir's own query, so the
-// failed/timeout half (measureTerminalWindow) and this completed half can
+// failed/timeout half (measureTerminalWindowForTick) and this completed half can
 // never resolve differently for the same row.
 func measureGatewayWindow(db *sql.DB, registeredWorkdir, project string, start, end time.Time) (commits, files int) {
 	if db != nil {
