@@ -63,6 +63,12 @@ type Server struct {
 	// not wired: the fed_* tools fail closed with a configuration error
 	// instead of answering anything themselves.
 	federationQuery federationQueryEntry
+	// allowedOrigins (DOGFOOD-045) is the daemon's own origin set behind
+	// the transport's DNS-rebinding guard: Origin headers must match one
+	// of these, or the request's own loopback/IP-literal host, or be
+	// absent. Installed by main.go via SetAllowedOrigins (DaemonOrigins);
+	// nil/empty keeps the loopback/IP-literal arm working unconfigured.
+	allowedOrigins map[string]bool
 }
 
 // NewServer creates an MCP server.
@@ -113,11 +119,21 @@ func (s *Server) SetFederationQueryHandler(fn func(q bus.QueryEnvelope, caller s
 	s.federationQuery = fn
 }
 
-// Handler returns HTTP handler for MCP endpoints.
+// Handler returns HTTP handler for MCP endpoints. Every request passes the
+// DOGFOOD-045 Origin guard first: the transport refuses cross-origin
+// requests (DNS rebinding) with 403 before any protocol handling — including
+// the GET/405 path — so no verb, envelope, or tool payload is ever served to
+// a foreign origin.
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/mcp", s.handleMCP)
-	return mux
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !s.originAllowed(r) {
+			refuseCrossOrigin(w, r.Header.Get("Origin"))
+			return
+		}
+		mux.ServeHTTP(w, r)
+	})
 }
 
 // MCPRequest is the JSON-RPC envelope from MCP clients.

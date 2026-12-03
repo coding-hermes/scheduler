@@ -348,7 +348,7 @@ The effective current stack is: `http.Server` → `http.ServeMux` → route meth
 
 There is no request-logging middleware. Daemon logs use Go's `log.LstdFlags | log.Lshortfile` format, approximately `YYYY/MM/DD HH:MM:SS file.go:line: message`; only startup, shutdown, and scheduler events are logged, not each HTTP request.
 
-There is no `Access-Control-Allow-Origin` header. Browsers therefore enforce the default same-origin policy; cross-origin API access is unsupported. There is no preflight/`OPTIONS` handler.
+There is no `Access-Control-Allow-Origin` header, so cross-origin API access is unsupported by CORS policy, and there is no preflight/`OPTIONS` handler. That absence is often misread as the browser-defense story, and it is not: CORS governs whether a browser *reads responses from another origin*, while DNS rebinding makes the attacker's requests *same-origin by construction* (the attacker's hostname re-resolves to the daemon's address, so the browser's same-origin policy permits the request and delivers the response, CORS headers or not). The server-side control that actually addresses rebinding is Origin-header validation, and this REST surface deliberately ships without it — out of scope by deployment posture, not by oversight: its documented posture is loopback or an authenticated local proxy (§9), its first-party browser client (the dashboard) is same-origin by construction, and the one browser-reachable tool surface does carry the guard — the MCP streamable-HTTP transport at `/mcp` validates Origin against the daemon's configured bind/advertised origins plus the request's loopback/IP-literal host and answers `403` with no payload otherwise (DOGFOOD-045). A rebound origin is therefore refused there; if this REST surface is ever exposed to browsers beyond the same-origin dashboard, it must adopt the same guard before that exposure ships.
 
 JSON body operations require `Content-Type: application/json` by contract. The current decoder does not inspect the request header, so missing or incorrect media types are not rejected before decoding. This is a conformance gap: strict enforcement would return `400` in the existing error shape. Responses, including errors, are always `application/json`.
 
@@ -475,7 +475,7 @@ Required golden JSON should decode and compare structurally except `uptime` and 
 | Vector | Current control / requirement |
 |--------|-------------------------------|
 | Remote access | Default bind is loopback `127.0.0.1:9090`; do not expose unauthenticated controls publicly |
-| Cross-origin browser calls | No CORS allow header; same-origin only by browser default |
+| Cross-origin browser calls | No CORS allow header (cross-origin API unsupported by CORS policy). CORS is not a rebinding defense — the browser-reachable tool surface `/mcp` carries server-side Origin validation (DOGFOOD-045); this surface stays loopback/auth-proxy-only (§9) |
 | SQL injection | Query values and limits are parameterized; no user input is concatenated into SQL |
 | JSON ambiguity | Accept one JSON value; strict content type and unknown-field rejection are desirable gaps |
 | Secret leakage | Project URLs, provider/model IDs, workdirs, DB errors, and event details are returned; treat API as operator-only |

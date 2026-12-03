@@ -1890,6 +1890,12 @@ func main() {
 	if *tlsCert != "" && *tlsKey != "" {
 		scheme = "https"
 	}
+	// DOGFOOD-045: the MCP transport refuses cross-origin requests (DNS
+	// rebinding). Arm it with the daemon's own origins — the configured
+	// bind address (loopback aliases for wildcard binds) and the advertised
+	// public URL — so a same-origin dashboard page passes while a rebound
+	// attacker origin is refused with 403 before any protocol handling.
+	mcpServer.SetAllowedOrigins(mcp.DaemonOrigins(scheme, *listen, *publicURL))
 	server := &http.Server{
 		Addr: *listen,
 		// PERF-001-R3-R2: the slow-request observer wraps the whole mux. It
