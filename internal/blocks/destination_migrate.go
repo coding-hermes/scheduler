@@ -24,7 +24,9 @@ package blocks
 //     against a store that moved since.
 //   - IDEMPOTENT. A second apply of the same approvals has nothing to move
 //     (the lanes already equal the approved destination) and returns with
-//     zero writes, so groups.jsonl stays byte-identical.
+//     zero writes, so groups.jsonl stays byte-identical. It reports the
+//     captured apply's plan digest, so a caller retrying after a lost response
+//     still has the handle a rollback accepts.
 //   - NON-DESTRUCTIVE. The prior value of every moved lane is captured before
 //     the write; nothing outside the moved set is touched, and a failed
 //     project write is compensated back before returning.
@@ -254,6 +256,9 @@ type DestinationApplyInput struct {
 
 // DestinationApplyResult reports what an apply did.
 type DestinationApplyResult struct {
+	// PlanDigest names the migration this call applied. When the call moved
+	// nothing because the same plan was already captured, it is the captured
+	// apply's digest — the value a rollback of that migration accepts.
 	PlanDigest string
 	Applied    int
 	Already    int
@@ -370,7 +375,14 @@ func (s *Store) ApplyDestinationMigration(in DestinationApplyInput) (Destination
 	result := DestinationApplyResult{Already: already, PlanDigest: destinationPlanDigest(group.Name, moves)}
 	if len(moves) == 0 {
 		// Nothing to move: no group write, no project write. A repeat apply is
-		// therefore byte-identical to the first one.
+		// therefore byte-identical to the first one. The digest of an empty
+		// move set is not the digest of the migration that was already
+		// captured, so report the captured apply's digest instead: a caller
+		// retrying after a lost response must be able to roll that migration
+		// back with the value this response carries.
+		if captured, ok := latestCapturedDestinationApply(group.DestinationHistory); ok {
+			result.PlanDigest = captured.PlanDigest
+		}
 		return result, nil
 	}
 
@@ -401,6 +413,24 @@ func (s *Store) ApplyDestinationMigration(in DestinationApplyInput) (Destination
 	return result, nil
 }
 
+// latestCapturedDestinationApply returns the ledger record a rollback would
+// reverse. The ledger is a stack: the newest entry being a rollback means
+// nothing is captured, otherwise the newest apply is the capture. Apply uses
+// it to report the captured migration's digest on an idempotent retry, and
+// rollback uses it so the two paths can never disagree about which migration
+// is current.
+func latestCapturedDestinationApply(history []DestinationChange) (DestinationChange, bool) {
+	for i := len(history) - 1; i >= 0; i-- {
+		switch history[i].Kind {
+		case DestinationChangeRollback:
+			return DestinationChange{}, false
+		case DestinationChangeApply:
+			return history[i], true
+		}
+	}
+	return DestinationChange{}, false
+}
+
 // RollbackDestinationMigration restores the prior values captured by the most
 // recent apply for the group.
 func (s *Store) RollbackDestinationMigration(in DestinationRollbackInput) (DestinationRollbackResult, error) {
@@ -420,30 +450,17 @@ func (s *Store) RollbackDestinationMigration(in DestinationRollbackInput) (Desti
 		return DestinationRollbackResult{}, fmt.Errorf("group %q: %w", in.Group, ErrNotFound)
 	}
 
-	captured := -1
-	for i := len(group.DestinationHistory) - 1; i >= 0; i-- {
-		switch group.DestinationHistory[i].Kind {
-		case DestinationChangeRollback:
-			// The ledger is a stack: the most recent change is already a
-			// rollback, so there is nothing left to reverse.
-			return DestinationRollbackResult{}, &DestinationRefusal{
-				Code:   DestinationRefusedNothingCaptred,
-				Reason: "the most recent change for group " + in.Group + " is itself a rollback — nothing is captured to reverse",
-			}
-		case DestinationChangeApply:
-			captured = i
+	record, captured := latestCapturedDestinationApply(group.DestinationHistory)
+	if !captured {
+		reason := "no applied destination migration is captured for group " + in.Group + " — nothing to roll back"
+		if len(group.DestinationHistory) > 0 && group.DestinationHistory[len(group.DestinationHistory)-1].Kind == DestinationChangeRollback {
+			reason = "the most recent change for group " + in.Group + " is itself a rollback — nothing is captured to reverse"
 		}
-		if captured >= 0 {
-			break
-		}
-	}
-	if captured < 0 {
 		return DestinationRollbackResult{}, &DestinationRefusal{
 			Code:   DestinationRefusedNothingCaptred,
-			Reason: "no applied destination migration is captured for group " + in.Group + " — nothing to roll back",
+			Reason: reason,
 		}
 	}
-	record := group.DestinationHistory[captured]
 	if in.PlanDigest != "" && in.PlanDigest != record.PlanDigest {
 		return DestinationRollbackResult{}, &DestinationRefusal{
 			Code:   DestinationRefusedDigestMismatch,

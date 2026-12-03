@@ -10,6 +10,8 @@ package api_test
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"os"
@@ -372,6 +374,69 @@ func TestDestinationGroupCreateCannotInjectALedgerRecord(t *testing.T) {
 	if len(stored.DestinationHistory) != 0 {
 		t.Fatalf("create body injected a ledger record: %+v", stored.DestinationHistory)
 	}
+}
+
+// TestDestinationApplyRetryReportsCapturedDigestForRollback models the lost
+// response case: the first apply succeeded and its response never reached the
+// caller, so the caller retries the identical body. The retry must not write
+// anything, and the plan_digest it reports must be the captured migration's
+// digest so that a rollback pinned to that value is accepted.
+func TestDestinationApplyRetryReportsCapturedDigestForRollback(t *testing.T) {
+	b := applyFixture(t)
+
+	// The first response is the one a lossy transport drops — do not take a
+	// digest from it. The retry response must stand on its own.
+	if status, response := b.do(t, http.MethodPost, "/api/v1/groups/"+apiMigrateGroup+"/deploy", applyBody()); status != http.StatusOK {
+		t.Fatalf("first apply: %d %v", status, response)
+	}
+	beforeRetry := groupsFileSHA256(t, b.groupsPath())
+
+	status, retry := b.do(t, http.MethodPost, "/api/v1/groups/"+apiMigrateGroup+"/deploy", applyBody())
+	if status != http.StatusOK {
+		t.Fatalf("retry apply: %d %v", status, retry)
+	}
+	if retry["applied"] != float64(0) || retry["already_applied"] != float64(2) {
+		t.Fatalf("retry apply = %v, want applied=0 already_applied=2", retry)
+	}
+	moves, ok := retry["moves"].([]interface{})
+	if !ok || len(moves) != 0 {
+		t.Fatalf("retry moves = %v, want an empty array", retry["moves"])
+	}
+	if afterRetry := groupsFileSHA256(t, b.groupsPath()); afterRetry != beforeRetry {
+		t.Fatalf("retry apply changed groups.jsonl: %s → %s", beforeRetry, afterRetry)
+	}
+
+	digest, _ := retry["plan_digest"].(string)
+	if !strings.HasPrefix(digest, "sha256:") {
+		t.Fatalf("retry plan_digest = %q, want the captured migration digest", retry["plan_digest"])
+	}
+	status, response := b.do(t, http.MethodPost, "/api/v1/groups/"+apiMigrateGroup+"/deploy", map[string]interface{}{
+		"destination_rollback": map[string]interface{}{"plan_digest": digest},
+	})
+	if status != http.StatusOK {
+		t.Fatalf("rollback with the retry digest = %d %v, want 200", status, response)
+	}
+	if response["rolled_back"] != float64(2) {
+		t.Fatalf("rollback response = %v, want rolled_back=2", response)
+	}
+	if got := b.projectDeliver(t, "api-a"); got != apiOldTarget {
+		t.Fatalf("api-a = %q, want the captured prior target restored", got)
+	}
+	if got := b.projectDeliver(t, "api-b"); got != "" {
+		t.Fatalf("api-b = %q, want the captured empty target restored", got)
+	}
+}
+
+// groupsFileSHA256 is the full SHA-256 of the store file, so "the retry wrote
+// nothing" is asserted at the byte level rather than field by field.
+func groupsFileSHA256(t *testing.T, path string) string {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Clean(path))
+	if err != nil {
+		t.Fatalf("read %s: %v", path, err)
+	}
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:])
 }
 
 func mustJSON(t *testing.T, value interface{}) string {

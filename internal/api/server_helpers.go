@@ -2403,7 +2403,7 @@ var openapiSpec = []byte(`{
       "DestinationApplyRequest": {
         "type": "object",
         "required": ["approvals"],
-        "description": "Body key destination_apply (SCHED-GAP-17084). Applies an approved batch of transitions all-or-nothing against the CURRENT store; a stale approval refuses the whole batch with 409 not_ready and writes nothing. Non-destructive and reversible: each lane's prior target is captured as the rollback record. The 200 body carries applied/already_applied/plan_digest and moves[] — every entry has project, prior_ref (the empty string for an unset lane) and next_ref; all refs are sha256:8, never a raw destination.",
+        "description": "Body key destination_apply (SCHED-GAP-17084). Applies an approved batch of transitions all-or-nothing against the CURRENT store; a stale approval refuses the whole batch with 409 not_ready and writes nothing. Non-destructive and reversible: each lane's prior target is captured as the rollback record. The 200 body carries applied/already_applied/plan_digest and moves[] — every entry has project, prior_ref (the empty string for an unset lane) and next_ref; all refs are sha256:8, never a raw destination. An idempotent retry (applied=0, already_applied=N, moves=[]) reports the captured apply's plan_digest, so destination_rollback accepts that value.",
         "properties": {
           "approvals": {"type": "array", "items": {"$ref": "#/components/schemas/DestinationApproval"}, "description": "The transitions to apply; every one must still match the current store."}
         }

@@ -220,6 +220,9 @@ func TestDestinationApplyIsIdempotent(t *testing.T) {
 	if second.Applied != 0 || second.Already != 2 {
 		t.Fatalf("second apply applied=%d already=%d, want 0/2", second.Applied, second.Already)
 	}
+	if second.PlanDigest != first.PlanDigest {
+		t.Fatalf("second apply digest = %q, want the captured migration digest %q", second.PlanDigest, first.PlanDigest)
+	}
 	if len(writer.calls) != 0 {
 		t.Fatalf("second apply wrote %v, want no project writes", writer.calls)
 	}

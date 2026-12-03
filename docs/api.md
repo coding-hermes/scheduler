@@ -275,7 +275,7 @@ saw earlier cannot be applied to a store that moved since):
 | every approval's `from`/`to` still matches the plan | applied; every lane written |
 | an approval no longer matches (`stale_approval`), names a non-member, or duplicates another | **409**, `code: "not_ready"`, `refused:[{project,status}]`; nothing written |
 | the group has no APPROVED policy | **409**, `code: "not_ready"`; nothing written |
-| applying the same approvals again (lanes already on the target) | **200**, `applied:0`, `already_applied:N`, **no write at all** (groups JSONL stays byte-identical) |
+| applying the same approvals again (lanes already on the target) | **200**, `applied:0`, `already_applied:N`, **no write at all** (groups JSONL stays byte-identical); `plan_digest` is the captured migration's digest, so `destination_rollback` accepts it |
 | a project write fails mid-batch | the already-written lanes are restored, then 500; no ledger record |
 | rollback with no apply captured (never applied, or the newest change is already a rollback) | **409**, `code: "nothing_captured"`; nothing written |
 | rollback whose `plan_digest` names a different migration | **409**, `code: "digest_mismatch"`; nothing written |
