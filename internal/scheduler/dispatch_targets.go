@@ -56,6 +56,10 @@ type DispatchTarget struct {
 	Lane string `json:"lane"`
 	// Agent is the bus identity the work is handed to. Required.
 	Agent string `json:"agent"`
+	// Executor selects the transport. Empty retains the existing Crier path.
+	Executor     string `json:"executor"`
+	BunkerServer string `json:"bunker_server"`
+	BunkerScript string `json:"bunker_script"`
 	// Board is the board reference the agent resolves (path, or path@host for
 	// a remote box). Empty = derive from the lane's workdir (the fleet's
 	// .coding-hermes/board/tasks.jsonl convention).

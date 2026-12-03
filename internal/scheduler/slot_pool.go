@@ -811,7 +811,14 @@ func (p *SlotPool) spawn(proj PackedProject, tickID string, now time.Time, noDel
 		var st *SpawnedTick
 		var err error
 		if remoteLane {
-			st, err = p.dispatchRemote(context.Background(), proj, tickID, target, db)
+			switch target.Executor {
+			case "bunker":
+				st, err = p.dispatchBunker(context.Background(), proj, tickID, target, db)
+			case "", "crier":
+				st, err = p.dispatchRemote(context.Background(), proj, tickID, target, db)
+			default:
+				err = errors.New("unsupported dispatch executor")
+			}
 			if err != nil {
 				// LOUD, and deliberately WITHOUT a fallback to the gateway:
 				// a dispatch is what the scheduler decided to schedule, so a
