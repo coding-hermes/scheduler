@@ -7368,8 +7368,9 @@ tasks:
     and go test ./internal/api/... -count=1 exit 0. FAILIF: the retry response carries
     no digest a rollback accepts, or the retry writes any byte to the store, or the
     fix is claimed without a named passing test.'
-  status: in_progress
+  status: complete
   created_at: '2026-12-03T08:45:44.504010+00:00'
+  completed_at: '2026-12-03T09:10:52.954594+00:00'
 - id: DOGFOOD-042
   title: 'Local act CI red on a green native suite: three tests assume non-root and
     complete reaping'
@@ -7400,5 +7401,6 @@ tasks:
     quoted string; go test ./cmd/scheduler-dispatch -count=1 exits 0 with the existing
     docs_reference_test.go pin intact. FAILIF: the page and cmd/scheduler-dispatch/main.go
     still disagree, or the docs pin test is weakened or deleted.'
-  status: in_progress
+  status: complete
   created_at: '2026-12-03T08:45:48.838123+00:00'
+  completed_at: '2026-12-03T09:11:07.743077+00:00'
