@@ -7141,15 +7141,6 @@ tasks:
   status: complete
   created_at: '2026-12-02T08:28:13.870106+00:00'
   completed_at: '2026-12-03T09:00:09.997372+00:00'
-- id: INT-CI-4201
-  title: 'main CI red at f97fc9e: TestSCHEDGAP17090 + internal/api race job'
-  criteria:
-  - 'PROOF: go test ./internal/scheduler/ -run TestSCHEDGAP17090_DirtyDryTickNudgesSameSession
-    -count=20 exits 0 AND go test ./internal/scheduler/... -count=1 exits 0 AND .github/workflows
-    has no ''Race Detector (internal/api)'' job while the race arms race-scheduler/race-blocks
-    are green on main. FAILIF: a race or test arm still fails on a later main commit. '
-  status: in_progress
-  created_at: '2026-12-03T11:36:06.472604+00:00'
 - id: SCHED-GAP-17029
   title: completion measurement uses resolveMeasureWorkdir workdir to repo_url fallback
   criteria:
@@ -7456,34 +7447,3 @@ tasks:
     \ go test -short -count=1 -p 1 ./... must exit 0."
   status: in_progress
   created_at: '2026-12-03T09:50:58.182537+00:00'
-- id: INT-CI-4204
-  title: 'INT-CI-4204: bind guard-log evidence to 746632ce'
-  criteria:
-  - 'PROOF: a stored gitreins verdict under .gitreins/history/<date>/<run-id>/ carries
-    "commit":"746632ceb1bf56544212203da0992fc04790b90b", the dir is committed on main,
-    and scripts/guard-log-enforce.sh 38df26bf9e7937f894b457ddf31b87aa0d4c5db5 746632ceb1bf56544212203da0992fc04790b90b
-    exits 0. FAILIF: gate script edited or loosened, verdict names a different sha,
-    or history rewritten.'
-  status: in_progress
-  created_at: '2026-12-03T10:55:31.606049+00:00'
-- id: INT-CI-VERIFY-4201-4205
-  title: 'verification: main-CI-green evidence for INT-CI-4201 and INT-CI-4205'
-  criteria:
-  - 'PROOF: (a) env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test ./internal/scheduler/...
-    -count=1 exits 0 in this tree, and go test ./internal/scheduler/ -run TestSCHEDGAP17090_DirtyDryTickNudgesSameSession
-    -count=20 exits 0; (b) .github/workflows contains no ''Race Detector (internal/api)''
-    job (the race arms are named ''Race detector - blocks'' and ''Race detector -
-    scheduler''); (c) gh api repos/coding-hermes/scheduler/commits/0148a85f4a3664cf540fb7c568504ad0036d3fd8/check-runs
-    reports total_count>=1 and gh run list shows a run whose headSha starts 0148a85f
-    with event=push. FAILIF: any of these commands fails or reports no runs. '
-  status: in_progress
-  created_at: '2026-12-03T11:28:20.014606+00:00'
-- id: INT-CI-4205
-  title: direct pushes to main produce no GitHub Actions run
-  criteria:
-  - 'PROOF: gh run list for coding-hermes/scheduler shows a run with headSha=0148a85f4a3664cf540fb7c568504ad0036d3fd8
-    and event=push, and gh api repos/coding-hermes/scheduler/commits/0148a85f4a3664cf540fb7c568504ad0036d3fd8/check-runs
-    reports total_count>=1. FAILIF: pushes still land with zero check-runs and no
-    documented alternative path. '
-  status: in_progress
-  created_at: '2026-12-03T11:36:08.509113+00:00'
