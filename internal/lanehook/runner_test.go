@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -27,6 +28,33 @@ func script(t *testing.T, dir, name, body string) string {
 }
 
 func exists(p string) bool { _, err := os.Stat(p); return err == nil }
+
+// processState returns the state byte from /proc/<pid>/stat and whether the
+// PID entry exists. A missing entry means the process is gone. Linux formats
+// the line as "pid (comm) state ..."; comm can contain spaces, so parse from
+// the last ')'.
+func processState(pid int) (byte, bool) {
+	raw, err := os.ReadFile(fmt.Sprintf("/proc/%d/stat", pid))
+	if err != nil {
+		return 0, false
+	}
+	s := string(raw)
+	closeParen := strings.LastIndexByte(s, ')')
+	if closeParen < 0 || closeParen+2 >= len(s) {
+		return 0, false
+	}
+	return s[closeParen+2], true
+}
+
+// processLive reports whether pid is a running process. A zombie is not live:
+// its PID entry survives until the parent (or container init) reaps it, which
+// is exactly what a process-group SIGKILL can leave behind in act/Docker. A
+// live survivor still returns true, so callers that assert "no survivor" keep
+// a real failure arm.
+func processLive(pid int) bool {
+	state, ok := processState(pid)
+	return ok && state != 'Z' && state != 'X'
+}
 
 // T6: a closed PRE failure vetoes the tick and stops the remaining PRE steps.
 func TestPreClosedVeto(t *testing.T) {
@@ -126,12 +154,57 @@ func TestTimeoutKillsProcessGroup(t *testing.T) {
 	}
 	deadline := time.Now().Add(3 * time.Second)
 	for time.Now().Before(deadline) {
-		if !exists(fmt.Sprintf("/proc/%d", pid)) {
-			return // child reaped: the group kill worked
+		if !processLive(pid) {
+			return // child gone or a zombie: the group kill worked
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	t.Fatalf("grandchild %d survived the group kill", pid)
+	state, found := processState(pid)
+	t.Fatalf("grandchild %d is still LIVE after the group kill (proc state=%q found=%v)", pid, state, found)
+}
+
+// TestProcessLivenessDistinguishesLiveAndZombie pins the detector used by
+// TestTimeoutKillsProcessGroup. A live child must report live (the timeout
+// test's failure arm), while a killed-but-not-yet-reaped child is a zombie and
+// must report dead (the act/Docker no-reap case). Without the first arm, a
+// detector that always returned false would make the timeout assertion vacuous.
+func TestProcessLivenessDistinguishesLiveAndZombie(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skipf("requires /proc/<pid>/stat (GOOS=%s)", runtime.GOOS)
+	}
+
+	live := exec.Command("sleep", "30")
+	if err := live.Start(); err != nil {
+		t.Fatalf("start live child: %v", err)
+	}
+	t.Cleanup(func() {
+		_ = live.Process.Kill()
+		_ = live.Wait()
+	})
+	if !processLive(live.Process.Pid) {
+		t.Fatalf("live child %d reported dead; the timeout test's failure arm would be vacuous", live.Process.Pid)
+	}
+
+	zombie := exec.Command("sleep", "30")
+	if err := zombie.Start(); err != nil {
+		t.Fatalf("start zombie child: %v", err)
+	}
+	t.Cleanup(func() { _ = zombie.Wait() })
+	if err := zombie.Process.Kill(); err != nil {
+		t.Fatalf("kill zombie child: %v", err)
+	}
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		if state, found := processState(zombie.Process.Pid); found && (state == 'Z' || state == 'X') {
+			if processLive(zombie.Process.Pid) {
+				t.Fatalf("zombie child %d reported live", zombie.Process.Pid)
+			}
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	state, found := processState(zombie.Process.Pid)
+	t.Fatalf("child %d did not become a zombie after kill (proc state=%q found=%v)", zombie.Process.Pid, state, found)
 }
 
 // T9: retry policy runs up to N attempts and reports the attempt count.

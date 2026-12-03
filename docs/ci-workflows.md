@@ -115,6 +115,25 @@ Follow-up (maintainer decision, outside docs scope): consolidate the two
 files into one workflow so one badge is honest again, keeping every unique
 step listed above. Until then, keep both badges.
 
+## Local `act` runner posture
+
+The supported local `act` posture is a **non-root runner** — the same posture as
+GitHub-hosted `ubuntu-*` runners. All three act-sensitive tests below run their
+normal assertions there. An `act` container running as root is not the supported
+posture: root bypasses `chmod` permission bits, so a test whose premise is
+"mode 0500 denies writes" cannot make an honest assertion in that container.
+
+- `internal/blocks` — `TestJSONL_ReadOnlyParentDir` asserts that a write into a
+  `chmod 0500` parent fails. Under `euid 0` it skips with a named reason
+  (`requires non-root: euid=0 bypasses chmod mode bits`), because the test would
+  otherwise be asserting the wrong outcome.
+- `internal/lanehook` — `TestTimeoutKillsProcessGroup`, and
+  `internal/scheduler` — `TestSpawnTimeoutKillsProcessGroup`, kill a process
+  group and then assert no survivor. Some container inits do not reap the killed
+  grandchild, leaving a `/proc/<pid>` entry in state `Z` (zombie). Both tests
+  treat `Z` as dead and fail only on a **LIVE** process. A genuinely live
+  survivor still fails them; this is a liveness distinction, not a skip.
+
 ## `[ci skip]`
 
 Neither workflow documents a `[ci skip]` convention; no commit-message skip

@@ -114,6 +114,9 @@ func TestJSONL_WhitespaceOnlyLines(t *testing.T) {
 // --- 3. Read-only parent directory: write must fail and leave no .tmp files ---
 
 func TestJSONL_ReadOnlyParentDir(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skipf("requires non-root: euid=0 bypasses chmod mode bits, so a 0500 parent cannot deny a write; run as a non-root user")
+	}
 	dir := t.TempDir()
 	ro := filepath.Join(dir, "ro")
 	path := filepath.Join(ro, "groups.jsonl")
