@@ -215,19 +215,20 @@ func (lt *LifecycleTracker) ReconcileLateTickCommits(opts ReconcileOpts) (Reconc
 				}
 			}
 		}
-		workdir, ok := resolveMeasureWorkdir(lt.db, c.project)
-		if !ok {
-			// No git repo reachable from this project row — and none will
-			// appear later (workdir/repo_url are static row facts). Stamp
+		repoRes := resolveTickRepo(lt.db, c.project, c.id, "")
+		if !repoRes.ok() {
+			// No git repo reachable from this tick — neither the session it
+			// reported nor the project's static row facts name one. Stamp
 			// once so the row stops costing a scan; commits stays 0, which
 			// is the honest figure for an unmeasurable window.
 			rep.Unmeasurable++
-			rep.Skipped = append(rep.Skipped, c.id+": no git workdir for "+c.project)
+			rep.Skipped = append(rep.Skipped, c.id+": no git repo for "+c.project+": "+repoRes.Detail)
 			if opts.Apply {
 				lt.stampReconciled(c.id, now, &rep)
 			}
 			continue
 		}
+		workdir := repoRes.Dir
 
 		// The EXTENDED window: [spawned_at, spawned_at + 2×tick-wall] — the
 		// booking instant plus at most one extra wall of grace. The grace is
@@ -441,6 +442,20 @@ func measureTerminalWindow(db *sql.DB, project string, started, finished time.Ti
 	return countGitChanges(workdir, started, finished)
 }
 
+// measureTerminalWindowForTick is the tick-aware form: it resolves the
+// session-reported repo first (SCHED-GAP-17037) and measures the window
+// THERE. No resolvable repo is unmeasurable (-1/-1), never a shell-out into a
+// registered non-git directory that would fabricate a measured zero.
+func measureTerminalWindowForTick(db *sql.DB, project, tickID string, started, finished time.Time) (commits, files int) {
+	res := resolveTickRepo(db, project, tickID, "")
+	if !res.ok() {
+		log.Printf("WARN: %s tick=%s terminal window unmeasurable — %s — stamping -1/-1",
+			project, tickID, res.Detail)
+		return -1, -1
+	}
+	return countGitChanges(res.Dir, started, finished)
+}
+
 // resolveWorkdirOrDefault returns the git workdir a project's git accounting
 // (measurement, push, commit-split) must operate on: the resolved
 // resolveMeasureWorkdir checkout when one is resolvable, else the registered
@@ -497,4 +512,40 @@ func measureGatewayWindow(db *sql.DB, registeredWorkdir, project string, start, 
 		}
 	}
 	return countGitChanges(registeredWorkdir, start, end)
+}
+
+// measureGatewayWindowForTick is the completed path's tick-aware measurement:
+// resolve the tick's session-reported repo first (SCHED-GAP-17037), then the
+// pre-existing workdir/repo_url fallbacks. A tick whose session ran in a git
+// worktree the registered stand-in does not name is measured in that worktree;
+// no resolvable repo stays UNMEASURED (-1/-1), never a fabricated zero.
+func measureGatewayWindowForTick(db *sql.DB, registeredWorkdir, project, tickID string, start, end time.Time) (commits, files int) {
+	res := resolveTickRepo(db, project, tickID, registeredWorkdir)
+	if !res.ok() {
+		// Preserve the pre-17037 completed-path contract (SCHED-GAP-17044):
+		// when nothing resolves at all — a stand-in workdir with no session
+		// row and no local: repo_url — the window is the historical (0,0).
+		// Do this WITHOUT shelling git into the non-git directory; only a
+		// resolved repo is ever measured.
+		log.Printf("WARN: %s tick=%s gateway window has no resolvable repo — %s — legacy 0/0 (SCHED-GAP-17037)",
+			project, tickID, res.Detail)
+		return 0, 0
+	}
+	c, f, err := countGitChangesErr(res.Dir, start, end)
+	if err != nil {
+		log.Printf("WARN: %s tick=%s git window measurement failed in %s repo %s — stamping -1/-1: %v",
+			project, tickID, res.Source, res.Dir, err)
+		return -1, -1
+	}
+	return c, f
+}
+
+// resolveWorkdirForTickOrDefault returns the git target a tick's accounting
+// must operate on, falling back to the registered workdir only when no repo
+// resolves (the best-effort push path keeps its historical behaviour there).
+func resolveWorkdirForTickOrDefault(db *sql.DB, project, tickID, registeredWorkdir string) string {
+	if res := resolveTickRepo(db, project, tickID, registeredWorkdir); res.ok() {
+		return res.Dir
+	}
+	return registeredWorkdir
 }

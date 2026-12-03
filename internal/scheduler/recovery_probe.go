@@ -267,9 +267,30 @@ func runGitProbe(ctx context.Context, dir string, args ...string) (string, error
 	return string(raw), nil
 }
 
-// probeProjectRecovery resolves the lane's workdir from the project row and
-// probes it. A missing project row (or a NULL workdir) probes as not_probed —
-// the honest "we had nothing to look at".
-func probeProjectRecovery(ctx context.Context, db *sql.DB, project string) RecoveryProbe {
-	return probeWorktreeRecovery(ctx, projectWorkdirColumn(db, project))
+// probeProjectRecovery resolves the tick's real git target (the
+// session-reported repo first — SCHED-GAP-17037) and probes it. A missing
+// project row, a non-git stand-in workdir with no session repo, and a NULL
+// workdir all probe as not_probed — the honest "we had nothing to look at"
+// rather than shelling git into a directory that is not a repository.
+//
+// tickIDs is variadic for the compatibility three-argument form used by
+// callers that only have a project: it resolves the newest tick row. Every
+// lifecycle/probe caller that knows the exact tick passes it, so a re-probe
+// reads THIS tick's session, never a sibling's.
+func probeProjectRecovery(ctx context.Context, db *sql.DB, project string, tickIDs ...string) RecoveryProbe {
+	tickID := ""
+	if len(tickIDs) > 0 {
+		tickID = tickIDs[0]
+	}
+	if strings.TrimSpace(tickID) == "" {
+		tickID = latestTickForProject(db, project)
+	}
+	res := resolveTickRepo(db, project, tickID, "")
+	if !res.ok() {
+		return RecoveryProbe{
+			State:  RecoveryStateNotProbed,
+			Detail: "no repo for " + project + ": " + res.Detail,
+		}
+	}
+	return probeWorktreeRecovery(ctx, res.Dir)
 }

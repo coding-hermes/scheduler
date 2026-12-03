@@ -60,10 +60,11 @@ func harvestStrandedBoardRows(db *sql.DB, project, tickID string) {
 	// (SCHED-GAP-17045 seam): the registered workdir when it IS a git
 	// checkout, else repo_url's local: checkout — never the registered
 	// stand-in dir blind.
-	workdir, ok := resolveMeasureWorkdir(db, project)
-	if !ok {
+	res := resolveTickRepo(db, project, tickID, "")
+	if !res.ok() {
 		return
 	}
+	workdir := res.Dir
 	ctx, cancel := context.WithTimeout(context.Background(), boardHarvestTimeout)
 	defer cancel()
 

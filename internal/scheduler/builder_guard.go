@@ -407,8 +407,13 @@ WHERE t.status = 'running' AND t.pid = 0`)
 		}
 		// Git-window artifact check (d): commits or changed files inside the
 		// tick window are writes regardless of what the transcript shows.
-		if c.workdir != "" {
-			if commits, files := countGitChanges(c.workdir, spawned, now); commits > 0 || files > 0 {
+		// Resolve the tick's SESSION-reported repo first (SCHED-GAP-17037):
+		// the registered workdir may be a deliberately non-git stand-in.
+		// With no resolvable repo the check is unavailable, which keeps the
+		// pre-existing nudge behavior for such rows (never a shell-out into
+		// the non-git directory).
+		if repo := resolveTickRepo(l.db, c.project, c.id, c.workdir); repo.ok() {
+			if commits, files := countGitChanges(repo.Dir, spawned, now); commits > 0 || files > 0 {
 				continue
 			}
 		}

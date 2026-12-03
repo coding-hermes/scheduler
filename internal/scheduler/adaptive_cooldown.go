@@ -599,7 +599,12 @@ func classifyGitCommitsBounded(workdir string, since, until time.Time, claimed i
 // resolved dir. Returns (code, board, measured); measured=false means the
 // caller must fall back to legacy behavior (all commits count as progress).
 func persistGitCommitSignals(db *sql.DB, outcome TickOutcome, workdir string) (code, board int, measured bool) {
-	code, board, measured = classifyGitCommits(resolveWorkdirOrDefault(db, outcome.Project, workdir), outcome.Started, outcome.Commits)
+	res := resolveTickRepo(db, outcome.Project, outcome.TickID, workdir)
+	if !res.ok() {
+		code, board = -1, -1 // explicit unmeasured marker — a legal sentinel (columns are NOT NULL DEFAULT 0)
+	} else {
+		code, board, measured = classifyGitCommits(res.Dir, outcome.Started, outcome.Commits)
+	}
 	if !measured {
 		code, board = -1, -1 // explicit unmeasured marker — a legal sentinel (columns are NOT NULL DEFAULT 0)
 	}

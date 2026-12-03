@@ -161,7 +161,7 @@ func (p *SlotPool) scheduleCommitDisciplineResume(proj PackedProject, outcome Ti
 	// finalization; the tree may have been harvested since. This also is the
 	// hard bookkeeping guarantee — a .coding-hermes-only tree probes as
 	// no_changes and the nudge dies here.
-	probe := probeProjectRecovery(ctx, db, outcome.Project)
+	probe := probeProjectRecovery(ctx, db, outcome.Project, outcome.TickID)
 	if probe.State != RecoveryStateAvailable || probe.Modified+probe.Untracked <= 0 {
 		log.Printf("CD: %s tick=%s re-probe says %s (modified=%d untracked=%d bookkeeping=%d) — no nudge",
 			outcome.Project, outcome.TickID, probe.State, probe.Modified, probe.Untracked, probe.Bookkeeping)

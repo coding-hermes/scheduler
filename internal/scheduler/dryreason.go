@@ -220,6 +220,9 @@ func resolveDryReason(db *sql.DB, o TickOutcome) string {
 		return o.DryReason
 	}
 	workdir := projectWorkdirColumn(db, o.Project)
+	if res := resolveTickRepo(db, o.Project, o.TickID, workdir); res.ok() {
+		workdir = res.Dir
+	}
 	if waveManifestHasWorkers(workdir, o.TickID) {
 		log.Printf("DRY-REASON: %s tick=%s reason=%s source=wave_manifest workdir=%s", o.Project, o.TickID, DryReasonWavePersisted, workdir)
 		return DryReasonWavePersisted

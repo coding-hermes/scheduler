@@ -774,6 +774,31 @@ func (s *Spawner) measureProjectWindow(project PackedProject, start, end time.Ti
 	return countGitChanges(resolveWorkdirOrDefault(db, project.Name, project.Workdir), start, end)
 }
 
+// measureProjectWindowForTick is the tick-aware spawn-path measurement: the
+// session-reported repo wins (SCHED-GAP-17037), with the existing
+// workdir/repo_url resolution retained as the fallback. An unresolvable repo
+// is unmeasurable (-1/-1) — the same sentinel rule the other terminal sites
+// carry — rather than a shell-out into a stand-in directory.
+func (s *Spawner) measureProjectWindowForTick(project PackedProject, tickID string, start, end time.Time) (commits, files int) {
+	var db *sql.DB
+	if s != nil {
+		db = s.db
+	}
+	res := resolveTickRepo(db, project.Name, tickID, project.Workdir)
+	if !res.ok() {
+		log.Printf("WARN: %s tick=%s spawn window unmeasurable — %s — stamping -1/-1 (SCHED-GAP-17037)",
+			project.Name, tickID, res.Detail)
+		return -1, -1
+	}
+	c, f, err := countGitChangesErr(res.Dir, start, end)
+	if err != nil {
+		log.Printf("WARN: %s tick=%s spawn window measurement failed in %s repo %s — stamping -1/-1: %v",
+			project.Name, tickID, res.Source, res.Dir, err)
+		return -1, -1
+	}
+	return c, f
+}
+
 // bookGatewayTransportDeferral books a SCHED-GAP-203 transport deferral
 // WITHOUT a log announcement: the caller emits its own DEFERRED line naming
 // the actual cause. It carries transientGatewayDeferral's full booking
@@ -784,7 +809,7 @@ func (s *Spawner) measureProjectWindow(project PackedProject, start, end time.Ti
 // the "transient blip" wording of a gateway the daemon never had.
 func (s *Spawner) bookGatewayTransportDeferral(project PackedProject, tickID string, gwErr error, reqStart time.Time,
 	model, provider string, rate routerRate) *SpawnedTick {
-	commits, files := s.measureProjectWindow(project, reqStart, s.clock().Now())
+	commits, files := s.measureProjectWindowForTick(project, tickID, reqStart, s.clock().Now())
 	reason := gwErr.Error()
 	if ClassifyGatewayError(gwErr) == GatewayErrClassRateLimited429 {
 		reason = "gateway_rate_limited: " + reason
@@ -849,7 +874,7 @@ func (s *Spawner) bookGatewayTransportDeferral(project PackedProject, tickID str
 // pre-count (gwFailCommits/gwFailFiles) keeps its SCHED-GAP-119 rule.
 func (s *Spawner) tickDeadlineTimeout(project PackedProject, tickID string, gwErr error, reqStart time.Time,
 	wall time.Duration, model, provider string, rate routerRate, postTrace *GatewayPOSTTrace) *SpawnedTick {
-	commits, files := s.measureProjectWindow(project, reqStart, s.clock().Now())
+	commits, files := s.measureProjectWindowForTick(project, tickID, reqStart, s.clock().Now())
 	// SCHED-GAP-16941: a 3h wall only says "the budget ran out"; it cannot say
 	// WHICH phase consumed it. This booking happens inside the gateway POST, so
 	// the phase is gateway_call — name it, its elapsed time, and the related
@@ -2381,7 +2406,7 @@ func (s *Spawner) Spawn(project PackedProject, tickID string) (*SpawnedTick, err
 				// unconsumed entry would leak the map and could mislabel a
 				// later retry of the same tick id.
 				s.guardAborted(tickID)
-				commits, files := s.measureProjectWindow(project, reqStart, s.clock().Now())
+				commits, files := s.measureProjectWindowForTick(project, tickID, reqStart, s.clock().Now())
 				return &SpawnedTick{
 					TickID:        tickID,
 					Project:       project.Name,
@@ -2426,7 +2451,7 @@ func (s *Spawner) Spawn(project PackedProject, tickID string) (*SpawnedTick, err
 				// unconsumed entry would leak the map and could mislabel a
 				// later retry of the same tick id.
 				s.guardAborted(tickID)
-				commits, files := s.measureProjectWindow(project, reqStart, s.clock().Now())
+				commits, files := s.measureProjectWindowForTick(project, tickID, reqStart, s.clock().Now())
 				return &SpawnedTick{
 					TickID:        tickID,
 					Project:       project.Name,
@@ -2469,7 +2494,7 @@ func (s *Spawner) Spawn(project PackedProject, tickID string) (*SpawnedTick, err
 				// rule): a cancelled turn may have committed mid-window,
 				// and the guard-aborted row must keep those commits instead
 				// of zero-accounting them.
-				gCommits, gFiles := s.measureProjectWindow(project, reqStart, s.clock().Now())
+				gCommits, gFiles := s.measureProjectWindowForTick(project, tickID, reqStart, s.clock().Now())
 				return &SpawnedTick{
 					TickID:        tickID,
 					Project:       project.Name,
@@ -2667,7 +2692,7 @@ func (s *Spawner) Spawn(project PackedProject, tickID string) (*SpawnedTick, err
 				// still decided by the artifacts re-measured after it in
 				// Wait(), so an explained idle tick stays an idle tick.
 				if s.resolveIdleIntervention(project) && s.gateway != nil {
-					if c0, f0 := countGitChanges(project.Workdir, reqStart, s.clock().Now()); c0 == 0 && f0 == 0 {
+					if c0, f0 := s.measureProjectWindowForTick(project, tickID, reqStart, s.clock().Now()); c0 == 0 && f0 == 0 {
 						log.Printf("IDLE-INTERVENTION: %s tick=%s zero artifacts — firing ONE bounded in-session turn", project.Name, tickID)
 						ivCtx, ivCancel := context.WithTimeout(ctx, idleInterventionTimeout)
 						_, _, ierr := gwClient.SendResponseStream(ivCtx,
@@ -2831,7 +2856,7 @@ func (s *Spawner) Spawn(project PackedProject, tickID string) (*SpawnedTick, err
 				if postTrace != nil && postTrace.SessionID != "" {
 					stallSessionID = postTrace.SessionID
 				}
-				stallCommits, stallFiles := s.measureProjectWindow(project, reqStart, s.clock().Now())
+				stallCommits, stallFiles := s.measureProjectWindowForTick(project, tickID, reqStart, s.clock().Now())
 				if s.events != nil {
 					s.events.Emit(context.Background(), SeverityHigh, "spawn",
 						"gateway turn stalled — tick failed before tick-timeout", map[string]any{
@@ -3775,7 +3800,7 @@ func (st *SpawnedTick) Wait() TickOutcome {
 		// non-git dir; the lane's commits land in the repo_url checkout the
 		// gateway session pushed to) measured (0,0) here, and lifecycle
 		// stamped a real commit-and-push tick dry_run/no_changes.
-		commits, files := measureGatewayWindow(st.spawnerDB(), st.workdir, st.Project, st.reqStart, st.completeAt)
+		commits, files := measureGatewayWindowForTick(st.spawnerDB(), st.workdir, st.Project, st.TickID, st.reqStart, st.completeAt)
 		// SCHED-GAP-085: closure-evidence gate. A row closed within this
 		// tick's window with NO reasoning/commit_hash/worker_summary rejects
 		// the tick (lifecycle.Complete records status=failed/outcome=failed).
@@ -3842,7 +3867,7 @@ func (st *SpawnedTick) Wait() TickOutcome {
 				// STRANDED even though its commits exist in the repo_url checkout.
 				// Unresolvable projects keep the legacy registered-dir behavior;
 				// best-effort either way — a push failure never fails the tick.
-			} else if ok, detail := pushTickWork(resolveWorkdirOrDefault(st.spawnerDB(), st.Project, st.workdir)); ok {
+			} else if ok, detail := pushTickWork(resolveWorkdirForTickOrDefault(st.spawnerDB(), st.Project, st.TickID, st.workdir)); ok {
 				log.Printf("TICK: %s %s → push %s", st.Project, st.TickID, detail)
 			} else {
 				log.Printf("TICK: %s %s → push STRANDED (%s)", st.Project, st.TickID, detail)

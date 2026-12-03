@@ -180,7 +180,7 @@ func (p *SlotPool) scheduleNoopRetry(proj PackedProject, outcome TickOutcome, no
 	// claim about the run. The hard bookkeeping guarantee rides the same
 	// re-probe: a .coding-hermes-only delta probes as no_changes and never
 	// blocks the retry.
-	probe := probeProjectRecovery(ctx, db, outcome.Project)
+	probe := probeProjectRecovery(ctx, db, outcome.Project, outcome.TickID)
 	if probe.State != RecoveryStateNoChanges {
 		log.Printf("NOOP-RETRY: %s tick=%s re-probe says %s (modified=%d untracked=%d bookkeeping=%d) — no retry (content belongs to the commit-discipline class)",
 			outcome.Project, outcome.TickID, probe.State, probe.Modified, probe.Untracked, probe.Bookkeeping)
@@ -194,6 +194,9 @@ func (p *SlotPool) scheduleNoopRetry(proj PackedProject, outcome TickOutcome, no
 	workdir := proj.Workdir
 	if workdir == "" {
 		workdir = projectWorkdirColumn(db, outcome.Project)
+	}
+	if res := resolveTickRepo(db, outcome.Project, outcome.TickID, workdir); res.ok() {
+		workdir = res.Dir
 	}
 	ready, ok := boardWorkableRows(workdir)
 	if !ok {

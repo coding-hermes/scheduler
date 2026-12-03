@@ -512,7 +512,7 @@ func (lt *LifecycleTracker) complete(outcome TickOutcome, repairAware bool) (Rep
 	// a deferral is not a failure and its own path already pre-counts.
 	if (outcome.Status == TickFailed || outcome.Status == TickTimeout) &&
 		outcome.Commits == 0 && outcome.FilesChanged == 0 && lt.db != nil {
-		outcome.Commits, outcome.FilesChanged = measureTerminalWindow(lt.db, outcome.Project, outcome.Started, outcome.Finished)
+		outcome.Commits, outcome.FilesChanged = measureTerminalWindowForTick(lt.db, outcome.Project, outcome.TickID, outcome.Started, outcome.Finished)
 	}
 	// SCHED-GAP-1653: resolve this tick's dispatch accountability pair and
 	// apply criterion 3's gate — never book 'done' without a landed
@@ -575,7 +575,7 @@ func (lt *LifecycleTracker) complete(outcome TickOutcome, repairAware bool) (Rep
 	// outcome that already carries one (the spawn path probes BEFORE calling
 	// in, so it and the repair decision see the same evidence) is respected.
 	if outcome.RecoveryState == "" && recoveryProbeOwed(outcome) {
-		probe := probeProjectRecovery(context.Background(), lt.db, outcome.Project)
+		probe := probeProjectRecovery(context.Background(), lt.db, outcome.Project, outcome.TickID)
 		outcome.RecoveryState, outcome.RecoveryDetail = probe.State, probe.Detail
 		log.Printf("RECOVERY: %s tick=%s state=%s %s", outcome.Project, outcome.TickID, probe.State, probe.Detail)
 	}
