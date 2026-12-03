@@ -7085,18 +7085,6 @@ tasks:
   status: complete
   created_at: '2026-12-02T02:47:52.150499+00:00'
   completed_at: '2026-12-02T02:52:21.468125+00:00'
-- id: DOGFOOD-045
-  title: Reject cross-origin MCP transport requests (DNS rebinding)
-  criteria:
-  - 'PROOF: POST /mcp with Origin: https://evil.example returns HTTP 4xx (403 preferred)
-    with no tool payload and a test under internal/mcp asserts it; a request with
-    no Origin still completes initialize/list_tools/call_tool fleet_status; a same-origin
-    browser request is still accepted so the dashboard keeps working; the REST read
-    surface is covered by the same validation or the S06:351 CORS reasoning is corrected
-    to name DNS rebinding. FAILIF: the foreign-origin request reaches a tool, or no
-    test pins the refusal.'
-  status: in_progress
-  created_at: '2026-12-02T08:27:58.327149+00:00'
 - id: DOGFOOD-041
   title: --verify-board must refuse torn and malformed JSONL
   criteria:
@@ -7338,3 +7326,30 @@ tasks:
   status: complete
   created_at: '2026-12-02T22:03:33.608227+00:00'
   completed_at: '2026-12-02T22:14:10.881686+00:00'
+- id: SCHED-GAP-16943
+  title: 'agent execution MVP: per-agent restricted router keys + python runner +
+    tick accounting'
+  criteria:
+  - '1. restricted key per agent with model allowlist. 2. python runner posts /v1/chat/completions,
+    executes returned command, writes artifacts, prints JSON. 3. dispatch via bunker
+    exec. 4. scheduler records executor=bunker:<agent> model provider tokens exit
+    codes. 5. falsifier on real agent: MODEL_HTTP=200, generated Go compiles+runs,
+    pgrep go on control box=0. 6. no secret in argv/logs/rows/artifacts.'
+  status: in_progress
+  created_at: '2026-12-03T01:09:03.242975+00:00'
+- id: DOGFOOD-045
+  title: MCP cross-origin (DNS rebinding) rejection on /mcp
+  criteria:
+  - 'PROOF: POST /mcp with ''Origin: https://evil.example'' against a daemon built
+    from this tree returns HTTP 4xx (403 preferred) with a plain-text refusal naming
+    the guard and no JSON-RPC envelope or tool payload; POST /mcp with NO Origin header
+    returns a JSON-RPC result for initialize; POST with Origin matching the daemon''s
+    own loopback host returns 200; internal/mcp/origin_test.go asserts the foreign-origin
+    refusal plus no-Origin and same-origin acceptance through the real Handler();
+    specs/S06-rest-api.md states the DNS-rebinding reasoning and the REST out-of-scope
+    posture. FAILIF: a foreign Origin yields 2xx or any tool payload, a no-Origin
+    request is refused, same-origin dashboard traffic is refused, or go build ./...
+    / go vet ./... / go test ./internal/mcp/... fails.'
+  status: complete
+  created_at: '2026-12-03T02:03:18.758057+00:00'
+  completed_at: '2026-12-03T02:05:29.792412+00:00'
