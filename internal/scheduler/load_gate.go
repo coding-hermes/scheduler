@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"log"
+	"math"
 	"sync"
 )
 
@@ -29,8 +30,8 @@ import (
 //     loadavg decay — the same number uptime prints).
 
 var (
-	loadThreshold float64
-	loadMu        sync.RWMutex
+	loadThreshold, loadHardThreshold float64
+	loadMu                           sync.RWMutex
 )
 
 // SetLoadGateThreshold installs the global threshold (0 disables the gate).
@@ -61,15 +62,7 @@ func loadGateThreshold() float64 {
 // average is at or above the threshold (i.e. new spawns should defer).
 // Missing telemetry → fail open (never block on absent data).
 func loadGateActive() bool {
-	t := loadGateThreshold()
-	if t <= 0 {
-		return false
-	}
-	l1, ok := currentLoad1m()
-	if !ok {
-		return false
-	}
-	return l1 >= t
+	return !projectLoadDecision(nil, "", "").allow
 }
 
 // loadGateSnapshot returns the reading and threshold for LOGGING (Bane
@@ -106,12 +99,51 @@ func namespaceLoadGateOff(db *sql.DB, nsID string) bool {
 	return mode == "off"
 }
 
-// LoadGateShouldDefer is the single decision point called from
-// SlotPool.spawn. True = defer this spawn (work stays queued, re-picked
-// on the next evaluation when load drops below threshold).
-func LoadGateShouldDefer(db *sql.DB, nsID string) bool {
-	if !loadGateActive() {
-		return false
+// SetLoadGateHardThreshold sets the load at which batch lanes also defer.
+// Without a hard threshold above the soft floor, the original single gate applies.
+func SetLoadGateHardThreshold(threshold float64) {
+	loadMu.Lock()
+	defer loadMu.Unlock()
+	loadHardThreshold = threshold
+}
+
+type loadDecision struct {
+	allow  bool
+	tier   string
+	nice   int
+	reason string
+}
+
+func decideLoad(load, soft, hard float64, batch, off bool) loadDecision {
+	switch {
+	case off || soft <= 0 || load < soft:
+		return loadDecision{true, "normal", 0, "unrestricted"}
+	case !(load < hard) || math.IsInf(hard, 1):
+		return loadDecision{false, "hard_blocked", 0, "at capacity"}
+	case batch:
+		return loadDecision{true, "batch", 19, "background lane"}
+	default:
+		return loadDecision{false, "interactive_blocked", 0, "above soft floor"}
 	}
-	return !namespaceLoadGateOff(db, nsID)
+}
+
+func projectLoadDecision(db *sql.DB, ns, name string) loadDecision {
+	loadMu.RLock()
+	soft, hard := loadThreshold, loadHardThreshold
+	loadMu.RUnlock()
+	var load float64
+	if soft > 0 {
+		var ok bool
+		load, ok = currentLoad1m()
+		if !ok {
+			return loadDecision{true, "normal", 0, "missing telemetry"}
+		}
+	}
+	// Only named satellite roles enter the batch band.
+	return decideLoad(load, soft, hard, IsRoleSuffixLane(name), soft > 0 && load >= soft && namespaceLoadGateOff(db, ns))
+}
+
+// LoadGateShouldDefer reports the interactive admission verdict for a namespace.
+func LoadGateShouldDefer(db *sql.DB, nsID string) bool {
+	return !projectLoadDecision(db, nsID, "").allow
 }

@@ -306,7 +306,8 @@ func (l *Loop) resumeOrphans(trigger string) {
 		// load drops. Measured consequence of not doing this (probe,
 		// 2026-09-18): nudge_count 0→1 and a 'queued' nudge row that never
 		// left the queue, even after the gate reopened.
-		if LoadGateShouldDefer(l.db, nsID) {
+		admission := projectLoadDecision(l.db, nsID, o.project)
+		if !admission.allow {
 			l1, _ := currentLoad1m()
 			log.Printf("RESUME: deferring orphaned tick %s (project %s) — load gate active for namespace %q (load %.2f >= threshold %.2f); no nudge consumed",
 				o.id, o.project, nsID, l1, loadGateThreshold())
@@ -343,6 +344,7 @@ func (l *Loop) resumeOrphans(trigger string) {
 			log.Printf("RESUME: classify nudge tick %s: %v", tickID, err)
 			continue
 		}
+		packed.loadAdmission = admission
 		if err := l.lifecycle.Enqueue(o.project, tickID); err != nil {
 			log.Printf("RESUME: enqueue nudge tick %s: %v", tickID, err)
 			continue

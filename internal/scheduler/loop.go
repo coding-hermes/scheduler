@@ -1396,11 +1396,13 @@ func (l *Loop) spawnNowTargetedWithSource(project database.Project, agent, nudge
 	// row sat queued with no event naming why, and the only signal was the
 	// 409 from the next SpawnNow (ErrProjectRunning) — which reads like a
 	// stuck tick rather than a gate decision.
-	if LoadGateShouldDefer(l.db, proj.NamespaceID) {
+	proj.loadAdmission = projectLoadDecision(l.db, proj.NamespaceID, proj.Name)
+	if !proj.loadAdmission.allow {
 		// Same exemption as the evaluation path: a remote-dispatch lane does
 		// its work on another host, so this host's load cannot make it unsafe.
 		// The row still exists and the tick still runs — but on the node.
 		if tgt, ok, terr := resolveSpawnTarget(proj); terr == nil && ok && tgt.IsEnabled() {
+			proj.loadAdmission = loadDecision{true, "normal", 0, "remote dispatch"}
 			log.Printf("LOAD-GATE: bypassed for %s (tick %s) — work runs on %s (remote dispatch)",
 				proj.Name, tickID, tgt.Agent)
 		} else {
@@ -2366,10 +2368,9 @@ func (c admissionCandidate) effectiveAdmissionMode() string {
 // admissionNSCounts is the per-namespace state the ADMIT header carries,
 // read once per namespace per pass (not once per candidate).
 type admissionNSCounts struct {
-	cap            int  // namespaces.max_concurrent (0 = unlimited)
-	inflightRun    int  // ticks RUNNING in the namespace (DB)
-	inflightQueued int  // spawn attempts holding a namespace claim
-	loadGateBlocks bool // SlotPool.spawn would defer a spawn into this ns
+	cap            int // namespaces.max_concurrent (0 = unlimited)
+	inflightRun    int // ticks RUNNING in the namespace (DB)
+	inflightQueued int // spawn attempts holding a namespace claim
 }
 
 // admissionDecision is one project's decision in one evaluation pass.
@@ -2921,7 +2922,6 @@ func (l *Loop) emitAdmissionPass(now time.Time, packed []PackedProject) int64 {
 				cap:            namespaceCapDB(l.db, c.NS),
 				inflightRun:    namespaceRunningDB(l.db, c.NS),
 				inflightQueued: l.admissionNamespaceQueued(c.NS),
-				loadGateBlocks: LoadGateShouldDefer(l.db, c.NS),
 			}
 			nsStats[c.NS] = st
 		}
@@ -2937,7 +2937,7 @@ func (l *Loop) emitAdmissionPass(now time.Time, packed []PackedProject) int64 {
 			// spawn (SCHED-GAP-171: it now runs in the evaluate LOOP, just
 			// below the emitAdmissionPass call) — that deferral IS the
 			// answer to "why is this not running", so it is its own reason.
-			if st.loadGateBlocks {
+			if !projectLoadDecision(l.db, c.NS, c.Name).allow {
 				d.Reason = AdmissionReasonLoadGate
 			} else {
 				d.Reason = AdmissionReasonOK

@@ -75,7 +75,8 @@ type ResolvedConfig struct {
 	TasksPacing string `json:"tasks_pacing"`
 	// LoadGateThreshold (SCHED-GAP-125): defer new spawns while the 1-minute
 	// load average is at or above this value. 0 = the gate is off.
-	LoadGateThreshold float64 `json:"load_gate_threshold"`
+	LoadGateThreshold     float64 `json:"load_gate_threshold"`
+	LoadGateHardThreshold float64 `json:"load_gate_hard_threshold"`
 
 	// SpawnMemLimitMB (ADV-R11, GAP-048 cure): per-spawn RLIMIT_AS memory
 	// cap in MiB for spawned foreman processes. 0 = off (default — no

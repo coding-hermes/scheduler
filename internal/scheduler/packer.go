@@ -13,6 +13,7 @@ import (
 
 // PackedProject is a project selected to run in this tick.
 type PackedProject struct {
+	loadAdmission    loadDecision
 	Name             string
 	LaneClass        string // canonical lane class; empty/unknown keeps legacy router behavior
 	Priority         float64
