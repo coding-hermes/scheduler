@@ -1385,7 +1385,14 @@ func main() {
 	// the deny-all policy — every federation read on every transport is
 	// refused op_not_allowed until the operator publishes ops. Resolved
 	// once at boot, immutable after arming (the auth-config shape).
-	if rootFed, err := config.LoadRootConfig(*configFile); err == nil {
+	//
+	// SCHED-GAP-17015: resolve the path before loading. A bare first boot has
+	// no --config, and passing the empty flag value made the diagnostic name
+	// "config" without a location and print a doubled "stat : stat :". The
+	// historical default is named instead; a missing default is a normal
+	// first-run state (INFO), while a missing explicit --config stays loud.
+	fedConfigPath, fedConfigExplicit := resolveFederationConfigPath(*configFile)
+	if rootFed, err := config.LoadRootConfig(fedConfigPath); err == nil {
 		grants := make([]api.FederationReadGrant, 0, len(rootFed.Federation.Allow))
 		for caller, g := range rootFed.Federation.Allow {
 			grants = append(grants, api.FederationReadGrant{Caller: caller, Ops: g.Ops})
@@ -1393,7 +1400,7 @@ func main() {
 		apiServer.SetFederationReadPolicy(api.ResolveFederationReadPolicy(grants))
 		log.Printf("FEDERATION: read policy armed (%d caller grant(s))", len(grants))
 	} else {
-		log.Printf("FEDERATION: read policy DENY-ALL ([federation] config not loadable: %v)", err)
+		log.Print(federationConfigUnavailableLine(fedConfigPath, fedConfigExplicit, err))
 	}
 	// SCHED-GAP-1575-B: arm the heavy-read request deadline BEFORE the
 	// resolved-config snapshot below, so the deadline actually enforced and

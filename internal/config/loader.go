@@ -651,7 +651,12 @@ func LoadFleetConfig(path string) (*FleetConfig, error) {
 // a silent no-op).
 func LoadRootConfig(path string) (*RootConfig, error) {
 	if _, err := os.Stat(path); err != nil {
-		return nil, fmt.Errorf("stat config %s: %w", path, err)
+		// Return the os.PathError as-is: it already names the path and the
+		// failed operation. Wrapping it with "stat config <path>" duplicated
+		// the stat when the caller passed an empty path, producing the
+		// misleading "stat config : stat : no such file" boot line
+		// (SCHED-GAP-17015).
+		return nil, err
 	}
 	var cfg RootConfig
 	if _, err := toml.DecodeFile(path, &cfg); err != nil {
