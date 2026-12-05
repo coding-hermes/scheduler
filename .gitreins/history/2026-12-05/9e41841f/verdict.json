@@ -1,0 +1,64 @@
+{
+  "task_id": "SCHED-GAP-17035",
+  "task_title": "Two-tier load gate: batch/drain lanes spawn at nice 19 between soft floor and hard cap",
+  "task_criteria": [
+    "PROOF: a new test file internal/scheduler/two_tier_load_gate_test.go exists in the committed tree and asserts that a batch-marked lane spawns at host load 21-24 with nice 19 declared while an interactive lane is refused at load 21, and the tick receipt records the tier used; go test ./internal/scheduler/... ./internal/database/... -count=1 exits 0. FAILIF: a batch lane spawns through the soft gate at normal priority, or an interactive lane also passes at soft-gate load."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/coding-hermes-scheduler/coding-herms-scheduler",
+  "branch": "main",
+  "commit": "1f881c4ade8879c97d4c074b21d810887135ab0a",
+  "pass_class": "tier1-only",
+  "tier2_skipped": true,
+  "working_tree_content_fingerprint": "74954878a7ab44ec4680c79d2736f17e423fa2b4c5e6c9a2ace148e5b753d302",
+  "working_tree_dirty_path_count": 0,
+  "items": [],
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch",
+      "steps": [
+        {
+          "id": "guard",
+          "type": "script",
+          "passed": true,
+          "output": "WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-scheduler: the guard would be cut off mid-run and report a fail-open PASS. Raising this run's budget to 1920s \u2014 set guards.hook_timeout above guards.test_timeout to fix it at the source.\nTier 1: DEGRADED PASS (skips: go_build=No Go files staged, go_lint=No Go files staged, go_tests=No Go files staged)  (test mode: full, scope: staged (index))\n  \u2713 secrets \u2014 clean (gitleaks + builtin cross-check); scanners: nice=nice -n 10\n  ~ go_build \u2014 skipped (No Go files staged)\n  ~ go_lint \u2014 skipped (No Go files staged)\n  ~ go_tests \u2014 skipped (No Go files staged)\n  guard log: /home/kara/coding-hermes-scheduler/coding-herms-scheduler/.gitreins/logs/guard-20261205T065727.383031Z.log\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "review_scope": "repo-read",
+  "summary": "Stage tier1: PASS\n    \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch\n\nReview scope: repo-read (whole worktree)\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-05T06:57:27.949145",
+  "version": "0.23.0",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-05T06:57:28.007533+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 31788,
+        "truncated": false,
+        "source": "git show 1f881c4ade88"
+      }
+    ],
+    "task_id": "SCHED-GAP-17035"
+  }
+}

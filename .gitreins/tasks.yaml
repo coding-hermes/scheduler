@@ -7290,8 +7290,9 @@ tasks:
     tick receipt records the tier used; go test ./internal/scheduler/... ./internal/database/...
     -count=1 exits 0. FAILIF: a batch lane spawns through the soft gate at normal
     priority, or an interactive lane also passes at soft-gate load.'
-  status: in_progress
+  status: complete
   created_at: '2026-12-02T21:42:30.566355+00:00'
+  completed_at: '2026-12-05T06:59:39.203602+00:00'
 - id: DOC-42
   title: docs/reference/root-toml.md scheduler key table must cover every SchedulerConfig
     key
@@ -7445,8 +7446,9 @@ tasks:
     \ DRY-RUN: scheduler Go code plus tests and one migration only; no gateway change,\
     \ no config change. go build ./... and go vet ./... must exit 0 and env -u SCHEDULER_OPERATOR_RESTART_APPROVED\
     \ go test -short -count=1 -p 1 ./... must exit 0."
-  status: in_progress
+  status: complete
   created_at: '2026-12-03T09:50:58.182537+00:00'
+  completed_at: '2026-12-05T07:04:50.178290+00:00'
 - id: SCHED-GAP-16977
   title: Host load attribution probe + heavy-job policy
   criteria:
