@@ -2284,3 +2284,4 @@
 {"event_type": "task_updated", "actor": "foreman", "task_id": "README-25", "id": 1796259640199064637, "timestamp": "2026-12-05T14:41:52Z", "detail": "{\"status\":\"pending\"}"}
 {"event_type": "task_updated", "actor": "foreman", "task_id": "SCHED-GAP-1706", "id": 1796259640199064638, "timestamp": "2026-12-05T14:42:57Z", "detail": "{\"status\":\"in_progress\"}"}
 {"event_type": "task_completed", "actor": "foreman", "task_id": "SCHED-GAP-17036", "id": 1796259640199064639, "timestamp": "2026-12-05T14:45:03Z", "detail": "{\"status\":\"complete\",\"evidence_run_id\":\"c40a4339\"}"}
+{"event_type": "task_completed", "actor": "foreman", "task_id": "INT-CI-4206", "id": 1796259640199064640, "timestamp": "2026-12-05T14:56:45Z", "detail": "{\"status\":\"complete\",\"evidence_run_id\":\"b3505b9a\"}"}
