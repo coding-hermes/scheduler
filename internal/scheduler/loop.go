@@ -147,6 +147,12 @@ type Loop struct {
 	// by the health pass when the 24h cadence turns over.
 	lastDailyResidueReport time.Time
 	dailyMu                sync.Mutex
+	// SCHED-GAP-1706: periodic worker-janitor cadence gate — the last
+	// timestamp the tick_workers janitor ran outside of boot. Guarded by
+	// janitorMu; advanced by the 60s reaper pass when the 15m cadence
+	// turns over.
+	lastWorkerJanitorRun time.Time
+	janitorMu            sync.Mutex
 	// lastEvalNs (SCHED-GAP-1621) is an atomic write-through mirror of
 	// lastEval, read by LastEvalTime() so /api/v1/status and /health never
 	// take Loop.mu. evaluate() holds the WRITE lock across the whole pack
@@ -841,6 +847,15 @@ func (l *Loop) Run() {
 			// Never fails the reaper.
 			if killed := l.sessionPollLoopPass(l.clock().Now()); killed > 0 {
 				log.Printf("POLL-LOOP: pass complete — %d poll-looping session(s) terminated", killed)
+			}
+			// SCHED-GAP-1706: the tick_workers janitor rides the same pass,
+			// gated to a 15m cadence inside periodicWorkerJanitorPass (the
+			// SCHED-GAP-1670 gate pattern), so running worker rows whose
+			// tick goes terminal while the daemon stays up are repaired
+			// periodically instead of only at boot. Best-effort by
+			// contract; never fails the reaper.
+			if flipped := l.periodicWorkerJanitorPass(l.nowLocked()); flipped > 0 {
+				log.Printf("WORKER-JANITOR: periodic pass flipped %d running worker row(s) to abandoned", flipped)
 			}
 		case <-healthTicker.C:
 			// SCHED-GAP-131: periodic flush of the in-memory feature-usage

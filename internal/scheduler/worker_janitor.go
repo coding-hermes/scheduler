@@ -24,13 +24,16 @@ import (
 // (UPDATE, never DELETE, so tick attribution stays reconstructable) and
 // leaves every other row untouched.
 //
-// CALLED FROM: Loop.Run (loop.go), once per boot, after
-// cleanDanglingOnStartup and reapStaleQueuedRows and BEFORE the resume nudge
-// (resumeOrphansAtStartup) — so the resume scan, the in-flight dedup, and
-// the namespace-cap admission count never see a leaked running worker row
-// from this process forward. Runtime reaps keep abandoning their own workers
-// via reapWaveAbandoned; this is the repair for rows that leaked before
-// those steps existed.
+// CALLED FROM: Loop.Run (loop.go) at boot, after cleanDanglingOnStartup and
+// reapStaleQueuedRows and BEFORE the resume nudge (resumeOrphansAtStartup) —
+// so the resume scan, the in-flight dedup, and the namespace-cap admission
+// count never see a leaked running worker row from this process forward —
+// AND periodically from the loop's 60s reaper pass (periodicWorkerJanitorPass,
+// 15m cadence), so rows whose tick goes terminal while the daemon stays up
+// are repaired without waiting for the next restart (SCHED-GAP-1706: the
+// live fleet accumulated 49 such rows across a multi-day daemon uptime).
+// Runtime reaps keep abandoning their own workers via reapWaveAbandoned;
+// this is the repair for rows that leaked before those steps existed.
 //
 // NOT CLASSIFIED (deliberately untouched):
 //   - worker rows already in 'done' or 'abandoned' (any non-running state) —
@@ -130,4 +133,34 @@ func (l *Loop) reapOrphanedWorkerRows() int {
 		log.Printf("WORKER-JANITOR: abandoned %d stale tick_workers row(s) — tick terminal or older than the wave cap (SCHED-GAP-1706, attribution rows kept)", abandoned)
 	}
 	return abandoned
+}
+
+// workerJanitorInterval is the cadence at which the running loop re-runs the
+// SCHED-GAP-1706 janitor pass (15m): slow enough that the pass stays a
+// rounding error on the 60s reaper, fast enough that a leak never
+// accumulates across a multi-day daemon uptime.
+const workerJanitorInterval = 15 * time.Minute
+
+// periodicWorkerJanitorPass is the loop-side cadence gate for the
+// SCHED-GAP-1706 janitor (same shape as dailyCooldownResidueCheck,
+// SCHED-GAP-1670): wired into the 60s reaper pass, it re-runs
+// reapOrphanedWorkerRows only when workerJanitorInterval has elapsed since
+// the last periodic pass, so 14 of the passes do one mutex-guarded time
+// comparison and the 15th does the (cheap, indexed) janitor query.
+//
+// The gate starts at zero time, so the first periodic pass is due
+// immediately — harmless, because the pass is idempotent (rows it would
+// flip were already flipped by the boot-time call). Every time source
+// flows from the nowTs argument: sim-clock friendly.
+func (l *Loop) periodicWorkerJanitorPass(nowTs time.Time) int {
+	l.janitorMu.Lock()
+	due := nowTs.Sub(l.lastWorkerJanitorRun) >= workerJanitorInterval
+	if due {
+		l.lastWorkerJanitorRun = nowTs
+	}
+	l.janitorMu.Unlock()
+	if !due {
+		return 0
+	}
+	return l.reapOrphanedWorkerRows()
 }
