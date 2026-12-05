@@ -7447,3 +7447,13 @@ tasks:
     \ go test -short -count=1 -p 1 ./... must exit 0."
   status: in_progress
   created_at: '2026-12-03T09:50:58.182537+00:00'
+- id: SCHED-GAP-16977
+  title: Host load attribution probe + heavy-job policy
+  criteria:
+  - 'PROOF: ops/load-attribution-selftest.sh prints 17 checks passed; ops/load-attribution.sh
+    --limit 1 exits 0 with verdict OK on an idle host and names each heavy job with
+    pid, cwd and cmdline digest; docs/load-attribution.md documents at most ONE heavy
+    job per host. FAILIF: an idle host reports a nonzero heavy-job count, the probe
+    never names the holder, or no documented policy exists.'
+  status: in_progress
+  created_at: '2026-12-05T05:34:27.111583+00:00'
