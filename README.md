@@ -1212,7 +1212,7 @@ MCP JSON-RPC at `http://127.0.0.1:9090/mcp`. AI agents can control the scheduler
 
 ### Authentication
 
-All mutating MCP tools (the `fleet_*` write tools, `project_*`, `groups_*`, `deploy_*`) require the operator credential — the same one used for REST mutations (see [docs/api.md §0 Authentication](docs/api.md#0-authentication-sched-gap-1602)). The read-only tools (`fleet_projects`, `fleet_namespaces`, `tick_get`, `config_get`, `queue_get`, `metrics_get`, `features_*`, `cooldown_residue`, `events_list`, `gateway_errors`, `fed_peer_status`, `fed_fleet_status`, `fed_projects_list`, `fed_queue_get`, `fed_ticks_list`, `fed_events_list`) are accessible without authentication.
+All mutating MCP tools (the `fleet_*` write tools, `project_*`, `groups_*`, `deploy_*`) require the operator credential — the same one used for REST mutations (see [docs/api.md §0 Authentication](docs/api.md#0-authentication-sched-gap-1602)). The read-only tools (`fleet_projects`, `namespaces_list`, `tick_get`, `config_get`, `queue_get`, `metrics_get`, `features_*`, `cooldown_residue`, `events_list`, `gateway_errors`, `fed_peer_status`, `fed_fleet_status`, `fed_projects_list`, `fed_queue_get`, `fed_ticks_list`, `fed_events_list`) are accessible without authentication.
 
 Configure the operator credential via one of:
 
