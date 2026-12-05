@@ -1,0 +1,143 @@
+commit a4ce593e11581b5125a2b044360040e3b802357c
+Author:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+AuthorDate: Sat Dec 5 18:21:50 2026 -0500
+Commit:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+CommitDate: Sat Dec 5 18:21:50 2026 -0500
+
+    fix(qa): tests-cell OK verdict carries parsed 'packages ok=N/M' evidence (QA-CHS-200)
+    
+    An OK tests verdict must be falsifiable after the agent is destroyed: the
+    detail now carries 'packages ok=N/M from tests.log' parsed from the SAME
+    per-cell go test stream that produced rc, plus FAILing package names
+    (pytest/cargo/vitest 'N passed' streams parsed as fallback). A zero-count
+    or unparsable stream grades UNVERIFIED, never a bare '(rc=0)' OK.
+    
+    Verification: test_bunker_qa_tests_ok_summary.sh — 12/12 arms green
+    (bash -n, extraction parse, go stream 2/3 with failing name, 26/26
+    scheduler-battery scenario, empty and junk streams refused rc=1, pytest
+    summary, OK-branch wiring, UNVERIFIED arm).
+    
+    Row: coding-hermes-scheduler QA-CHS-200. Recovered from stranded
+    worker worktree (tick 2026-12-05-18-44-03; worker died before commit).
+    
+    Co-authored-by: Alexis Okuwa <wojonstech@gmail.com>
+---
+ bunker-qa.sh                       | 36 ++++++++++++++++++++++++-
+ test_bunker_qa_tests_ok_summary.sh | 55 ++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 90 insertions(+), 1 deletion(-)
+
+diff --git a/bunker-qa.sh b/bunker-qa.sh
+index ea67b6a..1d845df 100755
+--- a/bunker-qa.sh
++++ b/bunker-qa.sh
+@@ -2053,6 +2053,32 @@ tests_fail_detail() { # <rc> <logfile> <cmd...> — QA-H3-031: tests-cell FAIL e
+   [ "\${#tjoin}" -gt "\$texc" ] && tlead="…"
+   printf 'rc=%s cmd=[%s] — %s%s' "\$trc" "\$*" "\$tlead" "\$texc_text"
+ }
++tests_ok_summary() { # <logfile> — QA-CHS-200: parsed package evidence behind an OK tests verdict
++  # An OK tests verdict must be falsifiable: the detail carries
++  # 'packages ok=N/M' parsed from the SAME per-cell stream (tests.log) that
++  # produced rc, plus the names of any FAILing packages, so a foreman can
++  # falsify the verdict after the agent is destroyed. Parsers: go test
++  # ('ok  <pkg>' / 'FAIL <pkg>' lines), then the summary-count families
++  # pytest / cargo / vitest / jest ('N passed'). No match or a zero count
++  # returns 1 so the caller grades UNVERIFIED — a bare '(rc=0)' OK is
++  # indistinguishable from a vacuous suite that never ran (2026-11-12
++  # scheduler battery row carried exactly that bare detail).
++  # Sets TS_OK / TS_TOTAL / TS_FAILS for the caller.
++  local olog="\$1" o_ok=0 o_fail=0 o_fails="" o_passed
++  o_ok="\$(grep -cE '^ok[[:space:]]+[[:alnum:]_/.-]+' "\$olog" 2>/dev/null)"
++  o_fail="\$(grep -cE '^(FAIL|--- FAIL)[[:space:]]+[[:alnum:]_/.-]+' "\$olog" 2>/dev/null)"
++  o_ok=\${o_ok:-0}; o_fail=\${o_fail:-0}
++  o_fails="\$(grep -E '^(FAIL|--- FAIL)[[:space:]]+[[:alnum:]_/.-]+' "\$olog" 2>/dev/null | awk '{print \$2}' | sort -u | head -5 | tr '\n' ' ')"
++  if [ "\$o_ok" -eq 0 ] && [ "\$o_fail" -eq 0 ]; then
++    o_passed="\$(grep -oE '[0-9]+ passed' "\$olog" 2>/dev/null | head -1 | grep -oE '[0-9]+')"
++    if [ -n "\$o_passed" ] && [ "\$o_passed" -gt 0 ]; then
++      o_fails="\$(grep -E '^(FAILED|FAIL)[[:space:]]' "\$olog" 2>/dev/null | awk '{print \$2}' | sort -u | head -5 | tr '\n' ' ')"
++      TS_OK="\$o_passed"; TS_TOTAL="\$o_passed"; TS_FAILS="\$o_fails"; return 0
++    fi
++    return 1
++  fi
++  TS_OK="\$o_ok"; TS_TOTAL="\$((o_ok + o_fail))"; TS_FAILS="\$o_fails"; return 0
++}
+ qa_lint_skipped_declared_golangci() { # <lint command> <repo tree> <log>
+   local qa_lcmd="\$1" qa_tree="\$2" qa_log="\$3"
+   case "\$qa_lcmd" in *golangci-lint*|*make\ lint*) ;; *) return 1 ;; esac
+@@ -3465,7 +3491,15 @@ else
+   QA_TESTS_CMD="$native_cmd"
+   ( timeout -k 30 \${BUNKER_QA_NATIVE_TEST_TIMEOUT:-5400} bash -c "\$QA_TESTS_CMD" ) >\$LOGD/tests.log 2>&1; TEST_RC=\$?
+   if [ \$TEST_RC -eq 0 ] && ! vacuous_native_suite \$LOGD/tests.log; then
+-    cell tests OK "\$QA_TESTS_CMD (rc=0)"
++    # QA-CHS-200: an OK verdict must be falsifiable — the detail carries the
++    # parsed 'packages ok=N/M' summary + any FAILing package names, computed
++    # from the same tests.log stream that produced rc; a zero-count or
++    # unparsable stream grades UNVERIFIED, never a bare OK.
++    if tests_ok_summary \$LOGD/tests.log; then
++      cell tests OK "\$QA_TESTS_CMD (rc=0) packages ok=\$TS_OK/\$TS_TOTAL from tests.log\${TS_FAILS:+ — failing packages: \$TS_FAILS}"
++    else
++      cell tests UNVERIFIED "suite rc=0 but tests.log carries no parsable package/test counts (zero packages or unparsable stream) — an OK verdict is not provable from this evidence (QA-CHS-200); log: \$LOGD/tests.log"
++    fi
+   elif [ \$TEST_RC -eq 0 ]; then
+     cell tests UNVERIFIED "detected native command produced no test result (vacuous suite)"
+   elif [ \$TEST_RC -eq 124 ]; then
+diff --git a/test_bunker_qa_tests_ok_summary.sh b/test_bunker_qa_tests_ok_summary.sh
+new file mode 100644
+index 0000000..013f1f6
+--- /dev/null
++++ b/test_bunker_qa_tests_ok_summary.sh
+@@ -0,0 +1,55 @@
++#!/usr/bin/env bash
++# QA-CHS-200 verification: syntax + focused unit checks of tests_ok_summary
++set -u
++HARNESS=/home/kara/worktrees/coding-hermes-tools-QA-CHS-200/bunker-qa.sh
++WORK=$(mktemp -d)
++trap 'rm -rf "$WORK"' EXIT
++
++pass=0; fail=0
++ok()  { pass=$((pass+1)); echo "  ok   $1"; }
++bad() { fail=$((fail+1)); echo "  FAIL $1"; }
++
++bash -n "$HARNESS" && ok "bash -n parses the patched harness" || bad "bash -n failed"
++
++# extract + unescape the generated-script body of tests_ok_summary
++sed -n '/^tests_ok_summary() {/,/^}/p' "$HARNESS" | sed 's/\\\$/$/g' > "$WORK/fn.sh"
++grep -q '^tests_ok_summary() {' "$WORK/fn.sh" && ok "tests_ok_summary extracted" || bad "extraction failed"
++bash -n "$WORK/fn.sh" && ok "extracted body parses" || bad "extracted body does not parse"
++bash -c ". '$WORK/fn.sh'" 2>/dev/null || true
++
++runit() { bash -c ". '$WORK/fn.sh'; tests_ok_summary \"\$1\"; rc=\$?; echo \"rc=\$rc TS_OK=\$TS_OK TS_TOTAL=\$TS_TOTAL TS_FAILS=[\$TS_FAILS]\"" runit "$1"; }
++
++# arm 1: go stream, 2 ok + 1 fail package
++printf 'ok  \texample.com/a\t0.5s\nok  \texample.com/b\t0.2s\nFAIL example.com/c 0.1s\n' > "$WORK/go.log"
++out=$(runit "$WORK/go.log")
++echo "$out" | grep -q 'rc=0 TS_OK=2 TS_TOTAL=3' && ok "go stream: 2/3 packages, one failing" || bad "go stream: $out"
++echo "$out" | grep -q 'example.com/c' && ok "failing package name carried" || bad "failing name missing: $out"
++
++# arm 2: 26 ok packages (2026-11-12 scheduler battery scenario)
++for i in $(seq 26); do printf 'ok  \texample.com/p%d\t0.1s\n' "$i"; done > "$WORK/many.log"
++out=$(runit "$WORK/many.log")
++echo "$out" | grep -q 'TS_OK=26 TS_TOTAL=26' && ok "26-package battery scenario counts 26/26" || bad "26-pkg: $out"
++
++# arm 3: empty log -> unparsable -> rc 1
++: > "$WORK/empty.log"
++out=$(runit "$WORK/empty.log")
++echo "$out" | grep -q 'rc=1' && ok "empty stream refused (rc=1)" || bad "empty: $out"
++
++# arm 4: unparsable text -> rc 1
++printf 'random build output, no counts here\n' > "$WORK/junk.log"
++out=$(runit "$WORK/junk.log")
++echo "$out" | grep -q 'rc=1' && ok "unparsable stream refused (rc=1)" || bad "junk: $out"
++
++# arm 5: pytest summary stream
++printf '============================= test session starts ====\n26 passed in 3.42s\n' > "$WORK/pytest.log"
++out=$(runit "$WORK/pytest.log")
++echo "$out" | grep -q 'rc=0 TS_OK=26 TS_TOTAL=26' && ok "pytest '26 passed' summary parses" || bad "pytest: $out"
++
++# arm 6: the OK branch is actually wired to the helper and names tests.log
++grep -q 'tests_ok_summary \\\$LOGD/tests.log' "$HARNESS" && ok "OK branch calls tests_ok_summary on tests.log" || bad "OK branch not wired"
++grep -q 'packages ok=\\\$TS_OK/\\\$TS_TOTAL from tests.log' "$HARNESS" && ok "OK detail carries packages ok=N/M from tests.log" || bad "detail missing"
++grep -q 'grades UNVERIFIED\|not provable from this evidence' "$HARNESS" && ok "unparsable arm grades UNVERIFIED" || bad "unparsable arm missing"
++
++echo
++echo "pass=$pass fail=$fail"
++[ "$fail" -eq 0 ]
