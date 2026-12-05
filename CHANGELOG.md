@@ -112,6 +112,40 @@ The material commits below landed on `main` after the RELEASE-060 reconcile drew
 
 Bookkeeping-only material commits in the same range ship no product behaviour and are declared here by SHA per the boundary rule: `66473bbd` (fix(scheduler): file SCHED-GAP-17088 — pre-hook veto failures count as project failures), `f991e389` (perf(scheduler): file PERF-010 metrics escalation index finding), `dff5a1b5` (perf(scheduler): record PERF-010 re-fire 2 landing proof).
 
+### Release surfaces in this candidate
+
+The [1.17.0] candidate also ships the shared QA infrastructure filing helper (`6f3bd68b`), the conservative host disk maintenance helper (`e372de12`), the experimental bunker agent execution scaffolding and runner (`1773e788`), the fail-closed remote-runner SSH transport (`fce59f9f`), the deploy-loop idle deploy timer (`9659b457`), pre-push guard evidence (`8ae7f554`), the wave budget/wave-enablement admission path (`2ab001ce`), and the two-tier load gate (`1f881c4a`).
+
+### Landed after the RELEASE-063 boundary (coverage backfill)
+
+The material commits below landed on `main` after RELEASE-063 closed at `63e94423` and were not cited by the pass-7 changelog sweep. Each is named here by full SHA so this section accounts for every `feat`/`fix`/`perf` commit in `63e94423..21f875f4`, plus the three product fixes that landed after that candidate (`1f881c4a`, `9eac7f33`, `39b76ba4`).
+
+- fix(SCHED-GAP-16931): distinguish `op_not_allowed` 403 from credential 401 — `39b76ba48f461969fa99ce53c401ecf535edd499`
+- fix(SCHED-GAP-17015): name the resolved config path in the federation boot diagnostic — `9eac7f33d61753d5a58e0af791deb2bd09536f29`
+- feat(SCHED-GAP-17035): two-tier load gate admits batch lanes at nice 19 — `1f881c4ade8879c97d4c074b21d810887135ab0a`
+- fix(scheduler): delete dead `measureTerminalWindow` after the tick-aware cutover — `21f875f48ea84aa3972ad364b03bd2ce303d8066`
+- fix(SCHED-GAP-17037): resolve the session-reported repo for tick probes — `0148a85f4a3664cf540fb7c568504ad0036d3fd8`
+- fix(SCHED-GAP-16982): classify relay dispatch refusals as harness-class — `79b3ca5fb4ccb96d9643630c43cee945e1b3f80f`
+- fix(SCHED-GAP-17121): credit verified DuckBrain writes as a sync-lane artifact — `9d7af533e4c859dd83419090e73c9058549102fc`
+- fix(DOGFOOD-040): report the captured migration digest on an idempotent `destination_apply` retry — `70f011636f964d5ee9cb674ca13174022bec35dd`
+- fix(DOGFOOD-045): reject cross-origin MCP transport requests (DNS rebinding) — `d351d05ac6d828e9cc3afc043e7771aa9fe8c29c`
+- fix(scheduler): never conclude IDLE from a truncated board read (SCHED-GAP-17001) — `bc83207ef9efc9b0dec753cdbdd1e00ab75406dd`
+- fix(scheduler): make a missing gateway client a loud, named, windowed outage (SCHED-GAP-17097) — `16b7d5e9fe67f366518e07b23f0c78a2cfd6cd11`
+- fix(unitcheck): a vanished env binary is a finding (SCHED-GAP-17010) — `b895868745532026da3b3d495a42ac9a8f129d05`
+- fix(unitcheck): check every `ExecStart` command, not just the last (SCHED-GAP-17010) — `d258ca950ca8115b25564e5f3aeb1d81ec535e30`
+- fix(SCHED-GAP-16978): actionable gateway-drop text and permanent `--no-exec-fallback` documentation — `07d8df6cb00491637c46d6250e1d8617e61831a4`
+- fix(SCHED-GAP-17093): infra-class TIMEOUT lanes requeue through the infra gate — `d9bea8d303880700d1cf7b6138839a30006d304b`
+- fix(api-tests): migrate one schema template per test binary so the `-race` package run finishes inside the CI budget (INT-CI-4201) — `5c15bc0109198c445bf31be978367298ff054356`
+- feat(guard): refuse pushes whose commits carry no guard evidence (SCHED-GAP-17021) — `8ae7f5546bbd5427a2885550c5fc124984b06152`
+- fix(tests): replace TestCTL002's 4x-control time ratio with a test-held stall and happens-before writer progress (SCHED-GAP-1702-R3) — `7e5c589856fead237cd9fe477e5e4e2c7f101318`
+- fix(scheduler): served hop attempts carry an explicit terminal reason; ledger identity is `tick_id` (SCHED-GAP-16954) — `3543740db5c6c58cb1d1415a4dfa55774ef9e22d`
+- fix(scheduler): resolve the measurement workdir at every spawn-path completion site — `4112f218a8134f91816e1dac0546f1d8870875f0`
+- fix(dashboard): render overview `GeneratedAt` in UTC so positive-UTC-offset hosts do not emit an escaped `+01:00` that breaks RFC3339 parsing (QA-CHS-206) — `fce94a8cd91aba5e60c79af1a35d70bec9598ed8`
+- fix(SCHED-GAP-17095): consult `namespaces.wave_enabled` in the wave-injection path — `2ab001ce7fea055351b4b4fd6459e9612fde9e0c`
+- fix(DOGFOOD-039): serve the destination-policy surface and `prior_ref` in the OpenAPI — `0a51cbec243ef90a0ab3fc05281604f8c49e63f4`
+- fix(DOGFOOD-041): `--verify-board` refuses torn and malformed JSONL — `c4eb52b5133f57adee184b8bbab5192f854a4513`
+- fix(INT-CI-4202): floor the status A/B median bound and drain federation audits before `db.Close` — `6fc57ca42d0232981f93dfd774d5e0d8a83a12cf`
+
 ### Not in this release
 - The `b37a1f69..origin/main` material list contains twelve `feat`/`fix`/`perf` commits. The entries above collapse the duplicate retention-tool subject (`05253993`/`a86b16bf`) and the three restart-waiver subject commits (`97d0b822`/`405ba9c4`/`4018dbd2`) into their unique user-visible changes; the PERF-008 and PERF-009 filing/remeasurement commits are cited with their corresponding shipped behavior. The five material commits inside the declared `v1.16.0..04ec8f88` span are likewise itemised above, named by the SCHED-429-001, SCHED-GAP-17007-M1, SCHED-GAP-16983-A, and SCHED-FAILCNT-001 rows (with the SCHED-GAP-17007-M1 feature/classification pair collapsed to one entry), and this RELEASE-060 reconcile is the corresponding CHANGELOG work item. This section now cites every material commit in `v1.16.0..22e9b26f`: the "Landed after the 1.17.0 boundary" subsection above accounts for the 45 product-path commits that landed after the original boundary, and the three bookkeeping-only commits are declared by SHA there.
 
