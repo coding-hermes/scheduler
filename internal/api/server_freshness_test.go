@@ -439,10 +439,21 @@ func TestFreshnessScript_ExitCodes(t *testing.T) {
 }
 
 // runFreshness executes the guard with an explicit repo as its working tree.
+//
+// The child gets a hermetic proxy environment: every proxy variable
+// (http_proxy/https_proxy/all_proxy, either case) is stripped and
+// no_proxy/NO_PROXY is pinned to loopback. The guard probes an httptest
+// server on 127.0.0.1, and curl honors proxy variables for loopback URLs —
+// an environment that exports a dead proxy without NO_PROXY (exactly what a
+// chaos network cut does) routes the probe into the dead proxy and turns
+// every FRESH/STALE arm into exit 2 "UNKNOWN: daemon down or wrong
+// endpoint". Proxy routing is not part of the exit-code contract under test,
+// so the test must not inherit it from the ambient environment.
 func runFreshness(t *testing.T, repo, script, statusURL, against string) (int, string, string) {
 	t.Helper()
 	cmd := exec.Command("bash", script, "--status-url", statusURL, "--against", against)
 	cmd.Dir = repo
+	cmd.Env = loopbackOnlyProxyEnv(os.Environ())
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	err := cmd.Run()
@@ -455,6 +466,32 @@ func runFreshness(t *testing.T, repo, script, statusURL, against string) (int, s
 		code = exitErr.ExitCode()
 	}
 	return code, stdout.String(), stderr.String()
+}
+
+// loopbackOnlyProxyEnv returns base with every proxy variable
+// (http_proxy/https_proxy/all_proxy, upper or lower case) removed and
+// no_proxy/NO_PROXY pinned to loopback, so a curl child connects to
+// 127.0.0.1/localhost/::1 directly no matter what proxy environment the
+// surrounding process exported.
+func loopbackOnlyProxyEnv(base []string) []string {
+	out := make([]string, 0, len(base)+2)
+	for _, kv := range base {
+		k, _, ok := strings.Cut(kv, "=")
+		if !ok {
+			out = append(out, kv)
+			continue
+		}
+		switch strings.ToLower(k) {
+		case "http_proxy", "https_proxy", "all_proxy", "no_proxy":
+			// dropped; loopback-only values are appended below
+			continue
+		}
+		out = append(out, kv)
+	}
+	return append(out,
+		"no_proxy=127.0.0.1,localhost,::1",
+		"NO_PROXY=127.0.0.1,localhost,::1",
+	)
 }
 
 // statusBody builds a minimal status payload carrying build_sha.
