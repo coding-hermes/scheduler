@@ -853,16 +853,20 @@ const gatewayZombieMaxAge = 15 * time.Minute
 // with varying offsets; a raw string comparison would be wrong. (CleanupStale's
 // raw compare is pre-existing and unchanged.)
 var staleGatewayTicksSQL = fmt.Sprintf(`
-SELECT id, project_name FROM ticks
+SELECT id, project_name, adopted_at FROM ticks
 WHERE status='running' AND pid = 0 AND (
     (heartbeat_at IS NOT NULL AND julianday(heartbeat_at) < julianday('now', '-%d minutes'))
  OR (heartbeat_at IS NULL     AND julianday(spawned_at)  < julianday('now', '-%d minutes'))
 )`, int(gatewayZombieMaxAge/time.Minute), int(gatewayZombieMaxAge/time.Minute))
 
-// staleGatewayTick identifies one orphaned running gateway tick.
+// staleGatewayTick identifies one orphaned running gateway tick. adoptedAt
+// (SCHED-GAP-16985) is the durable adoption stamp: non-empty means this row
+// was adopted as a live claim by a previous process and its owner then
+// vanished without writing a durable terminal state.
 type staleGatewayTick struct {
-	id      string
-	project string
+	id        string
+	project   string
+	adoptedAt string
 }
 
 // staleGatewayTicks returns running pid=0 ticks whose liveness signal is
@@ -879,7 +883,7 @@ func (l *Loop) staleGatewayTicks(ctx context.Context) []staleGatewayTick {
 	var out []staleGatewayTick
 	for rows.Next() {
 		var t staleGatewayTick
-		if err := rows.Scan(&t.id, &t.project); err != nil {
+		if err := rows.Scan(&t.id, &t.project, &t.adoptedAt); err != nil {
 			continue
 		}
 		out = append(out, t)
@@ -893,7 +897,7 @@ func (l *Loop) staleGatewayTicks(ctx context.Context) []staleGatewayTick {
 // reaper. A timestamp must parse successfully; malformed liveness data is not
 // adopted and remains eligible for the existing fail-safe cleanup path.
 var liveGatewayTicksSQL = fmt.Sprintf(`
-SELECT id, project_name FROM ticks
+SELECT id, project_name, adopted_at FROM ticks
 WHERE status='running' AND pid = 0 AND (
     (heartbeat_at IS NOT NULL AND heartbeat_at <> ''
         AND julianday(heartbeat_at) IS NOT NULL
@@ -921,7 +925,7 @@ func (l *Loop) adoptLiveGatewayTicksAtStartup() int {
 	var live []staleGatewayTick
 	for rows.Next() {
 		var tick staleGatewayTick
-		if err := rows.Scan(&tick.id, &tick.project); err != nil {
+		if err := rows.Scan(&tick.id, &tick.project, &tick.adoptedAt); err != nil {
 			continue
 		}
 		live = append(live, tick)
@@ -945,6 +949,18 @@ func (l *Loop) adoptLiveGatewayTicksAtStartup() int {
 			continue
 		}
 		adopted++
+		// SCHED-GAP-16985: stamp the adoption durably so that, if this
+		// process also dies before the tick reaches a terminal state, the
+		// next reaper can tell "adopted, terminal state lost" apart from an
+		// ordinary lane_unavailable reap — and alert on it. Best-effort and
+		// fail-closed: a failed stamp is a log line and the claim simply
+		// stays in-memory only (pre-16985 behaviour); the guards keep the
+		// write off terminal rows and make repeated reconciliations no-ops.
+		if _, err := l.db.Exec(
+			`UPDATE ticks SET adopted_at = ? WHERE id = ? AND status = 'running' AND adopted_at = ''`,
+			l.clock().Now().Format(time.RFC3339), tick.id); err != nil {
+			log.Printf("HANDOFF: adopted_at stamp for tick %s (%s) failed — claim remains in-memory only: %v", tick.id, tick.project, err)
+		}
 		log.Printf("HANDOFF: adopted live gateway tick %s (%s) without replaying its request", tick.id, tick.project)
 	}
 	return adopted
@@ -957,6 +973,108 @@ func (l *Loop) adoptLiveGatewayTicksAtStartup() int {
 // unset — the CHECK constraint only allows ('committed','dry_run','failed',
 // 'timeout'); 'zombie_reaped' violates it (see cleanDanglingOnStartup).
 const timeoutReapSQL = `UPDATE ticks SET status='timeout', completed_at=?, reason_code='lane_unavailable' WHERE id=?`
+
+// adoptedTerminalLostReapSQL is the SCHED-GAP-16985 terminal write for a tick
+// that was ADOPTED at startup (ticks.adopted_at set) and then could not reach
+// a durable terminal state through its owner: the adopting process exited (or
+// its write path died) and only a later reaper closes the row. The reason
+// code is the unknown:<raw> escape hatch — 'unknown:adopted_terminal_lost' —
+// so the row reads differently from an ordinary lane_unavailable reap WITHOUT
+// widening the closed reason-code vocabulary or rebuilding the reason_code
+// CHECK (migration v91). The status='running' guard is load-bearing
+// fail-closed behaviour: a row that reached a real terminal state between the
+// stale SELECT and this UPDATE must never be rewritten.
+const adoptedTerminalLostReapSQL = `UPDATE ticks SET status='timeout', completed_at=?, reason_code=? WHERE id=? AND status='running'`
+
+// adoptedTerminalLostReasonCode is the distinguishable why stamped by
+// adoptedTerminalLostReapSQL. Built through the constructor so the
+// unknown:<raw> shape (whitespace-collapsed, bounded, never bare) is
+// guaranteed by the same code the write-site guard uses.
+var adoptedTerminalLostReasonCode = database.TickReasonCodeUnknown("adopted_terminal_lost")
+
+// adoptedTickArtifactPathAbsent is the explicit absence marker the
+// SCHED-GAP-16985 alert carries in place of an artifact path: this scheduler
+// records no artifact path for a tick (the original incident's zero-byte cron
+// artifact does not exist on this surface), so the alert says so instead of
+// leaving the field silently empty.
+const adoptedTickArtifactPathAbsent = "absent:no_artifact_path_tracked"
+
+// adoptedTerminalLostAlerted reports whether the SCHED-GAP-16985 escalation
+// for this tick was already emitted. The durable half of the throttle is the
+// events table itself (mirroring lastStarvationEvent, SCHED-GAP-014): the
+// write-failure path leaves the row 'running', so every later reap pass
+// retries — without this lookup each pass would re-alert. A lookup error
+// fails OPEN toward emitting (err != nil, including no rows, returns false):
+// a duplicate alert is recoverable, a silent lost terminal state is the
+// defect being closed.
+func (l *Loop) adoptedTerminalLostAlerted(ctx context.Context, tickID string) bool {
+	var ts string
+	err := l.db.QueryRowContext(ctx,
+		`SELECT created_at FROM events
+		 WHERE component = ? AND message LIKE ? AND json_extract(details, '$.tick_id') = ?
+		 ORDER BY created_at DESC LIMIT 1`,
+		"escalation", "%could not reach a durable terminal state%", tickID).Scan(&ts)
+	return err == nil
+}
+
+// alertAdoptedTerminalLost emits the SCHED-GAP-16985 escalation for an
+// adopted tick that could not reach a durable terminal state, on the same
+// event/alert channel alert_escalation.go uses (EventLogger → events table,
+// component 'escalation'). The payload carries at minimum the tick id, the
+// adoption timestamp and the artifact path — here the explicit absence marker
+// adoptedTickArtifactPathAbsent, since this surface tracks no artifact path.
+// Fail-closed: the emit is non-blocking by contract (EventLogger.Emit logs
+// and never errors the hot path), the nil-logger and throttled cases are log
+// lines, and nothing here retries, loops, or touches the tick row.
+func (l *Loop) alertAdoptedTerminalLost(ctx context.Context, tickID, project, adoptedAt, cause string, reapErr error) {
+	if l.events == nil {
+		log.Printf("HANDOFF: adopted-tick alert has no event logger: tick %s (%s) cause=%s adopted_at=%s", tickID, project, cause, adoptedAt)
+		return
+	}
+	if l.adoptedTerminalLostAlerted(ctx, tickID) {
+		log.Printf("HANDOFF: adopted-tick alert throttled (already emitted): tick %s (%s)", tickID, project)
+		return
+	}
+	details := map[string]any{
+		"tick_id":       tickID,
+		"project":       project,
+		"adopted_at":    adoptedAt,
+		"artifact_path": adoptedTickArtifactPathAbsent,
+		"cause":         cause,
+	}
+	if reapErr != nil {
+		details["terminal_write_error"] = reapErr.Error()
+	}
+	l.events.Emit(ctx, SeverityHigh, "escalation",
+		fmt.Sprintf("adopted tick %s (%s) could not reach a durable terminal state (%s)", tickID, project, cause),
+		details)
+}
+
+// reapAdoptedTick performs the SCHED-GAP-16985 terminal write for a tick that
+// was adopted at startup and is now being reaped (stale heartbeat / dead
+// owner). It returns true only when THIS call moved the row to its terminal
+// state. Every failure is a log line plus the escalation alert — the function
+// never retries, never rewrites a row that already reached terminal state
+// (the SQL guard + the RowsAffected check), and never changes what the
+// ordinary reap paths do for non-adopted rows.
+func (l *Loop) reapAdoptedTick(ctx context.Context, tickID, project, adoptedAt, logPrefix string) bool {
+	res, err := l.db.ExecContext(ctx, adoptedTerminalLostReapSQL,
+		l.clock().Now().Format(time.RFC3339), adoptedTerminalLostReasonCode, tickID)
+	if err != nil {
+		log.Printf("%s: reaping adopted tick %s: %v", logPrefix, tickID, err)
+		l.alertAdoptedTerminalLost(ctx, tickID, project, adoptedAt, "terminal_write_failed", err)
+		return false
+	}
+	if n, rerr := res.RowsAffected(); rerr == nil && n == 0 {
+		// The row reached a real terminal state between the stale SELECT and
+		// this UPDATE — a completed tick's row is never rewritten, and no
+		// alert is owed for a tick that DID reach durable terminal state.
+		log.Printf("%s: adopted tick %s already terminal — left untouched", logPrefix, tickID)
+		return false
+	}
+	l.alertAdoptedTerminalLost(ctx, tickID, project, adoptedAt, "owner_exited_before_terminal_write", nil)
+	return true
+}
 
 // cleanDanglingOnStartup reaps ticks whose recorded pid no longer exists
 // (exec-fallback children die with the daemon), plus pid=0 gateway rows whose
@@ -983,9 +1101,10 @@ func (l *Loop) cleanDanglingOnStartup() {
 	}
 
 	type deadTick struct {
-		id      string
-		project string
-		pid     int
+		id        string
+		project   string
+		pid       int
+		adoptedAt string
 	}
 	var dead []deadTick
 	for rows.Next() {
@@ -1005,7 +1124,7 @@ func (l *Loop) cleanDanglingOnStartup() {
 	// restart never marks live gateway ticks timeout and spawns duplicates
 	// (INFRA-012 regression guard).
 	for _, gt := range l.staleGatewayTicks(ctx) {
-		dead = append(dead, deadTick{id: gt.id, project: gt.project, pid: 0})
+		dead = append(dead, deadTick{id: gt.id, project: gt.project, pid: 0, adoptedAt: gt.adoptedAt})
 	}
 
 	// SCHED-GAP-091: remember which reaped rows were orphaned by the
@@ -1044,17 +1163,27 @@ func (l *Loop) cleanDanglingOnStartup() {
 	var cleaned int
 	reapedProjects := make([]string, 0, len(dead))
 	for _, dt := range dead {
-		// outcome stays unset — the CHECK constraint only allows
-		// ('committed','dry_run','failed','timeout'); 'zombie_reaped'
-		// violates it. BOTH cleanup paths (cleanDanglingOnStartup and
-		// reapZombies) must be outcome-free for the same reason — an
-		// UPDATE that sets outcome='zombie_reaped' is rejected by SQLite
-		// and the tick silently stays 'running' forever. completed_at IS
-		// stamped (GAP-045) so reaped rows are terminal for duration math.
-		if _, err := l.db.ExecContext(ctx,
-			timeoutReapSQL, l.clock().Now().Format(time.RFC3339), dt.id); err != nil {
-			log.Printf("DANGLING: reaping tick %s (pid=%d): %v", dt.id, dt.pid, err)
-			continue
+		// SCHED-GAP-16985: an adopted row whose owner vanished without a
+		// durable terminal state gets the distinguishable reason code and
+		// the escalation alert via reapAdoptedTick; every other row keeps
+		// the ordinary timeoutReapSQL path byte-identically.
+		if dt.adoptedAt != "" {
+			if !l.reapAdoptedTick(ctx, dt.id, dt.project, dt.adoptedAt, "DANGLING") {
+				continue
+			}
+		} else {
+			// outcome stays unset — the CHECK constraint only allows
+			// ('committed','dry_run','failed','timeout'); 'zombie_reaped'
+			// violates it. BOTH cleanup paths (cleanDanglingOnStartup and
+			// reapZombies) must be outcome-free for the same reason — an
+			// UPDATE that sets outcome='zombie_reaped' is rejected by SQLite
+			// and the tick silently stays 'running' forever. completed_at IS
+			// stamped (GAP-045) so reaped rows are terminal for duration math.
+			if _, err := l.db.ExecContext(ctx,
+				timeoutReapSQL, l.clock().Now().Format(time.RFC3339), dt.id); err != nil {
+				log.Printf("DANGLING: reaping tick %s (pid=%d): %v", dt.id, dt.pid, err)
+				continue
+			}
 		}
 		cleaned++
 		reapedProjects = append(reapedProjects, dt.project)
@@ -1271,10 +1400,18 @@ func (l *Loop) reapZombies() {
 	// dead-pid ticks (status='timeout', outcome unset — CHECK constraint).
 	var gwReaped int
 	for _, gt := range l.staleGatewayTicks(ctx) {
-		if _, err := l.db.ExecContext(ctx,
-			timeoutReapSQL, l.clock().Now().Format(time.RFC3339), gt.id); err != nil {
-			log.Printf("ZOMBIE: reaping gateway tick %s: %v", gt.id, err)
-			continue
+		// SCHED-GAP-16985: same adopted-row branch as the startup reaper —
+		// distinguishable reason code + escalation alert, fail-closed.
+		if gt.adoptedAt != "" {
+			if !l.reapAdoptedTick(ctx, gt.id, gt.project, gt.adoptedAt, "ZOMBIE") {
+				continue
+			}
+		} else {
+			if _, err := l.db.ExecContext(ctx,
+				timeoutReapSQL, l.clock().Now().Format(time.RFC3339), gt.id); err != nil {
+				log.Printf("ZOMBIE: reaping gateway tick %s: %v", gt.id, err)
+				continue
+			}
 		}
 		gwReaped++
 		reapedProjects = append(reapedProjects, gt.project)

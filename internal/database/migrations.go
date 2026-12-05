@@ -27,7 +27,10 @@ import (
 // metricsEscalations block of /api/v1/metrics.
 // SCHED-GAP-17022 lands v94 (ticks.resumed_after_abort / resumed_from_tick)
 // for the fresh attempt's durable resume marker.
-const latestMigration = 99 // v99 SCHED-GAP-16943 bunker accounting
+// SCHED-GAP-16985 lands v100 (ticks.adopted_at — the durable adoption marker
+// that makes a restart-adopted tick's lost terminal state distinguishable on
+// the row and alertable).
+const latestMigration = 100 // v100 SCHED-GAP-16985 ticks.adopted_at
 
 // migration describes a single forward-only schema change.
 type migration struct {
@@ -2314,6 +2317,13 @@ ALTER TABLE ticks ADD COLUMN model_http INTEGER;
 ALTER TABLE ticks ADD COLUMN build_exit INTEGER;
 ALTER TABLE ticks ADD COLUMN run_exit INTEGER;
 ALTER TABLE ticks ADD COLUMN command_exit INTEGER;
+`,
+	},
+	{
+		version: 100,
+		desc:    "SCHED-GAP-16985: ticks.adopted_at — durable marker for restart-adopted gateway ticks so a lost terminal state is distinguishable",
+		stmt: `
+ALTER TABLE ticks ADD COLUMN adopted_at TEXT NOT NULL DEFAULT '';
 `,
 	},
 }
