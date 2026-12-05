@@ -8,7 +8,8 @@ expected output is quoted. No entry requires reading Go.
 SCHED-GAP-125/171 (load gate), SCHED-GAP-142/146 (orphan nudges + the gates they must honor),
 SCHED-GAP-143 (transport-class failure stamping), SCHED-GAP-145 (stale `queued` reap),
 SCHED-GAP-148/162 (daemon freshness + the open deploy gap), SCHED-GAP-155 (the `ADMIT` line),
-SCHED-GAP-164/172 (board vocabulary + content duplicates), GAP-042/043 (eval-stall, zero-select).
+SCHED-GAP-164/172 (board vocabulary + content duplicates), SCHED-GAP-16940 (rule R5.8 —
+`failure_reason` names the hop that failed), GAP-042/043 (eval-stall, zero-select).
 
 **This page is the taxonomy. `docs/runbook-drain-restart.md` is the procedure** — pause, drain,
 restart, verify, resume. Where the runbook already owns a procedure this page links to its
@@ -119,18 +120,60 @@ operator concludes a dozen projects went bad; the projects are fine.
 `HTTP 503 … Gateway is draining existing work; retry shortly.` The scheduler's spawn path books
 that as the *project's* failed tick. It is a **harness** failure — every project on the box
 fails identically — and it must not feed per-project health accounting. The classifier that
-decides this is a single shared list of markers, and a failed row carries the verdict in
-`ticks.failure_reason` (`gateway_drain` for a drain refusal, `gateway_transport` for every other
-harness-side class, empty for a genuine project-side failure). Legacy rows written before that
-stamping existed have `failure_reason = ''` and must be classified from `ticks.error` text.
+decides this is the single shared `failureReasonClass` (`internal/scheduler/alert_escalation.go`),
+and a failed row carries the verdict in `ticks.failure_reason`. Rule **R5.8**
+(`docs/scheduler-rules.md` — "R5.8 — `ticks.failure_reason` names the HOP that failed, never a
+guessed cause") fixes the closed vocabulary, one token per hop: `gateway_drain` (the 503 drain
+refusal), `gateway_5xx` (the gateway ANSWERED 5xx and it is not the drain), `gateway_transport`
+(no HTTP answer at all), `operator_restart` (the scheduler's own drain reap), `session_silent` /
+`sleep_poll` (scheduler-side kills), `hook_failed` (a PRE-hook veto), `dispatch_refused` (the
+relay refused the dispatch), `instant_turn` (a one-shot gateway turn), and empty for a genuine
+project-side failure. Two consequences matter for every query below: a 5xx status is NOT by
+itself a drain — only the drain refusal is `gateway_drain` — and legacy rows written before the
+stamping existed have `failure_reason = ''` and must be classified from `ticks.error` text, in
+the same branch order as `failureReasonClass`.
 
 **Confirm** *(read-only)*
 
+First, the raw text match — labeled honestly. `'%503%'` matches ANY 503 status text: drains AND
+every other 5xx the gateway answered. It is not a drain count.
+
 ```sh
 sqlite3 -header -column -readonly "$HOME/.hermes/coding-hermes/scheduler.db" "
-SELECT COUNT(*) AS failed_or_timedout_7d,
-       SUM(lower(coalesce(error,'')) LIKE '%503%') AS rows_that_were_drain_503
+SELECT SUM(lower(coalesce(error,'')) LIKE '%503%') AS raw_503_text_rows_not_drains
 FROM ticks WHERE status IN ('failed','timeout') AND created_at >= datetime('now','-7 days');
+SELECT CASE WHEN lower(error) LIKE '%draining%' THEN 'gateway_drain'
+            WHEN lower(error) GLOB '*http 5[0-9]*' THEN 'gateway_5xx'
+            ELSE 'other 503-text' END AS class_of_503_text_rows,
+       COUNT(*) AS n
+FROM ticks WHERE status IN ('failed','timeout') AND created_at >= datetime('now','-7 days')
+  AND lower(coalesce(error,'')) LIKE '%503%'
+GROUP BY 1 ORDER BY n DESC;"
+```
+
+EXPECTED OUTPUT *(real, 2026-11-12)*
+
+```text
+raw_503_text_rows_not_drains
+----------------------------
+                         162
+ class_of_503_text_rows    n
+------------------------  ---
+gateway_5xx               150
+gateway_drain              12
+```
+
+162 raw `'%503%'` rows — and only 12 of them are drains. The other 150 (93%) are `gateway_5xx`:
+the gateway ANSWERED a 5xx that is not the drain refusal, a different hop with a different owner
+(R5.8). The raw count overcounts drains 13x; never quote it as a drain number. The split above
+mirrors `failureReasonClass`'s branch order — drain before 5xx, so a drain 503 keeps its own
+class.
+
+Second, the full class breakdown. The stamped `failure_reason` wins where it exists; legacy rows
+carry `''` and must be read from error text as above:
+
+```sh
+sqlite3 -header -column -readonly "$HOME/.hermes/coding-hermes/scheduler.db" "
 SELECT CASE WHEN failure_reason='' THEN '(none — lane-attributed)' ELSE failure_reason END AS failure_reason,
        COUNT(*) AS n
 FROM ticks WHERE status IN ('failed','timeout') AND created_at >= datetime('now','-7 days') GROUP BY 1 ORDER BY n DESC;"
@@ -139,30 +182,29 @@ FROM ticks WHERE status IN ('failed','timeout') AND created_at >= datetime('now'
 EXPECTED OUTPUT *(real, 2026-09-20)*
 
 ```text
-failed_or_timedout_7d  rows_that_were_drain_503
----------------------  ------------------------
-                  915                       797
      failure_reason        n
 ------------------------  ---
 (none — lane-attributed)  909
 gateway_transport           6
 ```
 
-797 of 915 failures (87%) were gateway 503 drain responses. The second table is the part that
-matters: only 6 rows carry a `failure_reason` stamp, because 909 of them were written **before
+Only 6 rows carry a `failure_reason` stamp, because 909 of them were written **before
 the current daemon started** (2026-09-19T10:46 local). The stamping itself is live in the running
 build — you can prove it from the same data rather than trusting the source:
 
 ```sh
+# DAEMON_START = the current daemon's start instant, ISO form — the lstart the restart
+# runbook records when the daemon comes up. Placeholder: fill it in before running.
+DAEMON_START='YYYY-MM-DDTHH:MM:SS-05:00'
 sqlite3 -header -column -readonly "$HOME/.hermes/coding-hermes/scheduler.db" \
 "SELECT COUNT(*) AS gateway_fails_since_daemon_start,
         SUM(CASE WHEN failure_reason <> '' THEN 1 ELSE 0 END) AS stamped
  FROM ticks WHERE status IN ('failed','timeout')
    AND lower(coalesce(error,'')) LIKE '%gateway%'
-   AND julianday(created_at) >= julianday('2026-09-19T10:46:12-05:00');"
+   AND julianday(created_at) >= julianday('$DAEMON_START');"
 ```
 
-EXPECTED OUTPUT *(real, 2026-09-20 — the daemon-start instant is the `lstart` you recorded)*
+EXPECTED OUTPUT *(real, 2026-09-20 — measured against that day's recorded daemon start)*
 
 ```text
 gateway_fails_since_daemon_start  stamped
@@ -171,11 +213,12 @@ gateway_fails_since_daemon_start  stamped
 ```
 
 6 of 6. Every gateway-text failure since the current daemon came up carries the classification,
-and none before it do. The honest reading of the first table is therefore **not** "909 lanes are
-broken" and not "the fix is missing" — it is "909 rows were written by an older binary and must
-be classified from their error text, as the query above does."
+and none before it do. The honest reading of the breakdown table is therefore **not** "909 lanes
+are broken" and not "the fix is missing" — it is "909 rows were written by an older binary and
+must be classified from their error text, as the query above does."
 
-The single row behind one of those counts, verbatim:
+The single row behind one of those counts, verbatim — a pre-stamping drain row
+(`failure_reason` is empty because the stamp did not exist yet):
 
 ```sh
 sqlite3 -readonly "$HOME/.hermes/coding-hermes/scheduler.db" \
@@ -183,13 +226,16 @@ sqlite3 -readonly "$HOME/.hermes/coding-hermes/scheduler.db" \
  WHERE lower(coalesce(error,'')) LIKE '%503%' ORDER BY created_at DESC LIMIT 1;"
 ```
 
-EXPECTED OUTPUT *(real, 2026-09-20)*
+EXPECTED OUTPUT *(real, 2026-09-20 — a `gateway_drain` row from before stamping existed)*
 
 ```text
 failed|failed|0||gateway unreachable and exec fallback disabled: gateway POST: HTTP 503: invalid_request_error: Gateway is draining existing work; retry shortly.
 ```
 
-Read `error` for the four words that classify it: **`Gateway is draining`**.
+Read `error` for the four words that classify it: **`Gateway is draining`**. Those four words
+are the whole drain test (R5.8). A recent `'%503%'` row WITHOUT them is `gateway_5xx`, not a
+drain — on a current database the newest `'%503%'` row is more often the 5xx class, so read the
+stamped `failure_reason` first and fall back to the error text only for `''` rows.
 
 **Fix** — Nothing to fix in the project. Two things to know:
 
@@ -200,6 +246,9 @@ Read `error` for the four words that classify it: **`Gateway is draining`**.
   (entry 8). Note the two halves travel separately: the classifier and the deferral are distinct
   commits, so a daemon can have the first and not the second. Check the classifier first (the
   query above — it is the cheap one), then look for `gateway` events in the `events` table.
+- A 5xx that is not a drain is `gateway_5xx` (R5.8): the gateway answered, so its upstream or
+  handler failed — a different hop, a different owner, and a different runbook step than a
+  drain. Read the classified split above before treating any 5xx burst as a drain.
 - If the gateway is genuinely draining because of a **scheduler restart**, that is the runbook's
   territory — the drain is a deliberate step. Go to the runbook's drain and restart sections.
   If it drains with no operator in the middle of a runbook, that is the runbook's §8 Trap D
@@ -383,7 +432,7 @@ out."
 | `ticks.outcome` | `failed` when a session was reached; `NULL`/empty when it never was | `NULL`/empty for a reaper-driven timeout |
 | `ticks.exit_code` | `NULL` when no process exit exists (a gateway-refused spawn, a graceful-shutdown drain — SCHED-GAP-1597: no longer a fabricated `0`), `0` on a **completed** gateway tick (the stated convention — the gateway session exposes no process exit), a real process code (e.g. `2`) when a child process ran and exited non-zero | usually `NULL` |
 | `ticks.error` | the refusal text, e.g. `gateway unreachable … HTTP 503 …` | a deadline text, e.g. `stale — timeout at 1h30m0s` |
-| `ticks.failure_reason` | `gateway_drain` / `gateway_transport` for harness-side; empty otherwise | empty |
+| `ticks.failure_reason` | an R5.8 harness class — `gateway_drain`, `gateway_5xx`, `gateway_transport`, `operator_restart`, … (full list: entry 1) — for harness-side; empty otherwise | empty |
 
 The trap: `exit_code = 0` on a **completed** gateway row does not mean "a process exited
 cleanly" — the gateway session never exposes a process exit, and `0` is the column's stated
@@ -1219,7 +1268,8 @@ Read-only, executed 2026-09-20 while authoring this page, on the live fleet host
 | Entry | Command kind | Result |
 |-------|--------------|--------|
 | surfaces | `curl /api/v1/health` | `status ok`, `build_sha 1f8e95e`, `active_ticks 9`, `gateway_errors 25` |
-| 1 | `sqlite3` failed/timeout split, 7 d | `915` failures, `797` were HTTP 503 drain rows; `909` lanes have no `failure_reason` (pre-daemon-start rows) |
+| 1 | `sqlite3` failed/timeout split, 7 d | `915` failures, `797` raw `%503%` text rows (a raw text match, NOT a drain count — the classified split is entry 1); `909` lanes have no `failure_reason` (pre-daemon-start rows) |
+| 1 | `sqlite3` raw vs classified `'%503%'` split, 7 d (re-measured 2026-11-12) | `162` raw rows → `150` `gateway_5xx` + `12` `gateway_drain`; the raw count overcounts drains 13x |
 | 1 | `sqlite3` gateway fails since daemon start | `6` rows, `6` stamped — the classifier is live in `1f8e95e` |
 | 1 | `sqlite3` one 503 row | `failed/failed/0/""/gateway unreachable … HTTP 503: … Gateway is draining existing work` |
 | 2 | `grep` RESUME defers | `25` `at cap` defers, example quoted |
