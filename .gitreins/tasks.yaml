@@ -7492,3 +7492,11 @@ tasks:
     told to set SCHEDULER_OPERATOR_TOKEN.'
   status: in_progress
   created_at: '2026-12-05T08:07:26.297966+00:00'
+- id: RELEASE-065
+  title: Normalize QA-CHS-209/210 board status open -> pending
+  criteria:
+  - jq prints pending for both rows and board-only invariant checker exits 0 with
+    0 board-vocab violations
+  status: complete
+  created_at: '2026-12-05T09:00:10.021730+00:00'
+  completed_at: '2026-12-05T09:00:21.589182+00:00'
