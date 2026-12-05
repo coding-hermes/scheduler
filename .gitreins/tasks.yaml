@@ -7582,3 +7582,70 @@ tasks:
     staged.'
   status: in_progress
   created_at: '2026-12-05T16:37:39.682837+00:00'
+- id: QA-CHS-210
+  title: 'chaos-disconnect suite RED: TestADMIT148_FreshnessGuard + TestFreshnessScript_ExitCodes
+    fail in internal/api'
+  criteria:
+  - 'PROOF: env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test ./internal/api -count=1
+    exits 0 with TestADMIT148_FreshnessGuard and TestFreshnessScript_ExitCodes passing;
+    go build ./... and go vet ./... exit 0. FAILIF: either test is skipped, deleted,
+    or weakened to tolerate the failure without a documented root cause.'
+  status: complete
+  created_at: '2026-12-05T17:15:51.890822+00:00'
+  completed_at: '2026-12-05T18:11:35.710726+00:00'
+- id: SCHED-GAP-16985
+  title: 'adoption without durable terminal state is silent: distinguishable status
+    + alert with job id/adoption ts/artifact path'
+  criteria:
+  - 'PROOF: a forced-failure regression test proves an adopted claim that cannot write
+    durable terminal state emits an alert carrying the tick/job id, adoption timestamp,
+    and artifact-path marker, and leaves a distinguishable status on the row; env
+    -u SCHEDULER_OPERATOR_RESTART_APPROVED go test -short -count=1 -p 1 ./internal/...
+    exits 0. FAILIF: the new path can change a completed tick''s outcome row or loop,
+    or the alert test is skipped.'
+  status: complete
+  created_at: '2026-12-05T17:17:56.030684+00:00'
+  completed_at: '2026-12-05T18:16:05.640098+00:00'
+- id: DOGFOOD-035
+  title: dashboard degraded render serves empty Filter-by-lane dropdown without banner
+    disclosure
+  criteria:
+  - 'PROOF: the dashboard degraded (refresh-in-progress) render either serves the
+    full lane-filter option set or its banner names lane filtering as unavailable;
+    a test asserts the invariant; go build ./... and go vet ./... exit 0. FAILIF:
+    the degraded render silently serves an empty dropdown.'
+  status: complete
+  created_at: '2026-12-05T17:18:11.072362+00:00'
+  completed_at: '2026-12-05T18:17:49.966503+00:00'
+- id: DOC-36
+  title: troubleshooting entry 1 drain taxonomy misaligned with R5.8 (raw %503% counts
+    presented as drains, 13x miscount)
+  criteria:
+  - 'PROOF: grep -c ''gateway_5xx'' docs/troubleshooting-scheduling-errors.md is >=
+    1 AND grep -ci ''R5.8'' docs/troubleshooting-scheduling-errors.md is >= 1 AND
+    the page classifies %503%-matching rows via the failureReasonClass vocabulary
+    instead of presenting raw counts as drains. FAILIF: any product code changes.'
+  status: complete
+  created_at: '2026-12-05T17:21:15.233135+00:00'
+  completed_at: '2026-12-05T18:21:00.191958+00:00'
+- id: DOC-34
+  title: docs claim unconditional WWW-Authenticate on 401 refusals but token mode
+    is quiet and sends X-Operator-Auth
+  criteria:
+  - 'PROOF: docs/api.md and docs/muster-integration.md scope the WWW-Authenticate
+    header to basic auth mode and document X-Operator-Auth: required on 401/503 refusals,
+    matching internal/api/auth.go:208-227. FAILIF: any product code changes or the
+    unconditional WWW-Authenticate claim remains in either page.'
+  status: complete
+  created_at: '2026-12-05T17:21:51.761716+00:00'
+  completed_at: '2026-12-05T18:23:07.454426+00:00'
+- id: README-29
+  title: README promises unauthenticated MCP tool fleet_namespaces; server registers
+    namespaces_list
+  criteria:
+  - 'PROOF: grep -c ''fleet_namespaces'' README.md is 0 AND the replacement tool name
+    matches the MCP tool-registration source (cite file:line). FAILIF: any product
+    code changes or the name is replaced without registration evidence.'
+  status: complete
+  created_at: '2026-12-05T17:22:25.650259+00:00'
+  completed_at: '2026-12-05T18:25:43.766343+00:00'

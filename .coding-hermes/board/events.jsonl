@@ -2289,3 +2289,15 @@
 {"event_type": "task_completed", "actor": "foreman", "task_id": "SCHED-GAP-1763", "id": 1796259640199064642, "timestamp": "2026-12-05T15:51:39Z", "detail": "{\"status\":\"complete\",\"evidence_run_id\":\"32117aa7\"}"}
 {"event_type": "task_completed", "actor": "foreman", "task_id": "SCHED-GAP-17023", "id": 1796259640199064643, "timestamp": "2026-12-05T15:56:19Z", "detail": "{\"status\":\"complete\",\"evidence_run_id\":\"b0c463b8\"}"}
 {"event_type": "task_completed", "actor": "foreman", "task_id": "QA-CHS-209", "id": 1796259640199064644, "timestamp": "2026-12-05T16:06:44Z", "detail": "{\"status\":\"complete\",\"evidence_run_id\":\"bbc49c30\"}"}
+{"event_type": "task_updated", "actor": "foreman", "task_id": "QA-CHS-210", "id": 1796259640199064645, "timestamp": "2026-12-05T17:22:56Z", "detail": "{\"status\":\"in_progress\"}"}
+{"event_type": "task_updated", "actor": "foreman", "task_id": "SCHED-GAP-16985", "id": 1796259640199064646, "timestamp": "2026-12-05T17:22:57Z", "detail": "{\"status\":\"in_progress\"}"}
+{"event_type": "task_updated", "actor": "foreman", "task_id": "DOGFOOD-035", "id": 1796259640199064647, "timestamp": "2026-12-05T17:22:57Z", "detail": "{\"status\":\"in_progress\"}"}
+{"event_type": "task_updated", "actor": "foreman", "task_id": "DOC-36", "id": 1796259640199064648, "timestamp": "2026-12-05T17:23:17Z", "detail": "{\"status\":\"in_progress\"}"}
+{"event_type": "task_updated", "actor": "foreman", "task_id": "DOC-34", "id": 1796259640199064649, "timestamp": "2026-12-05T17:23:17Z", "detail": "{\"status\":\"in_progress\"}"}
+{"event_type": "task_updated", "actor": "foreman", "task_id": "README-29", "id": 1796259640199064650, "timestamp": "2026-12-05T17:23:17Z", "detail": "{\"status\":\"in_progress\"}"}
+{"event_type": "task_completed", "actor": "foreman", "task_id": "QA-CHS-210", "id": 1796259640199064651, "timestamp": "2026-12-05T18:11:25Z", "detail": "{\"status\":\"complete\",\"evidence_run_id\":\"7dad1c3e\"}"}
+{"event_type": "task_completed", "actor": "foreman", "task_id": "SCHED-GAP-16985", "id": 1796259640199064652, "timestamp": "2026-12-05T18:15:51Z", "detail": "{\"status\":\"complete\",\"evidence_run_id\":\"9041db58\"}"}
+{"event_type": "task_completed", "actor": "foreman", "task_id": "DOGFOOD-035", "id": 1796259640199064653, "timestamp": "2026-12-05T18:17:37Z", "detail": "{\"status\":\"complete\",\"evidence_run_id\":\"191c4865\"}"}
+{"event_type": "task_completed", "actor": "foreman", "task_id": "DOC-36", "id": 1796259640199064654, "timestamp": "2026-12-05T18:19:46Z", "detail": "{\"status\":\"complete\",\"evidence_run_id\":\"bbbc0977\"}"}
+{"event_type": "task_completed", "actor": "foreman", "task_id": "DOC-34", "id": 1796259640199064655, "timestamp": "2026-12-05T18:22:51Z", "detail": "{\"status\":\"complete\",\"evidence_run_id\":\"bb0b14a1\"}"}
+{"event_type": "task_completed", "actor": "foreman", "task_id": "README-29", "id": 1796259640199064656, "timestamp": "2026-12-05T18:25:22Z", "detail": "{\"status\":\"complete\",\"evidence_run_id\":\"5f8450d6\"}"}
