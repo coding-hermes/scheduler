@@ -7506,8 +7506,9 @@ tasks:
   - 'CHANGELOG.md [1.17.0] cites every full SHA named in the RELEASE-064 board row
     reasoning. No feat, fix or perf commit in 63e94423..HEAD excluding .coding-hermes,
     .gitreins and CHANGELOG.md remains uncited. A docs(changelog) commit exists in
-    that range. bash scripts/check-version-authority.sh v1.17.0 exits 0. bash
-    scripts/release-prep.sh --check v1.17.0 is a no-op. FAILIF: any tag, GitHub
-    Release, deployment, version-file bump, or product-code change is made.'
-  status: in_progress
+    that range. bash scripts/check-version-authority.sh v1.17.0 exits 0. bash scripts/release-prep.sh
+    --check v1.17.0 is a no-op. FAILIF: any tag, GitHub Release, deployment, version-file
+    bump, or product-code change is made.'
+  status: complete
   created_at: '2026-12-05T09:07:13.393023+00:00'
+  completed_at: '2026-12-05T10:06:00.393955+00:00'
