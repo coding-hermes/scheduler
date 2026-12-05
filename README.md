@@ -253,6 +253,52 @@ so cooldown-expired projects don't go unscheduled (GAP-042).
 
 You can monitor, pause, or adjust any project through the dashboard, REST API, or MCP tools.
 
+### BOARD-STALE pick-time evidence
+
+In the daemon's standard log, `BOARD-STALE` reports that a selected
+board-driven (tasks-mode) lane's working-copy board differs byte-for-byte
+from the locally cached `origin/main` board. The comparison runs after packing,
+before admission; it is evidence only, not a veto or an automatic repair. It
+includes uncommitted board edits, so equal commit hashes do not imply equal
+board bytes. `origin/main` is the local remote-tracking ref, not a fresh fetch.
+
+Example from the scheduler's drift test (timestamps and hashes vary):
+
+```text
+BOARD-STALE (SCHED-GAP-16981): code-factory workdir_sha=471aa753fb511e4daac4808d4a0cf992f89b7177 origin_main_sha=3d4ebaf9d1385ab198c21b58e9b9365a02c83c9d disagreeing=CF-079:complete->pending board=.coding-hermes/board/tasks.jsonl
+```
+
+`workdir_sha` is the checkout HEAD, `origin_main_sha` is the remote-tracking
+commit, and each `disagreeing` entry is `id:workdir-status->origin-status`;
+`absent` means a row is missing on that side. At most eight entries are shown,
+followed by `+N more` when needed. `none-status-identical` means bytes differ
+but named row statuses agree. Matching bytes produce no line. A
+`BOARD-STALE-SKIP` line gives a reason when a comparison cannot be made;
+missing boards are silent, so silence alone does not prove freshness.
+
+### Hop-alert consumer timer
+
+The optional user-systemd `hop-alert-consume.timer` runs the one-shot
+`hop-alert-consume.service`: its Python consumer reads the hop-liveness
+watcher's `~/.hermes/logs/hop-liveness-alerts.jsonl` and files `down` alerts
+as pending rows in the checkout's `.coding-hermes/board/tasks.jsonl`;
+`recovered` records close the corresponding open rows. The consumer tracks
+its offset and processed identities in
+`~/.hermes/logs/hop-alert-consumer-state.json`, and service output goes to
+`~/.hermes/logs/hop-alert-consumer.log`.
+
+The shipped timer sets `OnBootSec=90s`, `OnUnitActiveSec=1min`, and
+`AccuracySec=10s` (systemd scheduling accuracy, not an exact deadline). It is
+separate from the daemon and must be installed and enabled; review the
+service's checkout path for your host first. To inspect an installed timer:
+
+```sh
+systemctl --user list-timers hop-alert-consume.timer
+```
+
+See [the hop-liveness watchdog runbook](docs/hop-liveness-watchdog.md) for
+installation, recovery behavior, and consumer options.
+
 ---
 
 ## Architecture
