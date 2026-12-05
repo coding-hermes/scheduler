@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"math"
 	"net"
 	"net/http"
 	_ "net/http/pprof" // registers handlers on DefaultServeMux
@@ -92,6 +93,8 @@ func serveDashboard(srv *http.Server, ln net.Listener, certFile, keyFile string)
 	// mistaken for a successful start (QA-CHS-194).
 	return srv.ServeTLS(ln, certFile, keyFile)
 }
+
+var loadGateHardThreshold = flag.Float64("load-gate-hard-threshold", 0, "Load ceiling for background lanes; 0 preserves the single threshold")
 
 func main() {
 	// S13: `schedulerd hooks ...` is an operator surface, not a daemon mode, so
@@ -239,7 +242,11 @@ func main() {
 	// --schema see the resolved value like every other knob. Basic mode
 	// (operator_user + operator_password) resolves from TOML only.
 	var operatorToken, operatorUser, operatorPassword string
+	hardThresholdSet := false
 	flag.Visit(func(f *flag.Flag) {
+		if f.Name == "load-gate-hard-threshold" {
+			hardThresholdSet = true
+		}
 		if f.Name == "budget" {
 			budgetSource = "flag"
 		}
@@ -341,6 +348,14 @@ func main() {
 	// SCHED-GAP-125: load-gate threshold env override — same pattern. Only a
 	// positive parseable float enables the gate; 0/negative/invalid keeps it
 	// off. The gate defers spawns while 1m loadavg >= threshold.
+	if v := os.Getenv("SCHEDULER_LOAD_GATE_HARD_THRESHOLD"); !hardThresholdSet && v != "" {
+		if f, err := strconv.ParseFloat(v, 64); err == nil && f >= 0 && !math.IsInf(f, 0) {
+			*loadGateHardThreshold = f
+			hardThresholdSet = true
+		} else {
+			log.Printf("WARN: invalid SCHEDULER_LOAD_GATE_HARD_THRESHOLD=%q", v)
+		}
+	}
 	if v := os.Getenv("SCHEDULER_LOAD_GATE_THRESHOLD"); v != "" {
 		if f, err := strconv.ParseFloat(v, 64); err == nil && f > 0 {
 			*loadGateThreshold = f
@@ -814,6 +829,7 @@ func main() {
 	// SCHED-GAP-125: load-average gate (opt-in; 0 = disabled). The flag var
 	// carries the env override; TOML [scheduler] load_gate_threshold applies
 	// below only when the flag was never set (same precedence as budget).
+	scheduler.SetLoadGateHardThreshold(*loadGateHardThreshold)
 	scheduler.SetLoadGateThreshold(*loadGateThreshold)
 	// SCHED-GAP-170: load-scaled WAVE_BUDGET shares the load gate's threshold —
 	// "for each load average point below 12 we can launch 1 worker, min 1, up to 12"
@@ -1094,6 +1110,10 @@ func main() {
 			// default-guard pattern (only when the flag sits at its 0
 			// default, so CLI and env keep precedence). Positive values
 			// enable the gate; a TOML 0 keeps it off.
+			if !hardThresholdSet {
+				*loadGateHardThreshold = rootCfg.Scheduler.LoadGateHardThreshold
+				scheduler.SetLoadGateHardThreshold(*loadGateHardThreshold)
+			}
 			if rootCfg.Scheduler.LoadGateThreshold > 0 && *loadGateThreshold == 0 {
 				*loadGateThreshold = rootCfg.Scheduler.LoadGateThreshold
 				// SCHED-GAP-220: re-arm the gate AND the wave-load ceiling —
@@ -1454,6 +1474,7 @@ func main() {
 		SlotPatience:            slotPatience.String(),
 		TasksPacing:             tasksPacing.String(),
 		LoadGateThreshold:       *loadGateThreshold,
+		LoadGateHardThreshold:   *loadGateHardThreshold,
 		SpawnMemLimitMB:         *spawnMemLimitMB,
 		SessionSilenceGrace:     sessionSilenceGrace.String(),
 		SessionPollLoopMinTicks: *sessionPollLoopMinTicks,

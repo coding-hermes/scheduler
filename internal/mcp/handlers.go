@@ -1549,7 +1549,7 @@ func (s *Server) toolConfigGet(ctx context.Context) (string, error) {
 		"version":        version.Current(),
 		"weight_budget":  nil,
 		"paused":         nil,
-		"omitted":        []string{"listen", "min_interval", "max_interval", "num_levels", "max_concurrent", "tick_timeout", "slot_patience", "tasks_pacing", "load_gate_threshold", "spawn_mem_limit_mb", "model_rates_file", "namespace_mode", "auto_disable_failure_rate", "auto_disable_window", "auto_disable_min_ticks", "failure_window", "gateway", "duckbrain"},
+		"omitted":        []string{"listen", "min_interval", "max_interval", "num_levels", "max_concurrent", "tick_timeout", "slot_patience", "tasks_pacing", "load_gate_threshold", "load_gate_hard_threshold", "spawn_mem_limit_mb", "model_rates_file", "namespace_mode", "auto_disable_failure_rate", "auto_disable_window", "auto_disable_min_ticks", "failure_window", "gateway", "duckbrain"},
 		"omitted_reason": "these live in the main.go-resolved config snapshot (api.Server.SetResolvedConfig), which the MCP server is not given; read GET /api/v1/config for them",
 	}
 	if s.loop != nil {

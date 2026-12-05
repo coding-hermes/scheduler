@@ -137,7 +137,8 @@ type SchedulerConfig struct {
 	// 0 = the gate is off (flag default). Applies only when the operator
 	// never passed --load-gate-threshold (same precedence chain as budget:
 	// TOML < env SCHEDULER_LOAD_GATE_THRESHOLD < flag).
-	LoadGateThreshold float64 `toml:"load_gate_threshold"`
+	LoadGateThreshold     float64 `toml:"load_gate_threshold"`
+	LoadGateHardThreshold float64 `toml:"load_gate_hard_threshold"`
 
 	// SpawnMemLimitMB (ADV-R11, GAP-048 cure) is the per-spawn RLIMIT_AS
 	// memory cap in MiB applied to spawned foreman processes. 0 = off (the

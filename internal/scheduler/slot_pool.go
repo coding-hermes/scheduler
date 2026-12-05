@@ -710,6 +710,10 @@ func (p *SlotPool) spawn(proj PackedProject, tickID string, now time.Time, noDel
 			// cooldown_remaining_s > 0 AND admit_reason='ok') then holds by
 			// construction, not by luck. The wake/manual families above carry
 			// their precise names already; this catches the residual.
+			tier := proj.loadAdmission.tier
+			if tier == "" {
+				tier = "normal"
+			}
 			cdRemainingS := admissionCooldownRemainingS(db, proj.Name, p.clock().Now())
 			if cdRemainingS > 0 && admitReason == AdmissionReasonOK {
 				admitReason = AdmissionReasonEarly
@@ -719,11 +723,16 @@ func (p *SlotPool) spawn(proj PackedProject, tickID string, now time.Time, noDel
 			// was let in, so an operator reading the log never has to guess
 			// whether a tick ran on schedule or ahead of its cooldown.
 			if cdRemainingS > 0 {
-				log.Printf("ADMIT: %s tick=%s reason=%s nudge=%s cooldown_remaining=%.0fs (EARLY)",
-					proj.Name, tickID, admitReason, nudgeSource, cdRemainingS)
+				log.Printf("ADMIT: %s tick=%s reason=%s nudge=%s spawn_tier=%s cooldown_remaining=%.0fs (EARLY)",
+					proj.Name, tickID, admitReason, nudgeSource, tier, cdRemainingS)
 			} else {
-				log.Printf("ADMIT: %s tick=%s reason=%s nudge=%s",
-					proj.Name, tickID, admitReason, nudgeSource)
+				log.Printf("ADMIT: %s tick=%s reason=%s nudge=%s spawn_tier=%s",
+					proj.Name, tickID, admitReason, nudgeSource, tier)
+			}
+			if tier == "batch" && p.events != nil {
+				p.events.Emit(context.Background(), SeverityInfo, "load_gate", "batch admission for "+proj.Name, map[string]any{
+					"tick_id": tickID, "project": proj.Name, "spawn_tier": tier,
+				})
 			}
 			// SCHED-GAP-17022: the per-tick board-row selection receipt —
 			// the workable ids a fresh admission was selected against, or

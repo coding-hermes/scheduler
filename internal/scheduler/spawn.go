@@ -1751,10 +1751,10 @@ func (s *Spawner) Spawn(project PackedProject, tickID string) (*SpawnedTick, err
 			script = strings.TrimSpace(script)
 			// Strip surrounding quotes if present.
 			script = strings.Trim(script, "'\"")
-			cmd = exec.Command("bash", "-c", script)
+			cmd = project.withLoadPriority(exec.Command("bash", "-c", script))
 		} else {
 			parts := splitCommand(project.Command)
-			cmd = exec.Command(parts[0], parts[1:]...)
+			cmd = project.withLoadPriority(exec.Command(parts[0], parts[1:]...))
 		}
 		cmd.Dir = project.Workdir
 		// DAGGER-FOREMAN (2026-08-27): custom-command spawns need the same
@@ -3138,7 +3138,7 @@ func (s *Spawner) Spawn(project PackedProject, tickID string) (*SpawnedTick, err
 			"--ignore-rules", "-Q",
 		}
 
-		cmd = exec.Command("hermes", args...)
+		cmd = project.withLoadPriority(exec.Command("hermes", args...))
 		cmd.Dir = project.Workdir
 		cmd.Env = append(os.Environ(),
 			"HERMES_HOME="+s.foremanHome,
@@ -4402,4 +4402,15 @@ func (st *SpawnedTick) clock() clock.Clock {
 		return st.spawner.clock()
 	}
 	return clock.Real()
+}
+
+// withLoadPriority wraps a resolved local executable before its environment,
+// working directory and pipes are attached. Preserve Go's lookup errors.
+func (p PackedProject) withLoadPriority(cmd *exec.Cmd) *exec.Cmd {
+	if p.loadAdmission.nice == 0 || cmd.Err != nil {
+		return cmd
+	}
+	args := make([]string, 0, len(cmd.Args)+3)
+	args = append(args, "-n", strconv.Itoa(p.loadAdmission.nice), "--", cmd.Path)
+	return exec.Command("nice", append(args, cmd.Args[1:]...)...)
 }

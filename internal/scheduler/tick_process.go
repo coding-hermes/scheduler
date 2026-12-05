@@ -542,13 +542,15 @@ func (l *Loop) evaluate() {
 		// project keeps its selection, and the next evaluation re-picks it
 		// once load drops. DEFER, not drop — no cooldown consumed, no
 		// failure recorded, no slot taken, no nudge budget spent, no row.
-		if LoadGateShouldDefer(l.db, proj.NamespaceID) {
+		proj.loadAdmission = projectLoadDecision(l.db, proj.NamespaceID, proj.Name)
+		if !proj.loadAdmission.allow {
 			// A lane whose work is handed to a remote agent does not load
 			// THIS host: the gate measures the wrong machine. Bypass it and
 			// say so — a silent bypass would look exactly like a gate that
 			// never fired, which is how the 2026-11-04 queue wedges were
 			// misread as stuck ticks.
 			if tgt, ok, terr := resolveSpawnTarget(proj); terr == nil && ok && tgt.IsEnabled() {
+				proj.loadAdmission = loadDecision{true, "normal", 0, "remote dispatch"}
 				log.Printf("LOAD-GATE: bypassed for %s — work runs on %s (remote dispatch); local load %.2f is not the constraint",
 					proj.Name, tgt.Agent, loadGateThreshold())
 			} else {
