@@ -15,8 +15,8 @@ import (
 // under coding-hermes-scheduler). The only satellite classes are the role-name
 // suffixes and non-owner parented lanes.
 //
-// The class rule here is IDENTICAL to the shipped fleet_runrate_audit.py
-// (§3/§3b/§3c) so the boundary guard and the watchdog cannot disagree:
+// The class rule follows fleet_runrate_audit.py's structure (§3/§3b/§3c);
+// -ops is additionally classified as a satellite (SCHED-GAP-1763):
 //
 //	sat          name ends in a role suffix
 //	owners       a lane whose "<name><suffix>" is ALSO a project
@@ -131,6 +131,9 @@ func IsRoleSuffixLane(name string) bool {
 // ownsSatelliteName reports whether "<name><suffix>" is also a project — the
 // audit's owner test (a lane owns the satellite NAMED after it).
 func ownsSatelliteName(name string, all map[string]bool) bool {
+	if all[name+"-ops"] {
+		return true
+	}
 	for _, s := range laneRoleSuffixes {
 		if all[name+s] {
 			return true
@@ -152,7 +155,9 @@ func LaneOwnsSatellite(name string, all map[string]bool) bool {
 // satellites; foreman otherwise (role-less root primaries, and parented lanes
 // that DO own satellites).
 func LaneClass(name, parent string, ownsSatellites bool) string {
-	if IsRoleSuffixLane(name) {
+	// Ops lanes use cooldown admission, but have no onboarding workdir or
+	// family-pin policy; keep them out of the separate family-role table.
+	if strings.HasSuffix(name, "-ops") || IsRoleSuffixLane(name) {
 		return LaneClassSatellite
 	}
 	if ownsSatellites {
@@ -196,8 +201,8 @@ func ClassifyLane(p database.Project, all map[string]bool) string {
 }
 
 // AdmissionLawViolations returns the ENABLED lanes that break the admission law
-// — the exact set fleet_runrate_audit.py §3/§3b/§3c reports, so /api/v1/status
-// reads the same number the watchdog does:
+// for /api/v1/status, following fleet_runrate_audit.py §3/§3b/§3c with the
+// suffix vocabulary defined here:
 //
 //	not_tasks    — a foreman whose LANE-LEVEL mode is not "tasks"
 //	fore_wrong_ns — a foreman whose NAMESPACE mode is not "tasks"
