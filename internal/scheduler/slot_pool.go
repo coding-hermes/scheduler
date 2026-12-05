@@ -76,6 +76,18 @@ type SlotPool struct {
 	// SCHED-GAP-144.
 	nsPending map[string]int
 
+	// spawnInflight counts spawn goroutines launched by this pool whose full
+	// cleanup — usage-pool lease release included — has not yet run.
+	// QA-CHS-209: Wait() used to key on Running() alone, which reads 0 BOTH
+	// before a spawn goroutine's first Acquire and after its Release, so a
+	// caller (the daemon's drain, a test's post-Wait assertion) could be told
+	// the pool was idle while a spawned tick's goroutine was still mid-flight
+	// and its admission lease still active. On the clean-machine CI box the
+	// goroutine ran so late that the test's teardown closed the DB under its
+	// pending release ("sql: database is closed") and the lease was silently
+	// retained. Guarded by mu, same discipline as running.
+	spawnInflight int
+
 	// owner is the Loop that owns this pool (SCHED-GAP-157): the spawn
 	// goroutine consumes the Loop's pending nudge-source stamp through it.
 	// Nil for a standalone pool (tests) — no stamp, no panic. Written once
@@ -248,6 +260,24 @@ func (p *SlotPool) clearReserve(name string) {
 	p.mu.Lock()
 	delete(p.reserved, name)
 	p.mu.Unlock()
+}
+
+// spawnInflightAdd adjusts the in-flight spawn goroutine count (QA-CHS-209).
+// The count is taken synchronously in spawn() before the goroutine is launched
+// and released only after the goroutine's cleanup (usage-pool lease release
+// included) has run, so Wait() can join on it.
+func (p *SlotPool) spawnInflightAdd(delta int) {
+	p.mu.Lock()
+	p.spawnInflight += delta
+	p.mu.Unlock()
+}
+
+// spawnInflightCount reports spawn goroutines launched but not yet fully
+// settled (cleanup included). Guarded by mu.
+func (p *SlotPool) spawnInflightCount() int {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.spawnInflight
 }
 
 // Acquire blocks until a slot is free, then marks it occupied with the
@@ -446,7 +476,19 @@ func (p *SlotPool) spawn(proj PackedProject, tickID string, now time.Time, noDel
 		return
 	}
 
+	// QA-CHS-209: count this spawn goroutine as in-flight BEFORE it is
+	// launched, and clear the count only when its cleanup (deferred first in
+	// the goroutine, so it runs last) has released the usage-pool lease and
+	// the slot. Wait() joins on this count, so a drain or a test's post-Wait
+	// assertion can never observe an idle pool while a spawned tick's
+	// goroutine is still between launch and full cleanup.
+	p.spawnInflightAdd(1)
 	go func() {
+		// Runs LAST (deferred first ⇒ returned last): the spawn is only
+		// "settled" — and Wait() only free to return — once the repair
+		// re-dispatch decision, the dedup reservation, the usage-pool lease
+		// release and the slot refcount have all been resolved.
+		defer p.spawnInflightAdd(-1)
 		// SCHED-GAP-16936 piece 3: a repair re-dispatch decided at the failure
 		// completion below must fire only AFTER this goroutine has released
 		// BOTH its slot refcount and its dedup reservation — otherwise the
@@ -474,10 +516,18 @@ func (p *SlotPool) spawn(proj PackedProject, tickID string, now time.Time, noDel
 		localSlotAcquired := false
 		usageLeaseID := ""
 		defer func() {
+			// QA-CHS-209: release the usage-pool lease BEFORE dropping the
+			// slot refcount. p.Release is what lets Wait()/SlotFreed()
+			// observers proceed, so a lease release sequenced after it raced
+			// them: the CI arm ran this release after the caller's post-Wait
+			// assertion and the test teardown had already closed the DB — it
+			// failed with "sql: database is closed" and the lease was
+			// silently retained in the pool. Releasing first makes "the slot
+			// is free" imply "the admission lease is settled".
+			releaseUsagePoolLeaseAfterSpawn(db, usageLeaseID, proj.Name)
 			if localSlotAcquired {
 				p.Release(proj.Name)
 			}
-			releaseUsagePoolLeaseAfterSpawn(db, usageLeaseID, proj.Name)
 		}()
 
 		// SCHED-GAP-157: consume the caller's pending nudge-source stamp
@@ -1060,13 +1110,18 @@ func (p *SlotPool) SlotFreed() <-chan struct{} {
 }
 
 // Wait blocks until all running ticks finish or the context is cancelled.
+// QA-CHS-209: joining Running() alone is not enough — it reads 0 before a
+// spawn goroutine's first Acquire and after its Release, neither of which
+// says the goroutine's cleanup (usage-pool lease release included) has run.
+// The in-flight spawn count closes both windows, so a nil return from Wait
+// means every spawned tick has fully settled.
 func (p *SlotPool) Wait(ctx context.Context) error {
 	for {
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
 		default:
-			if p.Running() == 0 {
+			if p.Running() == 0 && p.spawnInflightCount() == 0 {
 				return nil
 			}
 			p.clock().Sleep(100 * time.Millisecond)

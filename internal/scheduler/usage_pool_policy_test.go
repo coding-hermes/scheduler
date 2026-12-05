@@ -370,6 +370,74 @@ func TestUsagePoolLeaseReleasedAfterLocalSlotTimeout(t *testing.T) {
 	assertNoActiveUsagePoolLeases(t, db)
 }
 
+// TestUsagePoolWaitJoinsInFlightSpawnBeforeReturning is the QA-CHS-209
+// regression. SlotPool.Wait() used to key on Running() alone, which reads 0
+// before the spawn goroutine's first Acquire — so on a loaded clean-machine
+// CI box (act multiarch, 2026-12-05) TestUsagePoolLeaseReleasedWhenStartFails
+// asserted while its spawn goroutine was still mid-flight, the test returned,
+// t.Cleanup closed the DB under the goroutine's pending lease release, the
+// release failed with "sql: database is closed", and the lease was silently
+// retained ("pool local:control retained 1 active leases").
+//
+// The park here is deterministic, not a timing race: the store allows a
+// single connection and this test holds it in a transaction BEFORE spawning,
+// so the spawn goroutine deterministically parks on its first DB statement
+// (the pre-admission Enqueue) and cannot reach Acquire. A Wait() that
+// returns while the goroutine is parked is proof the caller was told the
+// pool was idle while a spawn was in flight.
+func TestUsagePoolWaitJoinsInFlightSpawnBeforeReturning(t *testing.T) {
+	db := newTestDB(t)
+	if _, err := db.Exec(`INSERT INTO projects(name,repo_url,workdir,created_at,updated_at) VALUES('wait-join','url','/tmp','now','now')`); err != nil {
+		t.Fatal(err)
+	}
+	if err := database.ConfigureUsagePools(context.Background(), db, []database.UsagePool{
+		{ID: "local:wait-join", Kind: "local", ActiveLimit: 1, Enabled: true},
+	}, nil); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv(EnvDispatchTargets, writeDispatchTargets(t, ""))
+	resetDispatchTargetsCache()
+	sp := NewSpawner(db, 1)
+	// Same reasoning as the sibling start-fails test: no gateway client and
+	// no exec fallback, so the spawned tick defers instead of shelling out.
+	sp.SetNoExecFallback(true)
+	pool := NewSlotPool(1, sp, NewLifecycleTracker(db))
+	pool.SetUsagePoolPolicy(UsagePoolPolicy{Enabled: true, LocalPoolID: "local:wait-join"})
+
+	// Hold the store's only connection so the spawn goroutine parks on its
+	// first DB statement, before it can Acquire a slot or reserve a lease.
+	tx, err := db.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	pool.Spawn(PackedProject{Name: "wait-join", Workdir: "/tmp"}, time.Now(), true, db)
+
+	waitDone := make(chan error, 1)
+	go func() { waitDone <- pool.Wait(context.Background()) }()
+	select {
+	case err := <-waitDone:
+		_ = tx.Rollback()
+		t.Fatalf("Wait returned while the spawn goroutine was still in flight (err=%v) — the caller was told the pool was idle before the spawned tick settled (QA-CHS-209)", err)
+	case <-time.After(500 * time.Millisecond):
+		// Wait is still joined on the parked spawn goroutine — the fix holds.
+	}
+	if err := tx.Rollback(); err != nil {
+		t.Fatal(err)
+	}
+	// Unparked, the goroutine must run to a full settle — lease released —
+	// and only then may Wait return. When it does, the pool must be clean
+	// with no polling grace period: Wait's contract is "returned ⇒ settled".
+	select {
+	case err := <-waitDone:
+		if err != nil {
+			t.Fatalf("Wait after unpark: %v", err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("Wait never returned after the spawn goroutine was unparked")
+	}
+	assertNoActiveUsagePoolLeases(t, db)
+}
+
 func TestUsagePoolLeaseReleasedWhenStartFails(t *testing.T) {
 	db := newTestDB(t)
 	if _, err := db.Exec(`INSERT INTO projects(name,repo_url,workdir,created_at,updated_at) VALUES('start-fails','url','/tmp','now','now')`); err != nil {
