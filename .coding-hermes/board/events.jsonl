@@ -2288,3 +2288,4 @@
 {"event_type": "task_completed", "actor": "foreman", "task_id": "SCHED-GAP-1706", "id": 1796259640199064641, "timestamp": "2026-12-05T15:24:37Z", "detail": "{\"status\":\"complete\",\"evidence_run_id\":\"e25beb66\"}"}
 {"event_type": "task_completed", "actor": "foreman", "task_id": "SCHED-GAP-1763", "id": 1796259640199064642, "timestamp": "2026-12-05T15:51:39Z", "detail": "{\"status\":\"complete\",\"evidence_run_id\":\"32117aa7\"}"}
 {"event_type": "task_completed", "actor": "foreman", "task_id": "SCHED-GAP-17023", "id": 1796259640199064643, "timestamp": "2026-12-05T15:56:19Z", "detail": "{\"status\":\"complete\",\"evidence_run_id\":\"b0c463b8\"}"}
+{"event_type": "task_completed", "actor": "foreman", "task_id": "QA-CHS-209", "id": 1796259640199064644, "timestamp": "2026-12-05T16:06:44Z", "detail": "{\"status\":\"complete\",\"evidence_run_id\":\"bbc49c30\"}"}
