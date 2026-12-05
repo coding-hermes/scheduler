@@ -346,6 +346,15 @@ func (g *Generator) GenerateParamsFrom(ctx context.Context, w io.Writer, params 
 	if projs, err := database.DistinctTickProjects(ctx, g.db); err == nil {
 		projectOptions = projs
 	}
+	if len(projectOptions) == 0 {
+		// DOGFOOD-035: a degraded render spends the whole render budget
+		// waiting on the collect, so the bounded vocabulary query above loses
+		// its context and fails — and the page used to ship an EMPTY "Filter
+		// by lane" dropdown without saying so. Fall back to the lanes of the
+		// dataset actually being served: a stale snapshot still carries every
+		// lane, so the filter keeps the same option set as a full render.
+		projectOptions = projectLaneNames(data.Projects)
+	}
 	// Validate the lane filter against the fetched vocabulary: the generic
 	// parser cannot know the lane list (mirrors tickHistoryFilter — an
 	// unknown value renders unfiltered, not empty).
@@ -353,6 +362,19 @@ func (g *Generator) GenerateParamsFrom(ctx context.Context, w io.Writer, params 
 		data.TableState.Projects.FilterP = ""
 	}
 	data.TableState.ProjectOptions = projectOptions
+	if len(projectOptions) == 0 && (data.RefreshPending || data.Partial) {
+		// DOGFOOD-035: no lanes to offer at all (nothing collected yet, so
+		// even the snapshot fallback is empty) — the banner must SAY lane
+		// filtering is unavailable instead of leaving a silently empty
+		// dropdown on a page that already admits it is degraded.
+		const filterNote = " Lane filtering is unavailable in this render."
+		if data.RefreshPending {
+			data.RefreshNote += filterNote
+		}
+		if data.Partial {
+			data.PartialNote += filterNote
+		}
+	}
 	data.OutcomeOptions = outcomeVocabulary
 	data.PageSizeOptions = pageSizeOptions
 	// Narrow by the validated dropdowns, then search/sort/slice every table.
@@ -362,6 +384,30 @@ func (g *Generator) GenerateParamsFrom(ctx context.Context, w io.Writer, params 
 	data.Control = ControlData{Actions: globalControls(), FleetWide: true}
 	data.FleetPaused, data.FleetPausedKnown = g.globalPaused()
 	return g.tmpl.ExecuteTemplate(w, "page", data)
+}
+
+// projectLaneNames derives the lane-filter vocabulary from the rows of the
+// dataset actually being served, sorted and deduplicated. It is the
+// degraded-render fallback for the DistinctTickProjects query (DOGFOOD-035):
+// when the render budget is spent waiting on a cold collect, the bounded
+// vocabulary query has no context left and fails, and the page must not ship
+// an empty "Filter by lane" dropdown — a stale snapshot still carries every
+// lane, so the filter keeps the option set of the render it belongs to.
+func projectLaneNames(rows []FleetRow) []string {
+	seen := make(map[string]struct{}, len(rows))
+	names := make([]string, 0, len(rows))
+	for _, r := range rows {
+		if r.Name == "" {
+			continue
+		}
+		if _, ok := seen[r.Name]; ok {
+			continue
+		}
+		seen[r.Name] = struct{}{}
+		names = append(names, r.Name)
+	}
+	slices.Sort(names)
+	return names
 }
 
 // defaultFleetTables returns validated default params for all four tables:
