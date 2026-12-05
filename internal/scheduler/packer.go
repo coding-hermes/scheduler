@@ -116,6 +116,9 @@ type Packer struct {
 	// evaluation pass by the loop. nil = gate transparent (tests, and every
 	// loop that never armed it).
 	boardStasisGate *BoardStasisGate
+	// boostLedger rate-limits the zero-completion FAIRNESS boost
+	// (SCHED-GAP-17023). Fresh per packer; nil = fail-open (no rate limit).
+	boostLedger *starvationBoostLedger
 }
 
 // NewPacker creates a packer with the given budget and concurrency cap. The
@@ -134,6 +137,7 @@ func NewPacker(db *sql.DB, calc *UrgencyCalculator, budget, maxConcurrent int, b
 		maxConcurrent:   maxConcurrent,
 		blackoutWindows: blackoutWindows,
 		pendingCounter:  defaultPendingCounter,
+		boostLedger:     newStarvationBoostLedger(),
 	}
 }
 
@@ -416,7 +420,12 @@ func (p *Packer) Pick(now time.Time, spawnerRunning map[string]bool) ([]PackedPr
 		// S-GAP-001 fairness: starvation boost in the flat path too, or the
 		// two selection paths would diverge. Monotonic in starvation age so
 		// the most-starved project sorts first regardless of priority.
-		if isStarving(s.cooldownS, s.consecutiveFailures, s.lastTickAt, s.createdAt, now) && s.urgency < starvationBoostUrgency {
+		// SCHED-GAP-17023: a never-completed lane's boost is rate-limited
+		// to once per starvationBoostRateWindow — the boost must not
+		// re-assert on every pass against a reference clock nothing
+		// advances (390-tick fixture-lane burn).
+		if isStarving(s.cooldownS, s.consecutiveFailures, s.lastTickAt, s.createdAt, now) && s.urgency < starvationBoostUrgency &&
+			p.boostLedger.allowStarvationBoost(s.name, s.lastTickAt == nil, now) {
 			age := starvationAge(s.lastTickAt, s.createdAt, now)
 			s.urgency = starvationBoostUrgencyFor(age)
 			log.Printf("FAIRNESS: %s boosted in flat packer (cooldown=%ds failures=%d window=%v starved=%v)",

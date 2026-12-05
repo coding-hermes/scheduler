@@ -220,7 +220,12 @@ func (m *MultiPoolPacker) Pack(
 			// prio-10 cohort cannot starve it indefinitely. The boost is
 			// monotonic in starvation age so the MOST-starved project sorts
 			// first regardless of priority (reopen 2026-08-05).
-			if isStarving(p.CooldownS, p.ConsecutiveFailures, lastTick, createdAt, now) && urgency < starvationBoostUrgency {
+			// SCHED-GAP-17023: a never-completed lane's boost is rate-limited
+			// to once per starvationBoostRateWindow — the boost must not
+			// re-assert on every pass against a reference clock nothing
+			// advances (390-tick fixture-lane burn).
+			if isStarving(p.CooldownS, p.ConsecutiveFailures, lastTick, createdAt, now) && urgency < starvationBoostUrgency &&
+				m.boostLedger.allowStarvationBoost(p.Name, lastTick == nil, now) {
 				age := starvationAge(lastTick, createdAt, now)
 				urgency = starvationBoostUrgencyFor(age)
 				boostCause = BoostCauseStarvation

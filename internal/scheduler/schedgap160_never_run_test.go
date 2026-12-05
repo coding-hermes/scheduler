@@ -368,9 +368,23 @@ func TestPacker_NeverRunLaneBoundedWaitNoSilentStarvation(t *testing.T) {
 // earlier — i.e. it reliably re-admitted at its own cooldown cadence, so it is
 // eligible (feedback: past its cooldown) and carries strictly higher organic
 // urgency in each cycle below the window.
+//
+// SCHED-GAP-17023 CONTRACT CHANGE (disclosed amendment of the post-admission
+// expectation — acceptance #1 of that row supersedes the previous
+// "holds the slot on every pass forever" rule for never-completed lanes,
+// which was the every-pass boost re-assertion that burned 390 fixture-lane
+// ticks): the zero-completion boost now fires AT MOST ONCE per
+// starvationBoostRateWindow. The FIRST-ADMISSION guarantees are unchanged and
+// still enforced below: admitted no earlier than the window, no later than
+// window+step, at the 1e12 starvation tier. After that grant the competitor
+// may re-take the slot for passes inside the rate window — but the lane must
+// be RE-admitted once the window expires (bounded recurrence, gap ≤
+// rateWindow + one step), so the lane can never fall back into silent
+// starvation either.
 func sg160SweepHostile(t *testing.T, f *sg160Fixture, window, step time.Duration, maxSteps int) (firstAdmission time.Duration, losses int) {
 	t.Helper()
 	lag := time.Duration(f.runCooldownS)*time.Second + 100*time.Second
+	var lastBoostAdmission time.Duration
 
 	for i := 1; i <= maxSteps; i++ {
 		cycle := f.createdAt.Add(time.Duration(i) * step)
@@ -388,8 +402,8 @@ func sg160SweepHostile(t *testing.T, f *sg160Fixture, window, step time.Duration
 		}
 		proj := res.Projects[0]
 
-		if firstAdmission == 0 {
-			if proj.Name == sg160NeverLane {
+		if proj.Name == sg160NeverLane {
+			if firstAdmission == 0 {
 				// First admission: it must be the starvation tier that did
 				// it, and it must not happen before the window elapsed.
 				firstAdmission = age
@@ -397,8 +411,15 @@ func sg160SweepHostile(t *testing.T, f *sg160Fixture, window, step time.Duration
 					t.Errorf("step %d (age %v): never-run lane admitted with urgency %v, want >= 1e12 (starvation tier)",
 						i, age, proj.Urgency)
 				}
-				continue
+			} else if proj.Urgency < 1e12 {
+				t.Errorf("step %d (age %v): never-run lane re-admitted with organic urgency %v — re-admission after the rate window must ride the starvation tier",
+					i, age, proj.Urgency)
 			}
+			lastBoostAdmission = age
+			continue
+		}
+
+		if firstAdmission == 0 {
 			if age > window {
 				t.Errorf("step %d (age %v): %q still holds the slot past the %v fairness window — the never-run lane is starving",
 					i, age, proj.Name, window)
@@ -406,9 +427,11 @@ func sg160SweepHostile(t *testing.T, f *sg160Fixture, window, step time.Duration
 			losses++
 			continue
 		}
-		if proj.Name != sg160NeverLane {
-			t.Errorf("step %d (age %v): %q re-took the slot after the never-run lane was admitted at age %v",
-				i, age, proj.Name, firstAdmission)
+		// Post-first-admission (17023): the competitor may hold the slot
+		// while the boost rate window runs, but never past it.
+		if gap := age - lastBoostAdmission; gap > scheduler.StarvationBoostRateWindow()+step {
+			t.Errorf("step %d (age %v): %q has held the slot for %v since the never-run lane's last boosted admission — beyond the %v rate window + one step, the lane is silently starving again",
+				i, age, proj.Name, gap, scheduler.StarvationBoostRateWindow())
 		}
 	}
 	return firstAdmission, losses

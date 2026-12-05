@@ -126,6 +126,13 @@ type MultiPoolPacker struct {
 	// path; whose window is DUE is admitted ahead of its cadence. nil =
 	// fail closed: normal cadence everywhere.
 	gatewayRetries map[string]gatewayRateLimitedRetry
+
+	// boostLedger (SCHED-GAP-17023) rate-limits the zero-completion
+	// FAIRNESS boost to one grant per starvationBoostRateWindow, shared by
+	// the namespace path, packFlat and FlatFallback (the throwaway flat
+	// packer borrows this ledger). Persists for the packer's life; nil =
+	// fail-open (no rate limit).
+	boostLedger *starvationBoostLedger
 }
 
 // NewMultiPoolPacker creates a packer with the given global budget and
@@ -144,6 +151,7 @@ func NewMultiPoolPacker(budget, maxConcurrent int, blackoutWindows []config.Blac
 		blackoutWindows: blackoutWindows,
 		pendingCounter:  defaultPendingCounter,
 		holdState:       make(map[string]*NamespaceHoldState),
+		boostLedger:     newStarvationBoostLedger(),
 	}
 }
 
@@ -303,6 +311,10 @@ func (m *MultiPoolPacker) budgetBlocked(p *database.Project) string {
 // or no namespaces exist.
 func (m *MultiPoolPacker) FlatFallback(db *sql.DB, calc *UrgencyCalculator, budget int, now time.Time) ([]PackedProject, error) {
 	p := NewPacker(db, calc, budget, m.maxConcurrent, m.blackoutWindows)
+	// SCHED-GAP-17023: the throwaway flat packer must share THIS packer's
+	// boost ledger, or the zero-completion rate limit would reset on every
+	// FlatFallback call and the boost would re-assert per pass again.
+	p.boostLedger = m.boostLedger
 	return p.Pick(now, nil)
 }
 
@@ -363,7 +375,10 @@ func (m *MultiPoolPacker) packFlat(
 		// too, or the two selection paths would diverge. Monotonic in
 		// starvation age so the most-starved project sorts first regardless
 		// of priority (reopen 2026-08-05).
-		if isStarving(p.CooldownS, p.ConsecutiveFailures, lastTick, createdAt, now) && urgency < starvationBoostUrgency {
+		// SCHED-GAP-17023: zero-completion boost rate limit, same as the
+		// namespace and flat-DB paths.
+		if isStarving(p.CooldownS, p.ConsecutiveFailures, lastTick, createdAt, now) && urgency < starvationBoostUrgency &&
+			m.boostLedger.allowStarvationBoost(p.Name, lastTick == nil, now) {
 			age := starvationAge(lastTick, createdAt, now)
 			urgency = starvationBoostUrgencyFor(age)
 			log.Printf("FAIRNESS: %s boosted in flat fallback (cooldown=%ds failures=%d window=%v starved=%v)",
