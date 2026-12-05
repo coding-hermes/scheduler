@@ -7460,3 +7460,35 @@ tasks:
   status: complete
   created_at: '2026-12-05T05:34:27.111583+00:00'
   completed_at: '2026-12-05T06:01:20.981770+00:00'
+- id: SCHED-GAP-17015
+  title: Fresh boot without config prints doubled stat federation error
+  criteria:
+  - "With no config file present, the boot log line for federation names the path\
+    \ it tried (a non-empty path) and contains no doubled 'stat : stat :' fragment;\
+    \ with a valid config the line is unchanged.\nVerify: boot the scheduler once\
+    \ with no config file \u2014 expected the federation boot line to name the tried\
+    \ path, and `log=$(mktemp -d)/boot.log`: launch the scheduler from this repo with\
+    \ no config file (scratch db, scratch port): `bin/schedulerd -db \"$(dirname \"\
+    $log\")/scratch.db\" -listen 127.0.0.1:19190 > \"$log\" 2>&1`; then `grep -c 'stat\
+    \ : stat :' \"$log\"` expected 0; with a valid config the line is unchanged. Expected\
+    \ outcome: no doubled-stat fragment appears in any boot log."
+  status: in_progress
+  created_at: '2026-12-05T08:07:24.536609+00:00'
+- id: SCHED-GAP-16931
+  title: scheduler-query 403 op_not_allowed must not advise setting an already-accepted
+    token
+  criteria:
+  - 'ARM 1 (today, red-prove): `go test ./cmd/scheduler-query/... -count=1` exits
+    0 at the parent tree AND `grep -c op_not_allowed cmd/scheduler-query/query.go`
+    prints 0 -- the aggregate refusal branch does not classify op_not_allowed yet
+    (measured 2026-11-22T16:17Z: count 0, suite ok). ARM 2 (after fix): the refusal
+    branch at cmd/scheduler-query/query.go:374-377 splits HTTP 403 + body error.code=op_not_allowed
+    from 401: a test in cmd/scheduler-query/query_test.go (created or extended by
+    this change -- file-level cite) drives an httptest stub answering POST /api/v1/federation/query
+    with 403 op_not_allowed to an accepted X-Operator-Token, and asserts the CLI stderr
+    names op_not_allowed (or ''not published'') and does NOT print ''set SCHEDULER_OPERATOR_TOKEN'',
+    while a 401 stub still prints the credential remedy; full sweep `go test ./cmd/scheduler-query/...
+    -count=1` exits 0 after. FAILIF: an operator whose credential was accepted is
+    told to set SCHEDULER_OPERATOR_TOKEN.'
+  status: in_progress
+  created_at: '2026-12-05T08:07:26.297966+00:00'

@@ -1,0 +1,166 @@
+{
+  "task_id": "SCHED-GAP-17015",
+  "task_title": "Fresh boot without config prints doubled stat federation error",
+  "task_criteria": [
+    "With no config file present, the boot log line for federation names the path it tried (a non-empty path) and contains no doubled 'stat : stat :' fragment; with a valid config the line is unchanged.\nVerify: boot the scheduler once with no config file \u2014 expected the federation boot line to name the tried path, and `log=$(mktemp -d)/boot.log`: launch the scheduler from this repo with no config file (scratch db, scratch port): `bin/schedulerd -db \"$(dirname \"$log\")/scratch.db\" -listen 127.0.0.1:19190 > \"$log\" 2>&1`; then `grep -c 'stat : stat :' \"$log\"` expected 0; with a valid config the line is unchanged. Expected outcome: no doubled-stat fragment appears in any boot log."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17015",
+  "branch": "wt/SCHED-GAP-17015",
+  "commit": "9eac7f33d61753d5a58e0af791deb2bd09536f29",
+  "pass_class": "degraded",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "777fd6fd0fcf98ee5b7a74f4a90adb507829a85633ca5317c1126cedac1db70c",
+  "working_tree_dirty_path_count": 1,
+  "items": [],
+  "merge_recommendation": "needs_review",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/worktrees/coding-herms-scheduler-SCHED-G",
+      "steps": [
+        {
+          "id": "guard",
+          "type": "script",
+          "passed": true,
+          "output": "WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17015: the guard would be cut off mid-run and report a fail-open PASS. Raising this run's budget to 1920s \u2014 set guards.hook_timeout above guards.test_timeout to fix it at the source.\nTier 1: DEGRADED PASS (skips: go_build=No Go files staged, go_lint=No Go files staged, go_tests=No Go files staged)  (test mode: full, scope: staged (index))\n  \u2713 secrets \u2014 clean (gitleaks + builtin cross-check); scanners: nice=nice -n 10\n  ~ go_build \u2014 skipped (No Go files staged)\n  ~ go_lint \u2014 skipped (No Go files staged)\n  ~ go_tests \u2014 skipped (No Go files staged)\n  guard log: /home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17015/.gitreins/logs/guard-20261205T081702.787815Z.log\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "INCOMPLETE\n  \u2717 Coverage FAILED \u2014 ungraded: With no config file present, the boot log line for federation names the path it tried (a non-empty path) and contains no doubled 'stat : stat :' fragment; with a valid config the line is unchanged.\nVerify: boot the scheduler once with no config file \u2014 expected the federation boot line to name the tried path, and `log=$(mktemp -d)/boot.log`: launch the scheduler from this repo with no config file (scratch db, scratch port): `bin/schedulerd -db \"$(dirname \"$log\")/scratch.db\" -listen 127.0.0.1:19190 > \"$log\" 2>&1`; then `grep -c 'stat : stat :' \"$log\"` expected 0; with a valid config the line is unchanged. Expected outcome: no doubled-stat fragment appears in any boot log.\nEvaluator error: LLM call failed: LLM request failed after 3 attempts (provider=openai model=glm-5.3-flash url=https://api.z.ai/api/coding/paas/v4/chat/completions key=<GITREINS_LLM_API_KEY>) \u2014 last error: 429 Client Error: Too Many Requests for url: https://api.z.ai/api/coding/paas/v4/chat/completions",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "INCOMPLETE\n  \u2717 Coverage FAILED \u2014 ungraded: With no config file present, the boot log line for federation names the path it tried (a non-empty path) and contains no doubled 'stat : stat :' fragment; with a valid config the line is unchanged.\nVerify: boot the scheduler once with no config file \u2014 expected the federation boot line to name the tried path, and `log=$(mktemp -d)/boot.log`: launch the scheduler from this repo with no config file (scratch db, scratch port): `bin/schedulerd -db \"$(dirname \"$log\")/scratch.db\" -listen 127.0.0.1:19190 > \"$log\" 2>&1`; then `grep -c 'stat : stat :' \"$log\"` expected 0; with a valid config the line is unchanged. Expected outcome: no doubled-stat fragment appears in any boot log.\nEvaluator error: LLM call failed: LLM request failed after 3 attempts (provider=openai model=glm-5.3-flash url=https://api.z.ai/api/coding/paas/v4/chat/completions key=<GITREINS_LLM_API_KEY>) \u2014 last error: 429 Client Error: Too Many Requests for url: https://api.z.ai/api/coding/paas/v4/chat/completions",
+          "error": "",
+          "data": {
+            "verdict": "INCOMPLETE",
+            "items": [],
+            "summary": "Evaluator error: LLM call failed: LLM request failed after 3 attempts (provider=openai model=glm-5.3-flash url=https://api.z.ai/api/coding/paas/v4/chat/completions key=<GITREINS_LLM_API_KEY>) \u2014 last error: 429 Client Error: Too Many Requests for url: https://api.z.ai/api/coding/paas/v4/chat/completions",
+            "ungraded_criteria": [
+              "With no config file present, the boot log line for federation names the path it tried (a non-empty path) and contains no doubled 'stat : stat :' fragment; with a valid config the line is unchanged.\nVerify: boot the scheduler once with no config file \u2014 expected the federation boot line to name the tried path, and `log=$(mktemp -d)/boot.log`: launch the scheduler from this repo with no config file (scratch db, scratch port): `bin/schedulerd -db \"$(dirname \"$log\")/scratch.db\" -listen 127.0.0.1:19190 > \"$log\" 2>&1`; then `grep -c 'stat : stat :' \"$log\"` expected 0; with a valid config the line is unchanged. Expected outcome: no doubled-stat fragment appears in any boot log."
+            ],
+            "coverage_arms": [
+              {
+                "criterion": "With no config file present, the boot log line for federation names the path it tried (a non-empty path) and contains no doubled 'stat : stat :' fragment; with a valid config the line is unchanged.\nVerify: boot the scheduler once with no config file \u2014 expected the federation boot line to name the tried path, and `log=$(mktemp -d)/boot.log`: launch the scheduler from this repo with no config file (scratch db, scratch port): `bin/schedulerd -db \"$(dirname \"$log\")/scratch.db\" -listen 127.0.0.1:19190 > \"$log\" 2>&1`; then `grep -c 'stat : stat :' \"$log\"` expected 0; with a valid config the line is unchanged. Expected outcome: no doubled-stat fragment appears in any boot log.",
+                "status": "ungraded",
+                "cause": "provider_fault"
+              }
+            ],
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 1239,
+              "prompt_bytes": 13806
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "ungraded_criteria": [
+        "With no config file present, the boot log line for federation names the path it tried (a non-empty path) and contains no doubled 'stat : stat :' fragment; with a valid config the line is unchanged.\nVerify: boot the scheduler once with no config file \u2014 expected the federation boot line to name the tried path, and `log=$(mktemp -d)/boot.log`: launch the scheduler from this repo with no config file (scratch db, scratch port): `bin/schedulerd -db \"$(dirname \"$log\")/scratch.db\" -listen 127.0.0.1:19190 > \"$log\" 2>&1`; then `grep -c 'stat : stat :' \"$log\"` expected 0; with a valid config the line is unchanged. Expected outcome: no doubled-stat fragment appears in any boot log."
+      ],
+      "coverage_arms": [
+        {
+          "criterion": "With no config file present, the boot log line for federation names the path it tried (a non-empty path) and contains no doubled 'stat : stat :' fragment; with a valid config the line is unchanged.\nVerify: boot the scheduler once with no config file \u2014 expected the federation boot line to name the tried path, and `log=$(mktemp -d)/boot.log`: launch the scheduler from this repo with no config file (scratch db, scratch port): `bin/schedulerd -db \"$(dirname \"$log\")/scratch.db\" -listen 127.0.0.1:19190 > \"$log\" 2>&1`; then `grep -c 'stat : stat :' \"$log\"` expected 0; with a valid config the line is unchanged. Expected outcome: no doubled-stat fragment appears in any boot log.",
+          "status": "ungraded",
+          "cause": "provider_fault"
+        }
+      ],
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 1239,
+        "prompt_bytes": 13806
+      }
+    }
+  },
+  "ungraded_criteria": [
+    "With no config file present, the boot log line for federation names the path it tried (a non-empty path) and contains no doubled 'stat : stat :' fragment; with a valid config the line is unchanged.\nVerify: boot the scheduler once with no config file \u2014 expected the federation boot line to name the tried path, and `log=$(mktemp -d)/boot.log`: launch the scheduler from this repo with no config file (scratch db, scratch port): `bin/schedulerd -db \"$(dirname \"$log\")/scratch.db\" -listen 127.0.0.1:19190 > \"$log\" 2>&1`; then `grep -c 'stat : stat :' \"$log\"` expected 0; with a valid config the line is unchanged. Expected outcome: no doubled-stat fragment appears in any boot log."
+  ],
+  "coverage_arms": [
+    {
+      "criterion": "With no config file present, the boot log line for federation names the path it tried (a non-empty path) and contains no doubled 'stat : stat :' fragment; with a valid config the line is unchanged.\nVerify: boot the scheduler once with no config file \u2014 expected the federation boot line to name the tried path, and `log=$(mktemp -d)/boot.log`: launch the scheduler from this repo with no config file (scratch db, scratch port): `bin/schedulerd -db \"$(dirname \"$log\")/scratch.db\" -listen 127.0.0.1:19190 > \"$log\" 2>&1`; then `grep -c 'stat : stat :' \"$log\"` expected 0; with a valid config the line is unchanged. Expected outcome: no doubled-stat fragment appears in any boot log.",
+      "status": "ungraded",
+      "cause": "provider_fault"
+    }
+  ],
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 1239,
+    "prompt_bytes": 13806
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "",
+    "error": "LLM call failed: LLM request failed after 3 attempts (provider=openai model=glm-5.3-flash url=https://api.z.ai/api/coding/paas/v4/chat/completions key=<GITREINS_LLM_API_KEY>) \u2014 last error: 429 Client Error: Too Many Requests for url: https://api.z.ai/api/coding/paas/v4/chat/completions",
+    "review_state": {
+      "emitted": [],
+      "carried": [],
+      "summary": {
+        "new": 0,
+        "carried": 0,
+        "resolved": 0
+      }
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/worktrees/coding-herms-scheduler-SCHED-G",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "review_scope": "repo-read",
+  "criterion_source": "task",
+  "summary": "Stage tier1: PASS\n    \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/worktrees/coding-herms-scheduler-SCHED-G\n\nStage tier2: PASS\n  INCOMPLETE\n  \u2717 Coverage FAILED \u2014 ungraded: With no config file present, the boot log line for federation names the path it tried (a non-empty path) and contains no doubled 'stat : stat :' fragment; with a valid config the line is unchanged.\nVerify: boot the scheduler once with no config file \u2014 expected the federation boot line to name the tried path, and `log=$(mktemp -d)/boot.log`: launch the scheduler from this repo with no config file (scratch db, scratch port): `bin/schedulerd -db \"$(dirname \"$log\")/scratch.db\" -listen 127.0.0.1:19190 > \"$log\" 2>&1`; then `grep -c 'stat : stat :' \"$log\"` expected 0; with a valid config the line is unchanged. Expected outcome: no doubled-stat fragment appears in any boot log.\nEvaluator error: LLM call failed: LLM request failed after 3 attempts (provider=openai model=glm-5.3-flash url=https://api.z.ai/api/coding/paas/v4/chat/completions key=<GITREINS_LLM_API_KEY>) \u2014 last error: 429 Client Error: Too Many Requests for url: https://api.z.ai/api/coding/paas/v4/chat/completions\n\nReview scope: repo-read (whole worktree; criteria source: task)\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-05T08:17:14.084576",
+  "version": "0.23.0",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-05T08:17:14.107179+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 8732,
+        "truncated": false,
+        "source": "git show 9eac7f33d617"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 1240,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "SCHED-GAP-17015"
+  }
+}

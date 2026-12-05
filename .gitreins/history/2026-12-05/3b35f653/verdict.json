@@ -1,0 +1,367 @@
+{
+  "task_id": "SCHED-GAP-16931",
+  "task_title": "scheduler-query 403 op_not_allowed must not advise setting an already-accepted token",
+  "task_criteria": [
+    "ARM 1 (today, red-prove): `go test ./cmd/scheduler-query/... -count=1` exits 0 at the parent tree AND `grep -c op_not_allowed cmd/scheduler-query/query.go` prints 0 -- the aggregate refusal branch does not classify op_not_allowed yet (measured 2026-11-22T16:17Z: count 0, suite ok). ARM 2 (after fix): the refusal branch at cmd/scheduler-query/query.go:374-377 splits HTTP 403 + body error.code=op_not_allowed from 401: a test in cmd/scheduler-query/query_test.go (created or extended by this change -- file-level cite) drives an httptest stub answering POST /api/v1/federation/query with 403 op_not_allowed to an accepted X-Operator-Token, and asserts the CLI stderr names op_not_allowed (or 'not published') and does NOT print 'set SCHEDULER_OPERATOR_TOKEN', while a 401 stub still prints the credential remedy; full sweep `go test ./cmd/scheduler-query/... -count=1` exits 0 after. FAILIF: an operator whose credential was accepted is told to set SCHEDULER_OPERATOR_TOKEN."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-16931",
+  "branch": "wt/SCHED-GAP-16931",
+  "commit": "39b76ba48f461969fa99ce53c401ecf535edd499",
+  "pass_class": "judged",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "1b9a669982d869dc9e3a902c0d2d4409b6edb5d826cf0ddd74cba6e2d4c2aa2a",
+  "working_tree_dirty_path_count": 1,
+  "items": [
+    {
+      "criterion": "ARM 1 (today, red-prove): `go test ./cmd/scheduler-query/... -count=1` exits 0 at the parent tree AND `grep -c op_not_allowed cmd/scheduler-query/query.go` prints 0 -- the aggregate refusal branch does not classify op_not_allowed yet (measured 2026-11-22T16:17Z: count 0, suite ok). ARM 2 (after fix): the refusal branch at cmd/scheduler-query/query.go:374-377 splits HTTP 403 + body error.code=op_not_allowed from 401: a test in cmd/scheduler-query/query_test.go (created or extended by this change -- file-level cite) drives an httptest stub answering POST /api/v1/federation/query with 403 op_not_allowed to an accepted X-Operator-Token, and asserts the CLI stderr names op_not_allowed (or 'not published') and does NOT print 'set SCHEDULER_OPERATOR_TOKEN', while a 401 stub still prints the credential remedy; full sweep `go test ./cmd/scheduler-query/... -count=1` exits 0 after. FAILIF: an operator whose credential was accepted is told to set SCHEDULER_OPERATOR_TOKEN.",
+      "status": "PASS",
+      "detail": "ARM 1 verified on a throwaway `git worktree` at the parent tree (HEAD~1 = 6ded64a9): `grep -c op_not_allowed cmd/scheduler-query/query.go` printed `0`, and `go test ./cmd/scheduler-query/... -count=1` printed `ok github.com/coding-hermes/scheduler/cmd/scheduler-query 11.925s`; the parent tree's branch at query.go:374-376 is a single combined `503 || 401 || 403` arm printing 'set SCHEDULER_OPERATOR_TOKEN'. ARM 2 at HEAD 39b76ba4: cmd/scheduler-query/query.go:380-395 replaces it with a switch \u2014 401 keeps 'set SCHEDULER_OPERATOR_TOKEN to a credential the daemon accepts', 403 with aggregateRefusalCode(raw)==op_not_allowed prints 'refused (HTTP 403, op_not_allowed) \u2014 the credential was accepted but this op is not published for the caller' (no credential variable anywhere in that text), generic 403 renders a neutral permission refusal, 503 names daemon drain/availability. New helper aggregateRefusalCode at query.go:416-434. Tests created by this commit in cmd/scheduler-query/query_test.go:817-946 \u2014 TestSCHEDGAP16931_OpNotAllowed403DoesNotBlameCredential (newAggStubDaemon httptest stub on POST /api/v1/federation/query, aggregate_test.go:29-48, asserting d.lastAuth == the accepted token, stderr contains 'op_not_allowed' and 'not published', and contains neither 'set SCHEDULER_OPERATOR_TOKEN' nor 'SCHEDULER_OPERATOR_TOKEN'), TestSCHEDGAP16931_Unauthorized401KeepsCredentialRemedy (asserts 401 still prints 'set SCHEDULER_OPERATOR_TOKEN'), plus generic-403 and 503 arms. `go test ./cmd/scheduler-query/... -count=1 -run 'SCHEDGAP16931|REMOTE012' -v` \u2192 all 8 PASS, `ok ... 0.015s`; full sweep `go test ./cmd/scheduler-query/... -count=1` \u2192 `ok github.com/coding-hermes/scheduler/cmd/scheduler-query 11.942s`, exit 0. FAILIF not triggered: grep over cmd/scheduler-query/query.go shows 'SCHEDULER_OPERATOR_TOKEN' only at line 368 (the request header) and line 382 (the 401 arm)."
+    },
+    {
+      "criterion": "Reachability: the new 403/401 classification is reachable from the CLI entrypoint \u2014 main.go parses --all into queryConfig.allPeers, runQuery dispatches to runAggregate which contains the split branch.",
+      "status": "PASS",
+      "detail": "cmd/scheduler-query/main.go:121 `fs.BoolVar(&p.allPeers, \"all\", ...)` \u2192 main.go:236 `allPeers: p.allPeers` in queryConfig \u2192 cmd/scheduler-query/query.go:148-150 `if cfg.allPeers { return runAggregate(ctx, cfg) }` \u2192 the switch at query.go:380-395. The tests call runQuery directly with allPeers:true and observe the real branch's stderr, so the path is exercised end-to-end from the dispatcher.",
+      "derived": true
+    },
+    {
+      "criterion": "Seam: the value the CLI parses (body error.code == op_not_allowed on a 403) is exactly what the daemon writes \u2014 the CLI's aggregateRefusalCode reads the same JSON shape the server's fedWriteError emits for REMOTE-013 refusals.",
+      "status": "PASS",
+      "detail": "Producer: internal/api/server_federation.go:290 `fedWriteError(w, q, fedErrOpNotAllowed, fedErrPolicy.Message, http.StatusForbidden)` and :628-637 write responseEnvelope with `Error *federationError` whose `Code` tag is `json:\"code\"` (server_federation.go:108-111); fedErrOpNotAllowed == \"op_not_allowed\" (internal/api/federation_bus.go:46). Consumer: cmd/scheduler-query/query.go:416-434 aggregateRefusalCode unmarshals `{\"error\": {\"code\": ...}}` and compares to aggregateErrOpNotAllowed == \"op_not_allowed\" (query.go:74) \u2014 matching strings, matching status (403). Auth refusals take a different path (internal/api/auth_gate.go:78,85 answer 401 with a non-envelope body), which the 401 arm handles without parsing, so no refusal is misclassified.",
+      "derived": true
+    }
+  ],
+  "not_reviewed": {
+    "reason": "full coverage \u2014 both changed source files (query.go, query_test.go, aggregate_test.go) read in full around the change, the daemon-side producer of the 403 body read, the CLI entrypoint traced from flag registration to the branch, and both criteria settled with fresh command output (parent-tree worktree run, targeted -v run, full sweep, go vet clean).",
+    "areas": []
+  },
+  "merge_recommendation": "no_concerns_found",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/worktrees/coding-herms-scheduler-SCHED-G",
+      "steps": [
+        {
+          "id": "guard",
+          "type": "script",
+          "passed": true,
+          "output": "WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-16931: the guard would be cut off mid-run and report a fail-open PASS. Raising this run's budget to 1920s \u2014 set guards.hook_timeout above guards.test_timeout to fix it at the source.\nTier 1: DEGRADED PASS (skips: go_build=No Go files staged, go_lint=No Go files staged, go_tests=No Go files staged)  (test mode: full, scope: staged (index))\n  \u2713 secrets \u2014 clean (gitleaks + builtin cross-check); scanners: nice=nice -n 10\n  ~ go_build \u2014 skipped (No Go files staged)\n  ~ go_lint \u2014 skipped (No Go files staged)\n  ~ go_tests \u2014 skipped (No Go files staged)\n  guard log: /home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-16931/.gitreins/logs/guard-20261205T083248.377552Z.log\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 ARM 1 (today, red-prove): `go test ./cmd/scheduler-query/... -count=1` exits 0 at the parent tree AND `grep -c op_not_allowed cmd/scheduler-query/query.go` prints 0 -- the aggregate refusal branch does not classify op_not_allowed yet (measured 2026-11-22T16:17Z: count 0, suite ok). ARM 2 (after fix): the refusal branch at cmd/scheduler-query/query.go:374-377 splits HTTP 403 + body error.code=op_not_allowed from 401: a test in cmd/scheduler-query/query_test.go (created or extended by this change -- file-level cite) drives an httptest stub answering POST /api/v1/federation/query with 403 op_not_allowed to an accepted X-Operator-Token, and asserts the CLI stderr names op_not_allowed (or 'not published') and does NOT print 'set SCHEDULER_OPERATOR_TOKEN', while a 401 stub still prints the credential remedy; full sweep `go test ./cmd/scheduler-query/... -count=1` exits 0 after. FAILIF: an operator whose credential was accepted is told to set SCHEDULER_OPERATOR_TOKEN.: ARM 1 verified on a throwaway `git worktree` at the parent tree (HEAD~1 = 6ded64a9): `grep -c op_not_allowed cmd/scheduler-query/query.go` printed `0`, and `go test ./cmd/scheduler-query/... -count=1` printed `ok github.com/coding-hermes/scheduler/cmd/scheduler-query 11.925s`; the parent tree's branch at query.go:374-376 is a single combined `503 || 401 || 403` arm printing 'set SCHEDULER_OPERATOR_TOKEN'. ARM 2 at HEAD 39b76ba4: cmd/scheduler-query/query.go:380-395 replaces it with a switch \u2014 401 keeps 'set SCHEDULER_OPERATOR_TOKEN to a credential the daemon accepts', 403 with aggregateRefusalCode(raw)==op_not_allowed prints 'refused (HTTP 403, op_not_allowed) \u2014 the credential was accepted but this op is not published for the caller' (no credential variable anywhere in that text), generic 403 renders a neutral permission refusal, 503 names daemon drain/availability. New helper aggregateRefusalCode at query.go:416-434. Tests created by this commit in cmd/scheduler-query/query_test.go:817-946 \u2014 TestSCHEDGAP16931_OpNotAllowed403DoesNotBlameCredential (newAggStubDaemon httptest stub on POST /api/v1/federation/query, aggregate_test.go:29-48, asserting d.lastAuth == the accepted token, stderr contains 'op_not_allowed' and 'not published', and contains neither 'set SCHEDULER_OPERATOR_TOKEN' nor 'SCHEDULER_OPERATOR_TOKEN'), TestSCHEDGAP16931_Unauthorized401KeepsCredentialRemedy (asserts 401 still prints 'set SCHEDULER_OPERATOR_TOKEN'), plus generic-403 and 503 arms. `go test ./cmd/scheduler-query/... -count=1 -run 'SCHEDGAP16931|REMOTE012' -v` \u2192 all 8 PASS, `ok ... 0.015s`; full sweep `go test ./cmd/scheduler-query/... -count=1` \u2192 `ok github.com/coding-hermes/scheduler/cmd/scheduler-query 11.942s`, exit 0. FAILIF not triggered: grep over cmd/scheduler-query/query.go shows 'SCHEDULER_OPERATOR_TOKEN' only at line 368 (the request header) and line 382 (the 401 arm).\n  \u2713 Reachability: the new 403/401 classification is reachable from the CLI entrypoint \u2014 main.go parses --all into queryConfig.allPeers, runQuery dispatches to runAggregate which contains the split branch.: cmd/scheduler-query/main.go:121 `fs.BoolVar(&p.allPeers, \"all\", ...)` \u2192 main.go:236 `allPeers: p.allPeers` in queryConfig \u2192 cmd/scheduler-query/query.go:148-150 `if cfg.allPeers { return runAggregate(ctx, cfg) }` \u2192 the switch at query.go:380-395. The tests call runQuery directly with allPeers:true and observe the real branch's stderr, so the path is exercised end-to-end from the dispatcher.\n  \u2713 Seam: the value the CLI parses (body error.code == op_not_allowed on a 403) is exactly what the daemon writes \u2014 the CLI's aggregateRefusalCode reads the same JSON shape the server's fedWriteError emits for REMOTE-013 refusals.: Producer: internal/api/server_federation.go:290 `fedWriteError(w, q, fedErrOpNotAllowed, fedErrPolicy.Message, http.StatusForbidden)` and :628-637 write responseEnvelope with `Error *federationError` whose `Code` tag is `json:\"code\"` (server_federation.go:108-111); fedErrOpNotAllowed == \"op_not_allowed\" (internal/api/federation_bus.go:46). Consumer: cmd/scheduler-query/query.go:416-434 aggregateRefusalCode unmarshals `{\"error\": {\"code\": ...}}` and compares to aggregateErrOpNotAllowed == \"op_not_allowed\" (query.go:74) \u2014 matching strings, matching status (403). Auth refusals take a different path (internal/api/auth_gate.go:78,85 answer 401 with a non-envelope body), which the 401 arm handles without parsing, so no refusal is misclassified.\nThe refusal branch in cmd/scheduler-query/query.go now splits 401 (credential remedy retained) from 403+error.code=op_not_allowed (read-policy refusal, no SCHEDULER_OPERATOR_TOKEN advice), backed by four new SCHED-GAP-16931 tests against an httptest federation/query stub; both arms of the criterion reproduce green on fresh test runs.",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n\n\u2026 [3469 chars omitted \u2014 2 line(s)] \u2026\n  \u2713 Seam: the value the CLI parses (body error.code == op_not_allowed on a 403) is exactly what the daemon writes \u2014 the CLI's aggregateRefusalCode reads the same JSON shape the server's fedWriteError emits for REMOTE-013 refusals.: Producer: internal/api/server_federation.go:290 `fedWriteError(w, q, fedErrOpNotAllowed, fedErrPolicy.Message, http.StatusForbidden)` and :628-637 write responseEnvelope with `Error *federationError` whose `Code` tag is `json:\"code\"` (server_federation.go:108-111); fedErrOpNotAllowed == \"op_not_allowed\" (internal/api/federation_bus.go:46). Consumer: cmd/scheduler-query/query.go:416-434 aggregateRefusalCode unmarshals `{\"error\": {\"code\": ...}}` and compares to aggregateErrOpNotAllowed == \"op_not_allowed\" (query.go:74) \u2014 matching strings, matching status (403). Auth refusals take a different path (internal/api/auth_gate.go:78,85 answer 401 with a non-envelope body), which the 401 arm handles without parsing, so no refusal is misclassified.\nThe refusal branch in cmd/scheduler-query/query.go now splits 401 (credential remedy retained) from 403+error.code=op_not_allowed (read-policy refusal, no SCHEDULER_OPERATOR_TOKEN advice), backed by four new SCHED-GAP-16931 tests against an httptest federation/query stub; both arms of the criterion reproduce green on fresh test runs.",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "ARM 1 (today, red-prove): `go test ./cmd/scheduler-query/... -count=1` exits 0 at the parent tree AND `grep -c op_not_allowed cmd/scheduler-query/query.go` prints 0 -- the aggregate refusal branch does not classify op_not_allowed yet (measured 2026-11-22T16:17Z: count 0, suite ok). ARM 2 (after fix): the refusal branch at cmd/scheduler-query/query.go:374-377 splits HTTP 403 + body error.code=op_not_allowed from 401: a test in cmd/scheduler-query/query_test.go (created or extended by this change -- file-level cite) drives an httptest stub answering POST /api/v1/federation/query with 403 op_not_allowed to an accepted X-Operator-Token, and asserts the CLI stderr names op_not_allowed (or 'not published') and does NOT print 'set SCHEDULER_OPERATOR_TOKEN', while a 401 stub still prints the credential remedy; full sweep `go test ./cmd/scheduler-query/... -count=1` exits 0 after. FAILIF: an operator whose credential was accepted is told to set SCHEDULER_OPERATOR_TOKEN.",
+                "status": "PASS",
+                "detail": "ARM 1 verified on a throwaway `git worktree` at the parent tree (HEAD~1 = 6ded64a9): `grep -c op_not_allowed cmd/scheduler-query/query.go` printed `0`, and `go test ./cmd/scheduler-query/... -count=1` printed `ok github.com/coding-hermes/scheduler/cmd/scheduler-query 11.925s`; the parent tree's branch at query.go:374-376 is a single combined `503 || 401 || 403` arm printing 'set SCHEDULER_OPERATOR_TOKEN'. ARM 2 at HEAD 39b76ba4: cmd/scheduler-query/query.go:380-395 replaces it with a switch \u2014 401 keeps 'set SCHEDULER_OPERATOR_TOKEN to a credential the daemon accepts', 403 with aggregateRefusalCode(raw)==op_not_allowed prints 'refused (HTTP 403, op_not_allowed) \u2014 the credential was accepted but this op is not published for the caller' (no credential variable anywhere in that text), generic 403 renders a neutral permission refusal, 503 names daemon drain/availability. New helper aggregateRefusalCode at query.go:416-434. Tests created by this commit in cmd/scheduler-query/query_test.go:817-946 \u2014 TestSCHEDGAP16931_OpNotAllowed403DoesNotBlameCredential (newAggStubDaemon httptest stub on POST /api/v1/federation/query, aggregate_test.go:29-48, asserting d.lastAuth == the accepted token, stderr contains 'op_not_allowed' and 'not published', and contains neither 'set SCHEDULER_OPERATOR_TOKEN' nor 'SCHEDULER_OPERATOR_TOKEN'), TestSCHEDGAP16931_Unauthorized401KeepsCredentialRemedy (asserts 401 still prints 'set SCHEDULER_OPERATOR_TOKEN'), plus generic-403 and 503 arms. `go test ./cmd/scheduler-query/... -count=1 -run 'SCHEDGAP16931|REMOTE012' -v` \u2192 all 8 PASS, `ok ... 0.015s`; full sweep `go test ./cmd/scheduler-query/... -count=1` \u2192 `ok github.com/coding-hermes/scheduler/cmd/scheduler-query 11.942s`, exit 0. FAILIF not triggered: grep over cmd/scheduler-query/query.go shows 'SCHEDULER_OPERATOR_TOKEN' only at line 368 (the request header) and line 382 (the 401 arm)."
+              },
+              {
+                "criterion": "Reachability: the new 403/401 classification is reachable from the CLI entrypoint \u2014 main.go parses --all into queryConfig.allPeers, runQuery dispatches to runAggregate which contains the split branch.",
+                "status": "PASS",
+                "detail": "cmd/scheduler-query/main.go:121 `fs.BoolVar(&p.allPeers, \"all\", ...)` \u2192 main.go:236 `allPeers: p.allPeers` in queryConfig \u2192 cmd/scheduler-query/query.go:148-150 `if cfg.allPeers { return runAggregate(ctx, cfg) }` \u2192 the switch at query.go:380-395. The tests call runQuery directly with allPeers:true and observe the real branch's stderr, so the path is exercised end-to-end from the dispatcher.",
+                "derived": true
+              },
+              {
+                "criterion": "Seam: the value the CLI parses (body error.code == op_not_allowed on a 403) is exactly what the daemon writes \u2014 the CLI's aggregateRefusalCode reads the same JSON shape the server's fedWriteError emits for REMOTE-013 refusals.",
+                "status": "PASS",
+                "detail": "Producer: internal/api/server_federation.go:290 `fedWriteError(w, q, fedErrOpNotAllowed, fedErrPolicy.Message, http.StatusForbidden)` and :628-637 write responseEnvelope with `Error *federationError` whose `Code` tag is `json:\"code\"` (server_federation.go:108-111); fedErrOpNotAllowed == \"op_not_allowed\" (internal/api/federation_bus.go:46). Consumer: cmd/scheduler-query/query.go:416-434 aggregateRefusalCode unmarshals `{\"error\": {\"code\": ...}}` and compares to aggregateErrOpNotAllowed == \"op_not_allowed\" (query.go:74) \u2014 matching strings, matching status (403). Auth refusals take a different path (internal/api/auth_gate.go:78,85 answer 401 with a non-envelope body), which the 401 arm handles without parsing, so no refusal is misclassified.",
+                "derived": true
+              }
+            ],
+            "summary": "The refusal branch in cmd/scheduler-query/query.go now splits 401 (credential remedy retained) from 403+error.code=op_not_allowed (read-policy refusal, no SCHEDULER_OPERATOR_TOKEN advice), backed by four new SCHED-GAP-16931 tests against an httptest federation/query stub; both arms of the criterion reproduce green on fresh test runs.",
+            "provenance": {
+              "model": "xkiro/moonshotai/kimi-k3.1-pro",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 1545,
+              "prompt_bytes": 14431
+            },
+            "not_reviewed": {
+              "reason": "full coverage \u2014 both changed source files (query.go, query_test.go, aggregate_test.go) read in full around the change, the daemon-side producer of the 403 body read, the CLI entrypoint traced from flag registration to the branch, and both criteria settled with fresh command output (parent-tree worktree run, targeted -v run, full sweep, go vet clean).",
+              "areas": []
+            }
+          }
+        }
+      ],
+      "model": "xkiro/moonshotai/kimi-k3.1-pro",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 1545,
+        "prompt_bytes": 14431
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"SCHED-GAP-16931\"}",
+          "exit_code": 0,
+          "output_sha": "5026ac2e6d81fdef8ed65b3c40f9a70e6ec61d39fff7647eca27e0ef37bef7ff"
+        },
+        {
+          "tool": "read_diff",
+          "command": "read_diff {}",
+          "exit_code": 0,
+          "output_sha": "f9fc569857165b9cb9096d50ad4f25e58f3d5709d1cdd596439d26e375c0fd83"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls -la cmd/scheduler-query/ 2>&1; echo \"---\"; git status --porcelain; echo \"---\"; git log --oneline -5",
+          "exit_code": 0,
+          "output_sha": "d357c35bc4a222e5dd875f4aa6d891fb9aa6dbbbf0ca95f38bf33529e6fc8d5e"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -c op_not_allowed cmd/scheduler-query/query.go; echo \"exit=$?\"",
+          "exit_code": 0,
+          "output_sha": "0560c7caa35fa35cd4a8bdbe2f59c03fbfa2987d4a2dfa239347471efc7a952f"
+        },
+        {
+          "tool": "run_command",
+          "command": "git show --stat HEAD; echo \"===\"; git show HEAD -- cmd/scheduler-query/query.go | head -120",
+          "exit_code": 0,
+          "output_sha": "f0466a383c430b01f2055d9cb1472adbfc4e4fc49a9b02f798c2135342817acf"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n \"op_not_allowed\\|SCHEDULER_OPERATOR_TOKEN\\|StatusForbidden\\|StatusUnauthorized\" cmd/scheduler-query/query.go cmd/scheduler-query/query_test.go | head -60",
+          "exit_code": 0,
+          "output_sha": "45fbe993696016bee093f3bbe7f17112567328d94fd3b29ac11ed8ba631d5b29"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 120, \"offset\": 330, \"path\": \"cmd/scheduler-query/query.go\"}",
+          "exit_code": 0,
+          "output_sha": "1be298a107a55d72217529f107767c1283f5c0e1a9fb576c9591b01f4f9a4095"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 280, \"offset\": 700, \"path\": \"cmd/scheduler-query/query_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "9ecdfc20b2fcc7ac2fbb05c6f5cdf789b3005a0f82328c67089cff6f4fcc78bf"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"cmd/scheduler-query/aggregate_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "1d369edd35f52baf25385a92c9b103363d0e42651efd4d91940d800393ef50e4"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./cmd/scheduler-query/... -count=1 2>&1 | tail -20; echo \"EXIT=$?\"",
+          "exit_code": 0,
+          "output_sha": "a91a4a51e48be43e7b85489e44fb17938fa03776b617582f602c297602d60717"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./cmd/scheduler-query/... -count=1 -run 'SCHEDGAP16931|REMOTE012' -v 2>&1 | tail -40",
+          "exit_code": 0,
+          "output_sha": "790628239d8fd60a19d935b88c3487fb57b111baf19e33b72b8bab59019e3c11"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-16931 2>/dev/null || cd .; git worktree add /tmp/arm1-16931 HEAD~1 >/dev/null 2>&1; cd /tmp/arm1-16931 && grep -c op_not_allowed cmd/scheduler-query/query.go; echo \"grep_exit=$?\"; go test ./cmd/scheduler-query/... -count=1 2>&1 | tail -5; echo \"test_exit=${PIPESTATUS[0]}\"",
+          "exit_code": 2,
+          "output_sha": "3963887acf9e98bce3d749284dd704c31d76616b9aa6d16f51063a2ac0857743"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"regex\": \"op_not_allowed\"}",
+          "exit_code": 0,
+          "output_sha": "33f529db4c959bf5818aa84f50a01be8f47e720c95c89e0955419b36913e9e3b"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"regex\": \"runAggregate\\\\(\"}",
+          "exit_code": 0,
+          "output_sha": "de5ab97ceae9e5d01796582b31ddcdc34aa469439f5830ae3f9779a76f2224f2"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 40, \"offset\": 135, \"path\": \"cmd/scheduler-query/query.go\"}",
+          "exit_code": 0,
+          "output_sha": "9723120c4c307fabd379e6b4b7b44ef3f9f68de7f53b70da084f2730cccdfc23"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n \"StatusForbidden\\|fedErrOpNotAllowed\\|WriteHeader\" internal/api/server_federation.go internal/api/federation_bus.go | head -40",
+          "exit_code": 0,
+          "output_sha": "3c91244c1c6af2327018b14012e21f4e0a5b5f80fe1cb049e9d7f4908ccd73c2"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n \"func fedWriteError\" -A 30 internal/api/server_federation.go",
+          "exit_code": 0,
+          "output_sha": "2767b254a162d44f3b298b176fe4468007a290af6ecb2402d93daca193d6ba02"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n \"allPeers\\|\\\"all\\\"\" cmd/scheduler-query/main.go | head -20; echo \"---\"; grep -rn \"StatusUnauthorized\" internal/api/server.go internal/api/server_federation.go | head",
+          "exit_code": 0,
+          "output_sha": "f44444bc83b61fd358a0ad283e3e7b9c1b3d1349b272d4d162e0f1901f0f37b4"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 60, \"offset\": 200, \"path\": \"cmd/scheduler-query/main.go\"}",
+          "exit_code": 0,
+          "output_sha": "4de92e04f1ed4d01f0e0158cbc62a02d9b5182db3d56478c308d5ff8a4f4b2a7"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls /tmp/arm1-16931/cmd/scheduler-query/ >/dev/null 2>&1 && echo exists; cd /tmp/arm1-16931 && git log --oneline -1 && sed -n '370,385p' cmd/scheduler-query/query.go; cd - >/dev/null; git worktree remove /tmp/arm1-16931 --force 2>&1",
+          "exit_code": 0,
+          "output_sha": "da42241cad6b2f2d31e4f62b166d390d10c699ce5d663dff10eedbd0e1703ae4"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn \"StatusUnauthorized\\|StatusForbidden\" internal/api/*.go | grep -v _test | head -30",
+          "exit_code": 0,
+          "output_sha": "62a7de8fd11a71cca4598570923d9e0e42014064524cd57446e8147227e352f5"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n \"federationError struct\" -A 6 internal/api/*.go | head -20",
+          "exit_code": 0,
+          "output_sha": "969cd0f143a8092850248123b731923f840b0c761c70a028347fcfdceea06e71"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn \"SCHEDULER_OPERATOR_TOKEN\" cmd/ internal/ --include=*.go | grep -v _test | head -20",
+          "exit_code": 0,
+          "output_sha": "d8f9e196049a5878705c2a80dad2706be7f426f4c9a9506aed82fb5959612409"
+        },
+        {
+          "tool": "run_command",
+          "command": "go vet ./cmd/scheduler-query/... 2>&1 | tail -10; echo \"vet_exit=$?\"",
+          "exit_code": 0,
+          "output_sha": "e17b0259ba024ff40918cf368522e14b4b3139589754319fb7eed9b115295e94"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"Reachability: the new 403/401 classification is reachable from the CLI entrypoint \\u2014 main.go parses --all into queryConfig.allPeers, runQuery dispatches to runAggregate which contains the split branch.\", \"key\": \"derived_0\"}",
+          "exit_code": 0,
+          "output_sha": "902841b22f875112b5d95173dc68ba7e03e48b419ef1a8c48d557f1834f88b89"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"Seam: the value the CLI parses (body error.code == op_not_allowed on a 403) is exactly what the daemon writes \\u2014 the CLI's aggregateRefusalCode reads the same JSON shape the server's fedWriteError emits for REMOTE-013 refusals.\", \"key\": \"derived_1\"}",
+          "exit_code": 0,
+          "output_sha": "b85b3d38fbe257c264bf54830ec1b693d3d794ff1c1f4a7864206451f2559971"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n \"type responseEnvelope struct\" -A 20 internal/api/*.go | head -30",
+          "exit_code": 0,
+          "output_sha": "f4d8ecfc546d3c65134c4b62d8f280ebbae8063343070453aae6e08eb852a2fe"
+        },
+        {
+          "tool": "run_command",
+          "command": "git show HEAD -- cmd/scheduler-query/query.go | sed -n '30,80p'",
+          "exit_code": 0,
+          "output_sha": "e0fab98d75cbd04f4fbba0b7c2f8f75617c386c1ad061e176fb7d0b201c5a0f5"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: ARM1 at parent tree (git worktree at HEAD~1 = 6ded64a9): `grep -c op_not_allowed cmd/scheduler-query/query.go` printed 0 and `go test ./cmd/scheduler-query/... -count=1` printed 'ok github.com/coding-hermes/scheduler/cmd/scheduler-query 11.925s'. ARM2 at HEAD 39b76ba4: query.go:380-395 switch splits 401 (credential remedy) / 403+op_not_allowed (no credential advice) / generic 403 / 503; new tests TestSCHEDGAP16931_* in cmd/scheduler-query/query_test.go:817-946 use newAggStubDaemon (httptest, POST /api/v1/federation/query) and all PASS in `go test ./cmd/scheduler-query/... -count=1 -run 'SCHEDGAP16931|REMOTE012' -v`; full sweep `go test ./cmd/scheduler-query/... -count=1` -> 'ok ... 11.942s' exit 0. FAILIF not triggered: 403-op_not_allowed arm text contains no 'SCHEDULER_OPERATOR_TOKEN'.\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "2d3947210da0ce03b36a97933ad2f5093f36e3a5ce6f770cc655fbce52626714"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: main.go:121 registers --all -> p.allPeers, main.go:236 copies into queryConfig.allPeers, query.go:149 runQuery dispatches to runAggregate, whose switch at query.go:380-395 is the new classification. Test calls runQuery with allPeers:true and observes the real branch.\", \"key\": \"verified_derived_0\"}",
+          "exit_code": 0,
+          "output_sha": "329382ac90e8d43cf5a62b4da24d4c793b9f28ee516066ef576bbb8310db7f66"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: producer \\u2014 internal/api/server_federation.go:290 fedWriteError(..., fedErrOpNotAllowed, ..., http.StatusForbidden) and :628-637 write responseEnvelope with Error *federationError{Code `json:\\\"code\\\"`}; consumer \\u2014 cmd/scheduler-query/query.go:416-434 aggregateRefusalCode unmarshals {\\\"error\\\":{\\\"code\\\"}} and compares to \\\"op_not_allowed\\\" (query.go:74). Auth refusals (internal/api/auth_gate.go:78,85) answer 401 with a non-envelope body, which the 401 arm handles without parsing.\", \"key\": \"verified_derived_1\"}",
+          "exit_code": 0,
+          "output_sha": "e285a25d3b6f14e2b023410c6fb19c5904590216b444c683642ccb6c345740c6"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 1545,
+    "prompt_bytes": 14431
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "The diff only appends a well-formed task entry to .gitreins/tasks.yaml, matching the surrounding entry shape (id/title/criteria/status/created_at) and introducing no code, symbols, or configuration that could be incorrect or unwired.",
+    "review_state": {
+      "emitted": [],
+      "carried": [],
+      "summary": {
+        "new": 0,
+        "carried": 0,
+        "resolved": 0
+      }
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/worktrees/coding-herms-scheduler-SCHED-G",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "review_scope": "repo-read",
+  "criterion_source": "task+derived",
+  "summary": "Stage tier1: PASS\n    \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/worktrees/coding-herms-scheduler-SCHED-G\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 ARM 1 (today, red-prove): `go test ./cmd/scheduler-query/... -count=1` exits 0 at the parent tree AND `grep -c op_not_allowed cmd/scheduler-query/query.go` prints 0 -- the aggregate refusal branch does not classify op_not_allowed yet (measured 2026-11-22T16:17Z: count 0, suite ok). ARM 2 (after fix): the refusal branch at cmd/scheduler-query/query.go:374-377 splits HTTP 403 + body error.code=op_not_allowed from 401: a test in cmd/scheduler-query/query_test.go (created or extended by this change -- file-level cite) drives an httptest stub answering POST /api/v1/federation/query with 403 op_not_allowed to an accepted X-Operator-Token, and asserts the CLI stderr names op_not_allowed (or 'not published') and does NOT print 'set SCHEDULER_OPERATOR_TOKEN', while a 401 stub still prints the credential remedy; full sweep `go test ./cmd/scheduler-query/... -count=1` exits 0 after. FAILIF: an operator whose credential was accepted is told to set SCHEDULER_OPERATOR_TOKEN.: ARM 1 verified on a throwaway `git worktree` at the parent tree (HEAD~1 = 6ded64a9): `grep -c op_not_allowed cmd/scheduler-query/query.go` printed `0`, and `go test ./cmd/scheduler-query/... -count=1` printed `ok github.com/coding-hermes/scheduler/cmd/scheduler-query 11.925s`; the parent tree's branch at query.go:374-376 is a single combined `503 || 401 || 403` arm printing 'set SCHEDULER_OPERATOR_TOKEN'. ARM 2 at HEAD 39b76ba4: cmd/scheduler-query/query.go:380-395 replaces it with a switch \u2014 401 keeps 'set SCHEDULER_OPERATOR_TOKEN to a credential the daemon accepts', 403 with aggregateRefusalCode(raw)==op_not_allowed prints 'refused (HTTP 403, op_not_allowed) \u2014 the credential was accepted but this op is not published for the caller' (no credential variable anywhere in that text), generic 403 renders a neutral permission refusal, 503 names daemon drain/availability. New helper aggregateRefusalCode at query.go:416-434. Tests created by this commit in cmd/scheduler-query/query_test.go:817-946 \u2014 TestSCHEDGAP16931_OpNotAllowed403DoesNotBlameCredential (newAggStubDaemon httptest stub on POST /api/v1/federation/query, aggregate_test.go:29-48, asserting d.lastAuth == the accepted token, stderr contains 'op_not_allowed' and 'not published', and contains neither 'set SCHEDULER_OPERATOR_TOKEN' nor 'SCHEDULER_OPERATOR_TOKEN'), TestSCHEDGAP16931_Unauthorized401KeepsCredentialRemedy (asserts 401 still prints 'set SCHEDULER_OPERATOR_TOKEN'), plus generic-403 and 503 arms. `go test ./cmd/scheduler-query/... -count=1 -run 'SCHEDGAP16931|REMOTE012' -v` \u2192 all 8 PASS, `ok ... 0.015s`; full sweep `go test ./cmd/scheduler-query/... -count=1` \u2192 `ok github.com/coding-hermes/scheduler/cmd/scheduler-query 11.942s`, exit 0. FAILIF not triggered: grep over cmd/scheduler-query/query.go shows 'SCHEDULER_OPERATOR_TOKEN' only at line 368 (the request header) and line 382 (the 401 arm).\n  \u2713 Reachability: the new 403/401 classification is reachable from the CLI entrypoint \u2014 main.go parses --all into queryConfig.allPeers, runQuery dispatches to runAggregate which contains the split branch.: cmd/scheduler-query/main.go:121 `fs.BoolVar(&p.allPeers, \"all\", ...)` \u2192 main.go:236 `allPeers: p.allPeers` in queryConfig \u2192 cmd/scheduler-query/query.go:148-150 `if cfg.allPeers { return runAggregate(ctx, cfg) }` \u2192 the switch at query.go:380-395. The tests call runQuery directly with allPeers:true and observe the real branch's stderr, so the path is exercised end-to-end from the dispatcher.\n  \u2713 Seam: the value the CLI parses (body error.code == op_not_allowed on a 403) is exactly what the daemon writes \u2014 the CLI's aggregateRefusalCode reads the same JSON shape the server's fedWriteError emits for REMOTE-013 refusals.: Producer: internal/api/server_federation.go:290 `fedWriteError(w, q, fedErrOpNotAllowed, fedErrPolicy.Message, http.StatusForbidden)` and :628-637 write responseEnvelope with `Error *federationError` whose `Code` tag is `json:\"code\"` (server_federation.go:108-111); fedErrOpNotAllowed == \"op_not_allowed\" (internal/api/federation_bus.go:46). Consumer: cmd/scheduler-query/query.go:416-434 aggregateRefusalCode unmarshals `{\"error\": {\"code\": ...}}` and compares to aggregateErrOpNotAllowed == \"op_not_allowed\" (query.go:74) \u2014 matching strings, matching status (403). Auth refusals take a different path (internal/api/auth_gate.go:78,85 answer 401 with a non-envelope body), which the 401 arm handles without parsing, so no refusal is misclassified.\nThe refusal branch in cmd/scheduler-query/query.go now splits 401 (credential remedy retained) from 403+error.code=op_not_allowed (read-policy refusal, no SCHEDULER_OPERATOR_TOKEN advice), backed by four new SCHED-GAP-16931 tests against an httptest federation/query stub; both arms of the criterion reproduce green on fresh test runs.\n\nReview scope: repo-read (whole worktree; criteria source: task+derived)\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-05T08:35:39.499012",
+  "version": "0.23.0",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-05T08:35:39.530078+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 14133,
+        "truncated": false,
+        "source": "git show 39b76ba48f46"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 1546,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "SCHED-GAP-16931"
+  }
+}
