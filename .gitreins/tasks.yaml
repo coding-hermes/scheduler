@@ -6189,23 +6189,17 @@ tasks:
   created_at: '2026-11-16T17:28:16.631681+00:00'
   completed_at: '2026-11-16T17:28:25.267974+00:00'
 - id: SCHED-GAP-17023
-  title: 'SCHED-GAP-17023 filed: ch-* fixture lanes re-admitted by starvation boost
-    (evidence + residual code leg)'
+  title: Rate-limit the FAIRNESS starvation boost
   criteria:
-  - 'Board row SCHED-GAP-17023 is filed, annotated, committed and pushed on the coding-hermes/scheduler
-    board. PROOF: in /home/kara/coding-hermes-scheduler/coding-herms-scheduler run
-    `jq -r ''select(.id=="SCHED-GAP-17023")|.status'' .coding-hermes/board/tasks.jsonl`
-    -> pending; `jq -r ''select(.id=="SCHED-GAP-17023")|.priority'' .coding-hermes/board/tasks.jsonl`
-    -> P2; the same row has a non-empty acceptance_criteria and a foreman_note that
-    names the sibling tick disable and the residual fairness-boost code leg; `git
-    rev-list --count origin/main..HEAD` -> 0; `git show origin/main:.coding-hermes/board/tasks.jsonl
-    | grep -c SCHED-GAP-17023` -> 1. FAILIF: the id is absent from the working tree
-    or from origin/main, the status is not pending, the priority is not P2, acceptance_criteria
-    is empty, the foreman_note does not mention the fairness-boost residual, or either
-    count is not 0/1.'
-  status: complete
-  created_at: '2026-11-16T17:29:15.514793+00:00'
-  completed_at: '2026-11-16T17:29:17.959143+00:00'
+  - 'PROOF: a new unit test in internal/scheduler proves a lane with zero completions
+    in its history is boosted at most once per N-hour window rather than on every
+    admission pass. PROOF: a previously-productive starved lane still gets its slot
+    - the existing S-GAP-001 / SCHED-GAP-225 fairness scenarios stay green (no existing
+    fairness/starvation test is deleted or weakened). PROOF: go test ./internal/scheduler
+    -run ''Fairness|Starvation|Boost'' -count=1 exits 0. FAILIF: docs/fleet.md or
+    docs/dogfood/diagnostics.md fixture-lane references are deleted.'
+  status: in_progress
+  created_at: '2026-12-05T14:40:55.117321+00:00'
 - id: SCHED-432
   title: 'lane-hooks doc: reconcile {session} PRE/POST claim with phase-independent
     hookSessionID (AC-3 of SCHED-432; AC-1/AC-2 owner-ruling legs NOT in scope)'
@@ -7512,3 +7506,35 @@ tasks:
   status: complete
   created_at: '2026-12-05T09:07:13.393023+00:00'
   completed_at: '2026-12-05T10:06:00.393955+00:00'
+- id: QA-CHS-209
+  title: Usage-pool lease retained when a sibling test closes the shared DB
+  criteria:
+  - 'PROOF: TestUsagePoolLeaseReleasedWhenStartFails passes in the whole-package suite
+    - go test ./internal/scheduler -count=1 exits 0. PROOF: the usage-pool release
+    path survives a closed DB or the pool authority is made per-test, so a lease can
+    no longer be silently retained when sql release fails with ''database is closed''.
+    FAILIF: TestUsagePoolLeaseReleasedWhenStartFails or any usage-pool test is skipped,
+    deleted, or weakened to tolerate a retained active lease.'
+  status: in_progress
+  created_at: '2026-12-05T14:41:07.957777+00:00'
+- id: SCHED-GAP-1763
+  title: 'Admission validator: -ops lanes are satellite-class, not foreman-class'
+  criteria:
+  - 'PROOF: the admission/lane validator accepts a *-ops lane with admission_mode=cooldown
+    (satellite role like -qa/-sync) and still rejects a foreman-class lane without
+    admission_mode=tasks; a new unit test red-proves the old -ops rejection and is
+    green after the change. PROOF: go test ./internal/... -count=1 exits 0. FAILIF:
+    foreman-class (non -ops) lanes become exempt from admission_mode=tasks.'
+  status: in_progress
+  created_at: '2026-12-05T14:41:09.942745+00:00'
+- id: SCHED-GAP-1706
+  title: Make the tick_workers janitor periodic, not boot-only
+  criteria:
+  - 'PROOF: the SCHED-GAP-1706 janitor pass (reapOrphanedWorkerRows) runs periodically
+    inside the scheduler loop, not only at boot - a unit test proves a second janitor
+    pass after a tick goes terminal abandons its running worker rows without a restart.
+    PROOF: go test ./internal/scheduler -count=1 exits 0 including the existing worker_janitor
+    tests. FAILIF: the boot-time janitor call is removed, or any worker row is ever
+    DELETEd (the janitor must UPDATE to abandoned, never delete history).'
+  status: in_progress
+  created_at: '2026-12-05T14:42:29.021200+00:00'

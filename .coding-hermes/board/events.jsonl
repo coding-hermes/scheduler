@@ -2273,3 +2273,14 @@
 {"event_type": "task_updated", "actor": "foreman", "task_id": "DOC-34", "id": 1796259640199064626, "timestamp": "2026-12-05T10:17:35Z", "detail": "{\"status\":\"in_progress\"}"}
 {"event_type": "task_updated", "actor": "foreman", "task_id": "DOC-33", "id": 1796259640199064627, "timestamp": "2026-12-05T10:17:37Z", "detail": "{\"status\":\"in_progress\"}"}
 {"event_type": "task_updated", "actor": "foreman", "task_id": "README-25", "id": 1796259640199064628, "timestamp": "2026-12-05T10:17:39Z", "detail": "{\"status\":\"in_progress\"}"}
+{"event_type": "task_updated", "actor": "foreman", "task_id": "SCHED-GAP-17023", "id": 1796259640199064629, "timestamp": "2026-12-05T14:41:35Z", "detail": "{\"status\":\"in_progress\"}"}
+{"event_type": "task_updated", "actor": "foreman", "task_id": "QA-CHS-209", "id": 1796259640199064630, "timestamp": "2026-12-05T14:41:35Z", "detail": "{\"status\":\"in_progress\"}"}
+{"event_type": "task_updated", "actor": "foreman", "task_id": "SCHED-GAP-1763", "id": 1796259640199064631, "timestamp": "2026-12-05T14:41:35Z", "detail": "{\"status\":\"in_progress\"}"}
+{"event_type": "task_updated", "actor": "foreman", "task_id": "DOC-33", "id": 1796259640199064632, "timestamp": "2026-12-05T14:41:45Z", "detail": "{\"status\":\"pending\"}"}
+{"event_type": "task_updated", "actor": "foreman", "task_id": "DOC-34", "id": 1796259640199064633, "timestamp": "2026-12-05T14:41:45Z", "detail": "{\"status\":\"pending\"}"}
+{"event_type": "task_updated", "actor": "foreman", "task_id": "README-25", "id": 1796259640199064634, "timestamp": "2026-12-05T14:41:45Z", "detail": "{\"status\":\"pending\"}"}
+{"event_type": "task_updated", "actor": "foreman", "task_id": "DOC-33", "id": 1796259640199064635, "timestamp": "2026-12-05T14:41:52Z", "detail": "{\"status\":\"pending\"}"}
+{"event_type": "task_updated", "actor": "foreman", "task_id": "DOC-34", "id": 1796259640199064636, "timestamp": "2026-12-05T14:41:52Z", "detail": "{\"status\":\"pending\"}"}
+{"event_type": "task_updated", "actor": "foreman", "task_id": "README-25", "id": 1796259640199064637, "timestamp": "2026-12-05T14:41:52Z", "detail": "{\"status\":\"pending\"}"}
+{"event_type": "task_updated", "actor": "foreman", "task_id": "SCHED-GAP-1706", "id": 1796259640199064638, "timestamp": "2026-12-05T14:42:57Z", "detail": "{\"status\":\"in_progress\"}"}
+{"event_type": "task_completed", "actor": "foreman", "task_id": "SCHED-GAP-17036", "id": 1796259640199064639, "timestamp": "2026-12-05T14:45:03Z", "detail": "{\"status\":\"complete\",\"evidence_run_id\":\"c40a4339\"}"}
