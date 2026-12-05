@@ -6198,8 +6198,9 @@ tasks:
     fairness/starvation test is deleted or weakened). PROOF: go test ./internal/scheduler
     -run ''Fairness|Starvation|Boost'' -count=1 exits 0. FAILIF: docs/fleet.md or
     docs/dogfood/diagnostics.md fixture-lane references are deleted.'
-  status: in_progress
+  status: complete
   created_at: '2026-12-05T14:40:55.117321+00:00'
+  completed_at: '2026-12-05T15:56:34.644098+00:00'
 - id: SCHED-432
   title: 'lane-hooks doc: reconcile {session} PRE/POST claim with phase-independent
     hookSessionID (AC-3 of SCHED-432; AC-1/AC-2 owner-ruling legs NOT in scope)'
@@ -7515,8 +7516,9 @@ tasks:
     no longer be silently retained when sql release fails with ''database is closed''.
     FAILIF: TestUsagePoolLeaseReleasedWhenStartFails or any usage-pool test is skipped,
     deleted, or weakened to tolerate a retained active lease.'
-  status: in_progress
+  status: complete
   created_at: '2026-12-05T14:41:07.957777+00:00'
+  completed_at: '2026-12-05T16:06:52.181241+00:00'
 - id: SCHED-GAP-1763
   title: 'Admission validator: -ops lanes are satellite-class, not foreman-class'
   criteria:
@@ -7536,8 +7538,9 @@ tasks:
     PROOF: go test ./internal/scheduler -count=1 exits 0 including the existing worker_janitor
     tests. FAILIF: the boot-time janitor call is removed, or any worker row is ever
     DELETEd (the janitor must UPDATE to abandoned, never delete history).'
-  status: in_progress
+  status: complete
   created_at: '2026-12-05T14:42:29.021200+00:00'
+  completed_at: '2026-12-05T15:25:28.706276+00:00'
 - id: INT-CI-4206
   title: 'CI red: board-vocab battery rejects QA-CHS-209/210 status=open - fixed by
     7e4c8e3f, verify green'
@@ -7551,3 +7554,31 @@ tasks:
   status: complete
   created_at: '2026-12-05T14:53:22.372305+00:00'
   completed_at: '2026-12-05T14:56:47.496558+00:00'
+- id: SCHED-GAP-17025
+  title: 'pm-lane ownership gate: parent-derived PM->foreman link representation'
+  criteria:
+  - 'PASS IF: parent-derived PM-to-foreman ownership resolves with tests for parent-present
+    and explicit-link shapes; orphan pm lane fails loudly naming the repair class;
+    empty-parent -pm lane logs a warning; go build/vet/gofmt clean and go test -short
+    -count=1 ./... passes. FAILIF: any AC unmet, board files staged, or a --no-verify
+    commit.'
+  status: in_progress
+  created_at: '2026-12-05T16:37:37.912242+00:00'
+- id: README-17-R2
+  title: regenerate docs/fleet.md + structural freshness gate
+  criteria:
+  - 'PASS IF: docs/fleet.md regenerated with counts equal to live API at generation
+    time; freshness tripwire wired into scripts/check-invariants.sh with BOTH arms
+    red-proven by tests; five promise sites updated; check-invariants passes. FAILIF:
+    counts do not match live, gate not wired, single-arm proof, or board files staged.'
+  status: in_progress
+  created_at: '2026-12-05T16:37:38.805228+00:00'
+- id: README-23
+  title: README documents v1.16.0 BOARD-STALE evidence + hop-alert consumer timer
+  criteria:
+  - 'PASS IF: README contains BOARD-STALE and hop-alert documentation whose flags/defaults
+    each match code or --help output with cited locations; zero invented flags. FAILIF:
+    invented flag/default, premise documented without code evidence, or board files
+    staged.'
+  status: in_progress
+  created_at: '2026-12-05T16:37:39.682837+00:00'
