@@ -67,9 +67,16 @@ All gate outcomes:
 
 | Case | Status | Body |
 |------|--------|------|
-| No credential configured (`authOff`, fail-closed) | 503 | `{"error":"mutations disabled: no operator credential configured (set SCHEDULER_OPERATOR_TOKEN / [api] operator_token)"}` |
-| Credential configured, none presented | 401 | `{"error":"operator credential required for mutations"}` + `WWW-Authenticate: Basic realm="scheduler operator"` |
-| Credential configured, wrong value presented | 401 | `{"error":"invalid operator credential"}` |
+| No credential configured (`authOff`, fail-closed) | 503 | `{"error":"mutations disabled: no operator credential configured (set SCHEDULER_OPERATOR_TOKEN / [api] operator_token)"}` + `X-Operator-Auth: required` |
+| Credential configured, none presented | 401 | `{"error":"operator credential required for mutations"}` + `X-Operator-Auth: required` (+ `WWW-Authenticate: Basic realm="scheduler operator"` in basic mode only — token mode stays quiet, see below) |
+| Credential configured, wrong value presented | 401 | `{"error":"invalid operator credential"}` + `X-Operator-Auth: required` |
+
+Every refusal — 401 or 503 — carries `X-Operator-Auth: required`. The
+`WWW-Authenticate: Basic realm="scheduler operator"` challenge header is sent
+ONLY in basic auth mode (it drives the browser's native prompt); in token mode
+refusals carry no `WWW-Authenticate` at all, because a browser prompt for a
+header token is a dead end (`internal/api/auth.go` `writeAuthRefused` +
+`authChallenge`).
 
 ### MCP credential presentation (SCHED-GAP-1619)
 
