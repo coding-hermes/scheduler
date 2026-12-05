@@ -2251,3 +2251,4 @@
 {"event_type": "task_created", "actor": "foreman", "task_id": "RELEASE-064", "id": 1796259640199064604, "timestamp": "2026-12-05T05:50:00Z", "detail": "{\"id\":\"RELEASE-064\",\"status\":\"pending\"}"}
 {"event_type": "task_created", "actor": "foreman", "task_id": "RELEASE-065", "id": 1796259640199064605, "timestamp": "2026-12-05T05:50:07Z", "detail": "{\"id\":\"RELEASE-065\",\"status\":\"pending\"}"}
 {"event_type": "task_updated", "actor": "foreman", "task_id": "RELEASE-057", "id": 1796259640199064606, "timestamp": "2026-12-05T05:50:43Z", "detail": "{\"title\":\"Daily release readiness 2026-12-05 (pass 7): v1.17.0 minor due, NO-CUT - candidate 21f875f4 product-green; HEAD 844dd896 board-vocab red; 22 material commits uncited\"}"}
+{"event_type": "task_completed", "actor": "foreman", "task_id": "SCHED-GAP-16977", "id": 1796259640199064607, "timestamp": "2026-12-05T06:01:09Z", "detail": "{\"status\":\"complete\",\"evidence_run_id\":\"7e3bb2c6\"}"}
