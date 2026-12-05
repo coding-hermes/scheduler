@@ -66,6 +66,12 @@ const (
 	respStatusPartial = "partial"
 	respStatusError   = "error"
 	respStatusStale   = "stale"
+
+	// aggregateErrOpNotAllowed is the daemon's REMOTE-013 read-policy
+	// refusal code. A 403 carrying this code means the caller's credential
+	// was accepted but the op is not published for that caller — blaming a
+	// missing credential would send the operator to fix the wrong thing.
+	aggregateErrOpNotAllowed = "op_not_allowed"
 )
 
 const (
@@ -371,8 +377,24 @@ func runAggregate(ctx context.Context, cfg queryConfig) int {
 		_, _ = fmt.Fprintf(cfg.stderr, "scheduler-query: read aggregate answer: %v\n", err)
 		return exitHard
 	}
-	if resp.StatusCode == http.StatusServiceUnavailable || resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-		_, _ = fmt.Fprintf(cfg.stderr, "scheduler-query: aggregate at %s refused (HTTP %d) — set SCHEDULER_OPERATOR_TOKEN; body: %s\n", daemon, resp.StatusCode, strings.TrimSpace(string(raw)))
+	switch resp.StatusCode {
+	case http.StatusUnauthorized:
+		_, _ = fmt.Fprintf(cfg.stderr, "scheduler-query: aggregate at %s refused (HTTP 401) — the daemon rejected the operator credential; set SCHEDULER_OPERATOR_TOKEN to a credential the daemon accepts; body: %s\n", daemon, strings.TrimSpace(string(raw)))
+		return exitHard
+	case http.StatusForbidden:
+		if aggregateRefusalCode(raw) == aggregateErrOpNotAllowed {
+			// REMOTE-013: the credential was ACCEPTED and the op is not
+			// published for this caller. Do not send the operator back to
+			// the credential they already presented correctly.
+			_, _ = fmt.Fprintf(cfg.stderr, "scheduler-query: aggregate at %s refused (HTTP 403, %s) — the credential was accepted but this op is not published for the caller; grant it in the daemon's [federation] allow policy; body: %s\n", daemon, aggregateErrOpNotAllowed, strings.TrimSpace(string(raw)))
+			return exitHard
+		}
+		// A 403 without the read-policy code is a permission refusal, not
+		// proof that the credential is missing.
+		_, _ = fmt.Fprintf(cfg.stderr, "scheduler-query: aggregate at %s refused (HTTP 403) — the daemon did not permit this request; inspect its permission/[federation] allow policy and caller identity; body: %s\n", daemon, strings.TrimSpace(string(raw)))
+		return exitHard
+	case http.StatusServiceUnavailable:
+		_, _ = fmt.Fprintf(cfg.stderr, "scheduler-query: aggregate at %s unavailable (HTTP 503) — the daemon is draining or temporarily unavailable; retry once it is healthy; body: %s\n", daemon, strings.TrimSpace(string(raw)))
 		return exitHard
 	}
 	if resp.StatusCode != http.StatusOK {
@@ -389,6 +411,27 @@ func runAggregate(ctx context.Context, cfg queryConfig) int {
 		return exitDegraded
 	}
 	return exitOK
+}
+
+// aggregateRefusalCode extracts the daemon's stable §2.2 error.code from
+// a refusal body. A 403 can be either an auth refusal or the REMOTE-013
+// read-policy refusal; only the latter carries op_not_allowed. An
+// unreadable body, a missing error object, or a non-object error value
+// yields "" (never a guessed code).
+func aggregateRefusalCode(raw []byte) string {
+	var envelope struct {
+		Error json.RawMessage `json:"error"`
+	}
+	if err := json.Unmarshal(raw, &envelope); err != nil || len(envelope.Error) == 0 {
+		return ""
+	}
+	var refusal struct {
+		Code string `json:"code"`
+	}
+	if err := json.Unmarshal(envelope.Error, &refusal); err != nil {
+		return ""
+	}
+	return strings.TrimSpace(refusal.Code)
 }
 
 // renderAggregate prints the authoritative aggregate: the §2.2 envelope

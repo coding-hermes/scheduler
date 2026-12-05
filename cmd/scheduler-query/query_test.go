@@ -20,6 +20,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/http"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -788,5 +789,158 @@ func TestREMOTE011_HelpNamesCatalogue(t *testing.T) {
 	}
 	if !strings.Contains(out, "REMOTE-012") {
 		t.Errorf("help missing the interim-aggregate note")
+	}
+}
+
+// aggregateRefusalEnvelope is the daemon's §2.2 refusal body (the shape
+// fedWriteError emits): status=error plus a stable error.code/message.
+func aggregateRefusalEnvelope(code, message string) map[string]any {
+	return map[string]any{
+		"corr_id":  "cli-agg-16931",
+		"op":       "fleet.aggregate",
+		"peer":     "self",
+		"status":   "error",
+		"as_of":    "",
+		"age_ms":   0,
+		"gaps":     []any{},
+		"error":    map[string]any{"code": code, "message": message},
+		"contract": "1.0.0",
+	}
+}
+
+// TestSCHEDGAP16931_OpNotAllowed403DoesNotBlameCredential is the core
+// acceptance cell: an ACCEPTED operator credential (the stub received it
+// verbatim) plus a REMOTE-013 HTTP 403 op_not_allowed refusal must be
+// classified as a read-policy refusal — naming op_not_allowed / "not
+// published" and never telling the operator to set the credential they
+// already presented. Exit 2 is preserved: the aggregate could not run.
+func TestSCHEDGAP16931_OpNotAllowed403DoesNotBlameCredential(t *testing.T) {
+	const token = "accepted-operator-token-16931"
+	t.Setenv("SCHEDULER_OPERATOR_TOKEN", token)
+	d := newAggStubDaemon(t, aggregateRefusalEnvelope("op_not_allowed",
+		"op fleet.aggregate is not published for caller operator:token (spec §4 — see [federation] allow config)"),
+		http.StatusForbidden)
+	var stdout, stderr bytes.Buffer
+	cfg := queryConfig{
+		allPeers:  true,
+		op:        "fleet.status",
+		corrID:    "cli-agg-16931-403",
+		jsonOut:   true,
+		daemonURL: d.srv.URL,
+		stdout:    &stdout,
+		stderr:    &stderr,
+	}
+	if code := runQuery(context.Background(), cfg, &fakeTransport{}); code != exitHard {
+		t.Fatalf("exit = %d, want %d (a refused aggregate is a hard error)", code, exitHard)
+	}
+	if d.lastAuth != token {
+		t.Fatalf("stub daemon received credential %q, want the accepted token %q — the test must prove a credential WAS presented", d.lastAuth, token)
+	}
+	errOut := stderr.String()
+	if !strings.Contains(errOut, "op_not_allowed") || !strings.Contains(errOut, "not published") {
+		t.Errorf("stderr does not name the read-policy refusal (op_not_allowed / not published): %q", errOut)
+	}
+	if strings.Contains(errOut, "set SCHEDULER_OPERATOR_TOKEN") {
+		t.Errorf("stderr tells an operator with an accepted credential to set SCHEDULER_OPERATOR_TOKEN: %q", errOut)
+	}
+	if strings.Contains(errOut, "SCHEDULER_OPERATOR_TOKEN") {
+		t.Errorf("op_not_allowed remedy still names the credential variable: %q", errOut)
+	}
+	if strings.Contains(stdout.String(), `"status"`) {
+		t.Errorf("a refused aggregate printed an answer envelope: %q", stdout.String())
+	}
+}
+
+// TestSCHEDGAP16931_Unauthorized401KeepsCredentialRemedy pins the other
+// side of the split: 401 means the daemon rejected the credential, so the
+// remedy must still name SCHEDULER_OPERATOR_TOKEN.
+func TestSCHEDGAP16931_Unauthorized401KeepsCredentialRemedy(t *testing.T) {
+	const token = "rejected-operator-token-16931"
+	t.Setenv("SCHEDULER_OPERATOR_TOKEN", token)
+	d := newAggStubDaemon(t, aggregateRefusalEnvelope("invalid_operator_credential",
+		"invalid operator credential"), http.StatusUnauthorized)
+	var stdout, stderr bytes.Buffer
+	cfg := queryConfig{
+		allPeers:  true,
+		op:        "fleet.status",
+		corrID:    "cli-agg-16931-401",
+		jsonOut:   true,
+		daemonURL: d.srv.URL,
+		stdout:    &stdout,
+		stderr:    &stderr,
+	}
+	if code := runQuery(context.Background(), cfg, &fakeTransport{}); code != exitHard {
+		t.Fatalf("exit = %d, want %d (a refused aggregate is a hard error)", code, exitHard)
+	}
+	if d.lastAuth != token {
+		t.Fatalf("stub daemon received credential %q, want %q", d.lastAuth, token)
+	}
+	errOut := stderr.String()
+	if !strings.Contains(errOut, "HTTP 401") {
+		t.Errorf("stderr does not name the 401 refusal: %q", errOut)
+	}
+	if !strings.Contains(errOut, "set SCHEDULER_OPERATOR_TOKEN") {
+		t.Errorf("a 401 must retain the credential remedy: %q", errOut)
+	}
+}
+
+// TestSCHEDGAP16931_Permission403WithoutCodeDoesNotBlameCredential pins
+// the neutral arm: a 403 that does NOT carry error.code=op_not_allowed is
+// a permission/policy refusal, not proof the credential is missing, so
+// the remedy must not assert SCHEDULER_OPERATOR_TOKEN is the problem.
+func TestSCHEDGAP16931_Permission403WithoutCodeDoesNotBlameCredential(t *testing.T) {
+	t.Setenv("SCHEDULER_OPERATOR_TOKEN", "present-operator-token-16931")
+	d := newAggStubDaemon(t, aggregateRefusalEnvelope("permission_denied",
+		"the caller may not perform this request"), http.StatusForbidden)
+	var stdout, stderr bytes.Buffer
+	cfg := queryConfig{
+		allPeers:  true,
+		op:        "fleet.status",
+		corrID:    "cli-agg-16931-403-generic",
+		jsonOut:   true,
+		daemonURL: d.srv.URL,
+		stdout:    &stdout,
+		stderr:    &stderr,
+	}
+	if code := runQuery(context.Background(), cfg, &fakeTransport{}); code != exitHard {
+		t.Fatalf("exit = %d, want %d (a refused aggregate is a hard error)", code, exitHard)
+	}
+	errOut := stderr.String()
+	if !strings.Contains(errOut, "HTTP 403") || !strings.Contains(errOut, "permission/[federation] allow policy") {
+		t.Errorf("stderr does not render the neutral permission refusal: %q", errOut)
+	}
+	if strings.Contains(errOut, "SCHEDULER_OPERATOR_TOKEN") {
+		t.Errorf("a generic 403 remedy asserts the credential is the problem: %q", errOut)
+	}
+	if strings.Contains(errOut, "op_not_allowed") {
+		t.Errorf("a generic 403 was misclassified as op_not_allowed: %q", errOut)
+	}
+}
+
+// TestSCHEDGAP16931_ServiceUnavailable503KeepsDaemonRemedy pins the 503
+// arm: a draining/unavailable daemon is an availability failure, and the
+// operator must not be told to fix a credential for it.
+func TestSCHEDGAP16931_ServiceUnavailable503KeepsDaemonRemedy(t *testing.T) {
+	t.Setenv("SCHEDULER_OPERATOR_TOKEN", "present-operator-token-16931")
+	d := newAggStubDaemon(t, map[string]any{"error": "no credential configured"}, http.StatusServiceUnavailable)
+	var stdout, stderr bytes.Buffer
+	cfg := queryConfig{
+		allPeers:  true,
+		op:        "fleet.status",
+		corrID:    "cli-agg-16931-503",
+		jsonOut:   true,
+		daemonURL: d.srv.URL,
+		stdout:    &stdout,
+		stderr:    &stderr,
+	}
+	if code := runQuery(context.Background(), cfg, &fakeTransport{}); code != exitHard {
+		t.Fatalf("exit = %d, want %d (an unavailable daemon is a hard error)", code, exitHard)
+	}
+	errOut := stderr.String()
+	if !strings.Contains(errOut, "HTTP 503") || !strings.Contains(errOut, "draining") {
+		t.Errorf("stderr does not render the daemon-availability remedy: %q", errOut)
+	}
+	if strings.Contains(errOut, "SCHEDULER_OPERATOR_TOKEN") {
+		t.Errorf("a 503 remedy tells the operator to fix a credential: %q", errOut)
 	}
 }

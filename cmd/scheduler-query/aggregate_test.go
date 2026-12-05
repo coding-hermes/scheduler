@@ -172,8 +172,9 @@ func TestREMOTE012_CLIAllUnreachableExitTwo(t *testing.T) {
 	}
 }
 
-// TestREMOTE012_CLIAllRefusedExitTwo pins the credential arm: a 503 from
-// the daemon's fail-closed gate is a hard error with the credential hint.
+// TestREMOTE012_CLIAllRefusedExitTwo pins the unavailable-daemon arm: a
+// 503 from the daemon's fail-closed gate is a hard error naming the
+// availability remedy — not a credential remedy (SCHED-GAP-16931).
 func TestREMOTE012_CLIAllRefusedExitTwo(t *testing.T) {
 	d := newAggStubDaemon(t, map[string]any{"error": "no credential configured"}, http.StatusServiceUnavailable)
 	var stdout, stderr bytes.Buffer
@@ -189,7 +190,10 @@ func TestREMOTE012_CLIAllRefusedExitTwo(t *testing.T) {
 	if code := runQuery(context.Background(), cfg, &fakeTransport{}); code != exitHard {
 		t.Fatalf("exit = %d, want %d (refused)", code, exitHard)
 	}
-	if !strings.Contains(stderr.String(), "SCHEDULER_OPERATOR_TOKEN") {
-		t.Errorf("stderr must carry the credential hint: %q", stderr.String())
+	if !strings.Contains(stderr.String(), "HTTP 503") || !strings.Contains(stderr.String(), "draining") {
+		t.Errorf("stderr must carry the daemon-availability remedy: %q", stderr.String())
+	}
+	if strings.Contains(stderr.String(), "SCHEDULER_OPERATOR_TOKEN") {
+		t.Errorf("a 503 must not blame the operator credential: %q", stderr.String())
 	}
 }
