@@ -1,0 +1,48 @@
+{
+  "tick_id": "coding-hermes-scheduler-foreman-2026-12-06-15-31-16",
+  "block": "QA-CHS-210",
+  "resumed_from_event": "e1a7cda7 tick 2026-12-06-14-11-52 closed QA-CHS-204/203/203-EV; block still ready",
+  "host": { "nproc": 16, "loadavg_1m": 9.12, "slots": 6, "wave_budget": 12 },
+  "wave_size": 1,
+  "serial_reason": "all ready code rows in block edit tools-repo bunker-qa.sh (one file, one seam) — no two rows mutually independent per the wave rule; slots were 6 but independence, not load, caps the wave at 1 worker",
+  "rows": [
+    {
+      "id": "QA-CHS-193",
+      "prio": "P2",
+      "mode": "worker",
+      "repo": "/home/kara/coding-hermes-tools",
+      "base": "origin/master@fae0f31",
+      "worktree": "/home/kara/worktrees/coding-hermes-tools-QA-CHS-193",
+      "branch": "wt/QA-CHS-193",
+      "brief": "/tmp/brief-QA-CHS-193-tick-2026-12-06-15-31-16.md",
+      "worker_model": "morph-kimik31",
+      "worker_provider": "morph",
+      "status": "dispatched",
+      "premise_check": "live: TMPDIR used controller-side only (5984/6009/6749); ENOSPC classifier only ci-pass leg (2445); no pre-chaos free-space assert/evidence bytes"
+    },
+    {
+      "id": "QA-CHS-197",
+      "prio": "P2",
+      "mode": "foreman-direct-verification",
+      "repo": "/home/kara/coding-hermes-tools",
+      "implementation_commit": "67f55826c9f6afb0cf5bace4d2322b8e6620a4d0 (ancestor of origin/master fae0f31)",
+      "premise_check": "AC1+AC2 landed in qa_quarantine_prespawn_preflight (bunker-qa.sh:1170, QUARANTINE-DIR-UNWRITABLE refusal, override respected); AC3 machinery pre-existing (qa_destroy_agent surfacing QA-BUNKER-19, qa_lock_age_seconds:620); direct gates: bash -n OK, tests/test_quarantine_prespawn_check.sh PASS red+green",
+      "status": "verifying"
+    },
+    {
+      "id": "QA-CHS-205",
+      "mode": "excluded",
+      "reason": "owner-blocked per tick 2026-12-06-14-11-52 (ssh surface consent + unauthorized forced key)"
+    },
+    {
+      "id": "QA-CHS-202",
+      "mode": "excluded",
+      "reason": "defer_reason set: cross-repo closeout gap, owner decision pending"
+    },
+    {
+      "id": "QA-CHS-195/200/201",
+      "mode": "excluded",
+      "reason": "status=in_progress, owned by other lanes/tools worktrees"
+    }
+  ]
+}
