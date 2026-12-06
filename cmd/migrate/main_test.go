@@ -44,6 +44,10 @@ func TestExtractWorkdir(t *testing.T) {
 	}{
 		{"workdir colon", "Run in workdir: /tmp/foo", "/tmp/foo"},
 		{"workdir capital", "Workdir: /tmp/bar", "/tmp/bar"},
+		{"workdir space", "workdir /tmp/x\nmore lines", "/tmp/x"},
+		{"workdir capital space", "Workdir /tmp/x", "/tmp/x"},
+		{"workdir spaced colon", "workdir  : /tmp/x", "/tmp/x"},
+		{"longer keyword", "workdirish text", ""},
 		{"workdir trailing punctuation", "workdir: /tmp/foo,", "/tmp/foo"},
 		{"workdir trailing semicolon", "workdir: /tmp/foo;", "/tmp/foo"},
 		{"workdir trailing colon", "workdir: /tmp/foo:", "/tmp/foo"},

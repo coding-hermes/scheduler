@@ -34,7 +34,7 @@ type CronJob struct {
 	Prompt string `json:"prompt,omitempty"`
 }
 
-var workdirRe = regexp.MustCompile(`[Ww]orkdir:\s*(\S+)`)
+var workdirRe = regexp.MustCompile(`[Ww]orkdir(?:\s*:\s*|\s+)(\S+)`)
 
 // errJobsFileAbsent is returned by loadJobs when the jobs file does not
 // exist (SCHED-GAP-184): a fresh machine has no ~/.hermes/cron/jobs.json

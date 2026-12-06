@@ -127,12 +127,12 @@ exact semantics:
 |---|------|--------|----------------|
 | 1 | Job name mentions the fleet | `main.go:183-184` | `strings.ToLower(name)` contains `coding-hermes` **or** `foreman`. Case-insensitive. |
 | 2 | **or** a skill mentions the fleet | `main.go:177-182` | Any entry in `skills` contains the literal string `coding-hermes`. **Case-sensitive**, and `foreman` in a skill does **not** qualify — only the name check accepts `foreman`. |
-| 3 | Prompt carries a workdir | `main.go:37,187-194` | Regex `[Ww]orkdir:\s*(\S+)` against `prompt`. The colon is **required**; `W`/`w` only; the captured path is everything up to the next whitespace, with trailing `.,;:` trimmed. |
+| 3 | Prompt carries a workdir | `main.go:37,187-194` | Regex `[Ww]orkdir(?:\s*:\s*|\s+)(\S+)` against `prompt`. A colon or whitespace separates the keyword from the path; `W`/`w` only; the captured path is everything up to the next whitespace, with trailing `.,;:` trimmed. |
 
 Rules 1 and 2 are alternatives (name **or** any skill); rule 3 is mandatory on
 top of them.
 
-Measured matrix (built binary, 4-job fixture, `--dry-run`):
+Historical matrix before README-20 (built binary, 4-job fixture, `--dry-run`): the space-form job is now accepted, unlike the historical result shown below.
 
 | Job | Why | Result |
 |-----|-----|--------|
@@ -175,7 +175,7 @@ job and the reason — there are no silent skips:
 | Message | Cause |
 |---------|-------|
 | `SKIP <name>: not a coding-hermes job (name/skills must mention coding-hermes/foreman)` | rules 1 and 2 both failed |
-| `SKIP <name>: no workdir found in prompt` | rule 3 failed (most often a missing colon or a missing workdir) |
+| `SKIP <name>: no workdir found in prompt` | rule 3 failed (no matching workdir) |
 | `SKIP <name>: already exists` | a project with that name is already in `-db` — **write mode only**; `--dry-run` does not check |
 | `ERROR importing <name>: <err>` | `CreateProject` failed (logged, loop continues, run still exits 0) |
 

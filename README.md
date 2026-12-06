@@ -105,8 +105,7 @@ make migrate
 Every flag, default, eligibility rule, SKIP reason and exit code of the
 migration tool is documented in
 [docs/reference/cli-tools.md](docs/reference/cli-tools.md#cmdmigrate) — the
-source-derived reference, which also records that the workdir rule needs the
-colon (`Workdir: /path`).
+source-derived reference, including the accepted colon and space workdir forms.
 
 ### 5. Run the Scheduler
 
