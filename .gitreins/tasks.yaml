@@ -7663,3 +7663,16 @@ tasks:
   status: complete
   created_at: '2026-12-06T06:22:11.109976+00:00'
   completed_at: '2026-12-06T07:09:59.801071+00:00'
+- id: QA-CHS-203-EV
+  title: 'EV: harvest ci-pass outcome of QA-CHS-203 battery (agent db32d6c7@bunker-mvp)
+    and record PARTIAL truthfully'
+  criteria:
+  - "PROOF: the scheduler board at this commit records on QA-CHS-203 and QA-CHS-203-EV\
+    \ the exact harvest finding \u2014 evidence file ea1092e1 (6 cells OK incl lint\
+    \ rc=0 tests rc=0 248s), NO ci-pass cell, no terminal marker, agent reaped at\
+    \ ttl (not_found), run graded PARTIAL, and no claim of an existing ci-pass outcome\
+    \ anywhere on the rows. FAILIF: any row claims a ci-pass per-job outcome exists\
+    \ for that battery, or the PARTIAL finding is absent from the board."
+  status: complete
+  created_at: '2026-12-06T15:09:21.096474+00:00'
+  completed_at: '2026-12-06T15:19:05.350320+00:00'

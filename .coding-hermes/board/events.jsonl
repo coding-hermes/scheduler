@@ -2313,3 +2313,4 @@
 {"event_type": "task_updated", "actor": "foreman", "task_id": "QA-CHS-204", "id": 1796259640199064665, "timestamp": "2026-12-06T14:21:57Z", "detail": "{\"status\":\"in_progress\"}"}
 {"event_type": "task_completed", "actor": "foreman", "task_id": "QA-CHS-204", "id": 1796259640199064666, "timestamp": "2026-12-06T15:08:58Z", "detail": "{\"status\":\"complete\",\"evidence_run_id\":\"4282739a\"}"}
 {"event_type": "task_completed", "actor": "foreman", "task_id": "QA-CHS-203", "id": 1796259640199064667, "timestamp": "2026-12-06T15:09:02Z", "detail": "{\"status\":\"complete\",\"evidence_run_id\":\"d834281d\"}"}
+{"event_type": "task_completed", "actor": "foreman", "task_id": "QA-CHS-203-EV", "id": 1796259640199064668, "timestamp": "2026-12-06T15:18:55Z", "detail": "{\"status\":\"complete\",\"evidence_run_id\":\"50b7d6ee\"}"}
