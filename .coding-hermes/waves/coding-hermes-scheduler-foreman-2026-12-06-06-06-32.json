@@ -1,0 +1,68 @@
+{
+  "tick_id": "coding-hermes-scheduler-foreman-2026-12-06-06-06-32",
+  "composed_at": "2026-12-06T06:21:34Z",
+  "lane": "coding-hermes-scheduler",
+  "workdir": "/home/kara/coding-hermes-scheduler/coding-herms-scheduler",
+  "block": "QA-CHS-210",
+  "resume": {
+    "previous_tick": "coding-hermes-scheduler-foreman-2026-12-05-22-49-27",
+    "handoff_key": "/handoff/coding-hermes-scheduler/foreman/2026-12-06T0030Z-tick-2026-12-05-22-49-27",
+    "directive": "resume block QA-CHS-210; QA-CHS-200/201 are NOT re-dispatchable (cross-repo closeout gap, mirror rows closed in tools board, owner decision pending); QA-CHS-208 foreman-direct; 202/203/204 share the bunker-qa.sh seam"
+  },
+  "sizing": {
+    "nproc": 16,
+    "load1": 12.31,
+    "slots": 3,
+    "wave_budget": 12,
+    "rule": "slots = max(1, min(6, nproc - ceil(load1))) = min(6, 16-13) = 3; wave = min(independent ready rows, slots)"
+  },
+  "seam_analysis": "Block QA-CHS-210's codeable rows (202/203/204/207) all edit bunker-qa.sh (6734 lines, coding-hermes-tools) - same seam, so the block contributes ONE worker slot (QA-CHS-202, P2, first per handoff order). Remaining slots filled cross-block per foreman skill clause 17 with mutually independent rows in different repos/files: SCHED-GAP-17011 (boardctl repo, Go write path) and README-20 (scheduler repo, cmd/migrate). No depends_on edges between the three (verified from rows); no shared files.",
+  "premise_check": {
+    "QA-CHS-202": "PARTIALLY LANDED: qa_disk_preflight() exists (ssh df -P, hardcoded 94% use% cap, cell=launch FAIL evidence); criteria require avail-GB default 8G + BUNKER_QA_MIN_DISK_AVAIL_GB override + cell=preflight-disk BLOCKED - worker reconciles the delta; gitreins task QA-CHS-202 pre-registered in tools repo (in_progress since 2026-12-06T00:43Z, no worktree existed, no live owner - ownership probe clean)",
+    "SCHED-GAP-17011": "LIVE: foreman_note re-confirmed 2026-12-01, evidence_run_id merge goes to detail.evidence[] only (write.go ~916), top-level field null on both paths",
+    "README-20": "LIVE: main_test.go covers colon forms only; regex [Ww]orkdir:\\s*(\\S+) requires colon; README.md:88 documents space form"
+  },
+  "workers": [
+    {
+      "row": "QA-CHS-202",
+      "repo": "/home/kara/coding-hermes-tools",
+      "worktree": "/home/kara/worktrees/coding-hermes-tools-QA-CHS-202",
+      "branch": "wt/QA-CHS-202",
+      "base_sha": "81a3a99",
+      "brief": "/tmp/brief-QA-CHS-202-sched0632.md",
+      "model": "morph-kimik31",
+      "provider": "morph",
+      "gitreins_task": "QA-CHS-202 (pre-registered in tools repo, in_progress - reuse, no duplicate create)"
+    },
+    {
+      "row": "SCHED-GAP-17011",
+      "repo": "/home/kara/coding-hermes-boardctl",
+      "worktree": "/home/kara/worktrees/coding-hermes-boardctl-SCHED-GAP-17011",
+      "branch": "wt/SCHED-GAP-17011",
+      "base_sha": "8381fe0",
+      "brief": "/tmp/brief-SCHED-GAP-17011-sched0632.md",
+      "model": "morph-kimik31",
+      "provider": "morph",
+      "gitreins_task": "create+start in boardctl repo before dispatch"
+    },
+    {
+      "row": "README-20",
+      "repo": "/home/kara/coding-hermes-scheduler/coding-herms-scheduler",
+      "worktree": "/home/kara/worktrees/coding-herms-scheduler-README-20",
+      "branch": "wt/README-20",
+      "base_sha": "ff1d7da6",
+      "brief": "/tmp/brief-README-20-sched0632.md",
+      "model": "morph-kimik31",
+      "provider": "morph",
+      "gitreins_task": "create+start in scheduler repo before dispatch"
+    }
+  ],
+  "deferred": [
+    {"row": "QA-CHS-203, QA-CHS-204", "reason": "same bunker-qa.sh seam as QA-CHS-202 - serial after 202 merges"},
+    {"row": "QA-CHS-207", "reason": "same bunker-qa.sh/qa-run.sh seam"},
+    {"row": "QA-CHS-205", "reason": "judgebox registration/live-host target, not repo-codeable"},
+    {"row": "QA-CHS-208", "reason": "foreman-direct config row - queued after wave merges to avoid bunker-qa.sh seam collision"},
+    {"row": "QA-CHS-200, QA-CHS-201", "reason": "cross-repo closeout gap - NOT re-dispatchable per handoff; mirror rows closed in tools board; owner decision pending"}
+  ],
+  "merge_plan": "serial merges after independent verification: rebase on origin, deletions==0 check, build/vet/test merged tree (scheduler gates with env -u SCHEDULER_OPERATOR_RESTART_APPROVED), guard trailer, ff-merge, push, verify remote HEAD"
+}

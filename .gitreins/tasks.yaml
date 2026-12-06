@@ -7649,3 +7649,17 @@ tasks:
   status: complete
   created_at: '2026-12-05T17:22:25.650259+00:00'
   completed_at: '2026-12-05T18:25:43.766343+00:00'
+- id: README-20
+  title: README documents space-form `workdir /path` but cmd/migrate regex requires
+    a colon and silently skips the job
+  criteria:
+  - A fixture job whose prompt uses the documented space form `workdir /home/<x>`
+    is imported by bin/migrate in --dry-run mode while colon forms still import and
+    the no-workdir job still skips with its documented reason; the cmd/migrate workdir
+    regex accepts colon and space forms without matching a longer word like 'workdirish';
+    table tests added for the space form, the capitalized space form, and the negative
+    case; go build ./... && go vet ./... && go test ./cmd/migrate/ -count=1 all exit
+    0; README.md:88 keeps documenting the space form, now truthfully.
+  status: complete
+  created_at: '2026-12-06T06:22:11.109976+00:00'
+  completed_at: '2026-12-06T07:09:59.801071+00:00'
