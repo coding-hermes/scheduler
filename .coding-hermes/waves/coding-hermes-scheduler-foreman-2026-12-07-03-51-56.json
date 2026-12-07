@@ -1,0 +1,44 @@
+{
+  "wave_id": "coding-hermes-scheduler-foreman-2026-12-07-03-51-56",
+  "tick_id": "coding-hermes-scheduler-foreman-2026-12-07-03-51-56",
+  "block": "QA-CHS-210",
+  "mode": "serial",
+  "serial_reason": "Block has 4 nominally ready rows but only one is dispatchable this tick: (1) all remaining harness rows ride the same seam (bunker-qa.sh / tools repo); (2) QA-CHS-202's core fix is already landed (7b50eb7, ancestor of origin/master) but its hermetic gate suite went RED on master (5 admit arms) — rework row, one file; (3) QA-CHS-196's transfer fix lives in deployBunker/bunker whose canonical checkout is OWNED by live sibling lane bunker-foreman-2026-12-07-03-41-05 (commit 4ac946d4 + dirty board) — dispatch deferred to avoid wave collision; (4) QA-CHS-205 owner-blocked (ssh registration); QA-CHS-190/207 deferred (lint-cell seam, lower P3).",
+  "slots_computed": 6,
+  "wave_budget": 12,
+  "workers": [
+    {
+      "row": "QA-CHS-202",
+      "worktree": "/home/kara/worktrees/coding-hermes-tools-QA-CHS-202",
+      "branch": "wt/QA-CHS-202",
+      "base": "origin/master",
+      "base_sha": "68d6d2f",
+      "repo": "/home/kara/coding-hermes-tools",
+      "seat": "morph-kimik31@morph",
+      "brief": "/tmp/brief-QA-CHS-202-rework-fm-2026-12-07-03-51-56.txt",
+      "scope": "Fix hermetic seams in test_bunker_qa_disk_preflight.sh (extraction list missing qa_tmp_preflight/qa_stage_tested_head added by fdefeb8/75a13ba; tmp-floor knob BUNKER_QA_MIN_TMP_AVAIL_GB unstubbed). Test-only; product code frozen.",
+      "status": "dispatched"
+    }
+  ],
+  "deferred": [
+    {
+      "row": "QA-CHS-196",
+      "reason": "Owner plane: deployBunker/bunker canonical checkout held by live sibling tick bunker-foreman-2026-12-07-03-41-05 (HEAD 4ac946d4, dirty .coding-hermes/board/tasks.jsonl). Cross-repo dispatch this window would collide with that lane's wave merges/reaps. Fix surface confirmed: internal/cli/transfer.go (UseBulkTransfer/bunker-cp), spawn path; partial-transfer + ownership-hint test patterns already exist (deploy_test.go:407/713, cp_test.go:1290).",
+      "resume": "Next tick: verify bunker-foreman lane drained, then dispatch transfer retry/resume + failing-side diagnosis there."
+    },
+    {
+      "row": "QA-CHS-205",
+      "reason": "Owner-blocked (unchanged): judgebox ssh name registration is an owner decision (ssh config/host registration)."
+    },
+    {
+      "row": "QA-CHS-190",
+      "reason": "Same-seam P3; lint/toolchain cell behind 202 rework and 196 on the same file."
+    },
+    {
+      "row": "QA-CHS-207",
+      "reason": "Same-seam P3; lint-cell lock behind 202 rework and 196 on the same file."
+    }
+  ],
+  "written_at": "2026-12-07T04:05:00Z",
+  "status": "open"
+}
