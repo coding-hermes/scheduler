@@ -1,0 +1,50 @@
+{
+  "tick_id": "coding-hermes-scheduler-foreman-2026-12-07-01-17-58",
+  "block": "QA-CHS-210",
+  "created_at_utc": "2026-12-07T01:30:00Z",
+  "status": "dispatched",
+  "slots_computed": "max(1, min(6, 16 - ceil(9.68))) = 6; WAVE_BUDGET=12 -> cap 6; wave_size=3",
+  "independence": "QA-CHS-192 and QA-CHS-187-R2 edit DIFFERENT files (.qa/chaos-probes/corruption.sh vs errorpath.sh) in the SCHEDULER repo; QA-CHS-198 edits bunker-qa.sh in the TOOLS repo (different repo entirely). No shared files, no depends_on edges between them. Remaining block ready rows (190/191/196/207) all edit tools-repo bunker-qa.sh = same seam as QA-CHS-198, held serial for later ticks. QA-CHS-202 deferred (excluded). QA-CHS-189/200/201 = LANDED-IMPLEMENTATION recoveries (foreman-direct closes, not worker rows).",
+  "resume": "Block QA-CHS-210 resumed from tick coding-hermes-scheduler-foreman-2026-12-06-23-52-57 (block 67.6% done; prior wave closed 195/199/208; QA-CHS-192 ARM B+C evidence completed post-tick by steward, fail=0).",
+  "rows": [
+    {
+      "id": "QA-CHS-192",
+      "repo": "/home/kara/coding-hermes-scheduler/coding-herms-scheduler",
+      "worktree": "/home/kara/worktrees/coding-herms-scheduler-QA-CHS-192",
+      "branch": "wt/QA-CHS-192",
+      "base_sha": "20f8d28361374c47ccf025c01625a6a10794ffb9",
+      "brief": "/tmp/brief-QA-CHS-192-fm20261207.txt",
+      "seat": "morph-kimik31@morph",
+      "gitreins_task": "QA-CHS-192 (recreated with reconciled criteria: probe exit 0 on observed refusal per harness 0=OK contract; prior registration b2c9eca7 FAIL graded a no-product-code tree — superseded, disclosed)",
+      "status": "dispatched"
+    },
+    {
+      "id": "QA-CHS-187-R2",
+      "repo": "/home/kara/coding-hermes-scheduler/coding-herms-scheduler",
+      "worktree": "/home/kara/worktrees/coding-herms-scheduler-QA-CHS-187-R2",
+      "branch": "wt/QA-CHS-187-R2",
+      "base_sha": "20f8d28361374c47ccf025c01625a6a10794ffb9",
+      "brief": "/tmp/brief-QA-CHS-187R2-fm20261207.txt",
+      "seat": "morph-kimik31@morph",
+      "gitreins_task": "QA-CHS-187-R2 (created this tick)",
+      "status": "dispatched"
+    },
+    {
+      "id": "QA-CHS-198",
+      "repo": "/home/kara/coding-hermes-tools",
+      "worktree": "/home/kara/worktrees/coding-hermes-tools-QA-CHS-198",
+      "branch": "wt/QA-CHS-198",
+      "base_sha": "feb54ad (tools master post residue-commit)",
+      "brief": "/tmp/brief-QA-CHS-198-fm20261207.txt",
+      "seat": "morph-kimik31@morph",
+      "gitreins_task": "QA-CHS-198 (created this tick, judged from scheduler checkout, cross-repo close on evidence binding)",
+      "status": "dispatched"
+    }
+  ],
+  "foreman_direct": [
+    {"id": "QA-CHS-189", "class": "landed-implementation recovery (tools 2156bc6 + battery ui-probe OK port 9090 @ 1f261fa1)", "plan": "tier1-only judge + board close, disclosed"},
+    {"id": "QA-CHS-200", "class": "landed-implementation recovery (tools a4ce593 + battery tests ok=29/29 @ 1f261fa1)", "plan": "tier1-only judge + board close, disclosed"},
+    {"id": "QA-CHS-201", "class": "landed-implementation recovery (tools 04a9294)", "plan": "tier1-only judge + board close, disclosed"}
+  ],
+  "block_acceptance_plan": "After merges: deploy harness, launch one clean-machine battery at the merged scheduler tip + updated tools harness to prove corruption/errorpath/disconnect cells live (stewarded into next tick if it exceeds the window, per prior-tick precedent)."
+}
