@@ -21,17 +21,45 @@
 # The exact binary and config path used are printed for every case.
 #
 # Usage: errorpath.sh [path-to-schedulerd]
-#   Without $1 the probe uses <repo-root>/bin/schedulerd and refuses to run
-#   if it is missing (build it with: go build -o bin/schedulerd ./cmd/schedulerd/).
+#   Without $1 the probe uses <repo-root>/bin/schedulerd. Clean battery
+#   checkouts carry no built binary, so when that path is missing the probe
+#   SELF-PROVISIONS it: (cd <repo-root> && go build -o bin/schedulerd
+#   ./cmd/schedulerd). A self-provision build failure is an environment gap:
+#   print a diagnostic naming the failed step, exit 2.
+#   With $1 given, the passed path is a CONTRACT: if it is missing the probe
+#   refuses with PROBE-ERROR (exit 2) and never substitutes a freshly built
+#   target for it.
 set -u
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-BIN="${1:-$REPO_ROOT/bin/schedulerd}"
+DEFAULT_BIN="$REPO_ROOT/bin/schedulerd"
+
+EXPLICIT_BIN=""
+if [ "${1:-}" != "" ]; then
+    BIN="$1"
+    EXPLICIT_BIN=1
+else
+    BIN="$DEFAULT_BIN"
+fi
 
 if [ ! -x "$BIN" ]; then
-    echo "PROBE-ERROR: binary not executable: $BIN" >&2
-    echo "PROBE-ERROR: pass a schedulerd path as \$1, or build one: go build -o bin/schedulerd ./cmd/schedulerd/" >&2
-    exit 2
+    if [ -n "$EXPLICIT_BIN" ]; then
+        # An explicitly passed path is a contract: refuse, never substitute.
+        echo "PROBE-ERROR: binary not executable: $BIN (explicitly passed as \$1; build it first, or run without \$1 to self-provision bin/schedulerd)" >&2
+        exit 2
+    fi
+    echo "PROBE: bin/schedulerd missing (no built binary in this checkout) — self-provisioning:" >&2
+    echo "PROBE: step: (cd $REPO_ROOT && go build -o bin/schedulerd ./cmd/schedulerd)" >&2
+    if ! (cd "$REPO_ROOT" && go build -o "$DEFAULT_BIN" ./cmd/schedulerd); then
+        echo "PROBE-ERROR: self-provision failed — step 'go build -o bin/schedulerd ./cmd/schedulerd' (cwd=$REPO_ROOT) exited nonzero; fix the build or run the probe with an explicit schedulerd path as \$1" >&2
+        exit 2
+    fi
+    if [ ! -x "$DEFAULT_BIN" ]; then
+        echo "PROBE-ERROR: self-provision build reported success but $DEFAULT_BIN is still not executable" >&2
+        exit 2
+    fi
+    echo "PROBE: self-provisioned binary=$DEFAULT_BIN" >&2
+    BIN="$DEFAULT_BIN"
 fi
 
 PROBE_TMP="$(mktemp -d)"
