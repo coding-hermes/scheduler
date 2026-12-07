@@ -875,6 +875,10 @@ override.
 ships additional tool sources under `cmd/` that are built ad hoc — `cmd/` may
 carry more residents than `bin/` shows.
 
+**[retention-deferrals](docs/retention-deferrals.md)** copies the scheduler
+database and prunes old deferral audit rows on the copy; see the linked runbook
+for the flags, space requirements, and validation procedure.
+
 **`backfill-commit-signals`** (`cmd/backfill-commit-signals/main.go:1-6`)
 re-classifies historical scheduler ticks whose commit anatomy
 (`ticks.code_commits` / `ticks.board_commits`) was never stamped and writes the
@@ -1122,6 +1126,7 @@ healthy status, a stale `queued` row, a board that never drains, a restart that 
 binary — see [docs/troubleshooting-scheduling-errors.md](docs/troubleshooting-scheduling-errors.md):
 one entry per symptom, each with the exact command that confirms it and the real output it must
 produce. For the drain-restart procedure itself, see [docs/runbook-drain-restart.md](docs/runbook-drain-restart.md).
+For copy-only deferral audit cleanup, see [docs/retention-deferrals.md](docs/retention-deferrals.md).
 
 For **what controls how often a lane runs** — the three concurrency dials and where each physically
 lives, the two admission modes and the board-ownership precondition, the 6h cooldown floor and the

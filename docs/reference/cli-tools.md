@@ -12,6 +12,7 @@ command below can be run in a fresh checkout with no state and no credentials.
 | [`cmd/scheduler-dispatch`](#cmdscheduler-dispatch) | `scheduler-dispatch` | Hand ONE unit of work to ONE named agent over the Crier relay's durable inbox |
 | [`cmd/reconcile-ticks`](#cmdreconcile-ticks) | `reconcile-ticks` | Reconcile failed/timeout tick rows whose workdir landed commits after the row was booked terminal |
 | [`cmd/cooldown-residue`](#cmdcooldown-residue) | `cooldown-residue` | Read-only wake-residue detector — enabled lanes whose live cooldown sits below their operator pin |
+| [retention-deferrals](../retention-deferrals.md) | `retention-deferrals` | Copy and prune old deferral audit rows without deleting from the live database |
 
 Related pages: the daemon's own flags are tabulated in
 [flags.md](flags.md) (defaults match `cmd/schedulerd/main.go`); every environment
@@ -19,14 +20,12 @@ variable the daemon reads is in [env-vars.md](env-vars.md); `scheduler-query`'s
 envelope contract is [../federation-query-spec.md](../federation-query-spec.md)
 and `scheduler-dispatch`'s is [../dispatch-spec.md](../dispatch-spec.md).
 
-For completeness: `cmd/` also ships six non-`bin/` command-line tools. Four are
-documented on this page — `scheduler-query`, `scheduler-dispatch`,
-`reconcile-ticks`, `cooldown-residue`. The remaining two
-(`backfill-commit-signals`, `queueprobe`) are described under "Maintenance
-tools" in [README.md](../../README.md#maintenance-tools), while the two
-non-CLI members of the tree are the `bin/migrate` wrapper target and the
-`cmd/schedulerd` daemon itself (the daemon's surfaces are `flags.md` /
-`env-vars.md`).
+The tools `scheduler-query`, `scheduler-dispatch`, `reconcile-ticks`, and
+`cooldown-residue` are documented on this page. The copy-only
+[retention-deferrals runbook](../retention-deferrals.md) covers its own tool;
+other maintenance tools are described under "Maintenance tools" in
+[README.md](../../README.md#maintenance-tools). The daemon's surfaces are
+`flags.md` and `env-vars.md`.
 
 ## `cmd/migrate`
 
