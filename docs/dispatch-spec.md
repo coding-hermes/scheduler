@@ -182,4 +182,15 @@ work, reads it back out of that agent's own inbox, has it answer into the
 scheduler's inbox and asserts the SHIPPED receive leg correlates the answer back
 to the hand-out and releases the lease by ack.
 
-All seven env vars this spec names are tabulated with defaults and code pointers in [docs/reference/env-vars.md](reference/env-vars.md#crier-bus-federation-visibility--work-dispatch).
+The six env vars named in this spec are `CRIER_AGENT_ID`, `CRIER_AGENT_KEY_FILE`,
+`CRIER_AUTH_TOKEN`, `CRIER_LIVE_TOKEN`, `CRIER_LIVE_URL`, and
+`SCHEDULER_DISPATCH_TARGETS`. Their defaults and code pointers are in the
+[Paths and integration](reference/env-vars.md#paths-and-integration) and
+[Crier bus](reference/env-vars.md#crier-bus-federation-visibility--work-dispatch)
+sections of the environment reference. From the repository root, rerun this census
+and check that its output is exactly the six names above, each present in one of
+those sections:
+
+```sh
+grep -oE '\b[A-Z][A-Z0-9]{2,}_[A-Z0-9_]+\b' docs/dispatch-spec.md | sort -u
+```
