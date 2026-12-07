@@ -7777,3 +7777,21 @@ tasks:
     build failure still grades as product FAIL.'
   status: pending
   created_at: '2026-12-07T01:24:33.335296+00:00'
+- id: QA-CHS-191
+  title: bunker-qa collect survives false-negative ssh probe via exec fallback + records
+    PARTIAL stage accounting
+  criteria:
+  - 'PROOF: bunker-qa.sh collect, when its ssh state probe returns no state for a
+    live agent across the existing single retry, probes/harvests through the bunker
+    exec transport (bunker list still naming the agent) before any COLLECT-ABORT is
+    emitted, and when a battery closes without ~/qa-run.finished the ledger and audit
+    record grade the run PARTIAL with the explicit never-emitted stage list in ''<n>
+    of 15 stages'' form; selftests cover both arms with a red control at the pre-fix
+    base and the existing test_bunker_qa_collect_*.sh suites still pass; bash -n green.
+    FAILIF: collect emits COLLECT-ABORT or harness-failure while bunker list still
+    shows the agent and bunker exec succeeds; or a partial run is recorded with only
+    ''terminal marker absent'' and no named missing stages; or the destroy path can
+    fire on an agent whose ~/qa-run.finished has never existed.'
+  status: complete
+  created_at: '2026-12-07T03:17:38.955757+00:00'
+  completed_at: '2026-12-07T03:34:20.256075+00:00'
