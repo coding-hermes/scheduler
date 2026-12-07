@@ -7892,3 +7892,35 @@ tasks:
     generator fix lands with a regression test or dry-run proof in the repo
   status: in_progress
   created_at: '2026-12-07T18:37:46.371633+00:00'
+- id: DOC-39
+  title: DOC-39 docs-contract fix
+  criteria:
+  - 'Row DOC-39 acceptance: fix the documented docs claims in this repo exactly as
+    the board row DOC-39 acceptance criteria state, verify with the row own git grep
+    checks, commit only the scoped doc files'
+  status: in_progress
+  created_at: '2026-12-07T22:42:10.002638+00:00'
+- id: DOC-40
+  title: DOC-40 docs-contract fix
+  criteria:
+  - 'Row DOC-40 acceptance: fix the documented docs claims in this repo exactly as
+    the board row DOC-40 acceptance criteria state, verify with the row own git grep
+    checks, commit only the scoped doc files'
+  status: in_progress
+  created_at: '2026-12-07T22:42:11.803552+00:00'
+- id: DOC-41
+  title: DOC-41 docs-contract fix
+  criteria:
+  - 'Row DOC-41 acceptance: fix the documented docs claims in this repo exactly as
+    the board row DOC-41 acceptance criteria state, verify with the row own git grep
+    checks, commit only the scoped doc files'
+  status: in_progress
+  created_at: '2026-12-07T22:42:13.639223+00:00'
+- id: DOC-44
+  title: DOC-44 docs-contract fix
+  criteria:
+  - 'Row DOC-44 acceptance: fix the documented docs claims in this repo exactly as
+    the board row DOC-44 acceptance criteria state, verify with the row own git grep
+    checks, commit only the scoped doc files'
+  status: in_progress
+  created_at: '2026-12-07T22:42:15.569943+00:00'
