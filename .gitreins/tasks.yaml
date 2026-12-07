@@ -7700,8 +7700,9 @@ tasks:
     go test with a corrupted-page scratch DB lacks db_integrity failed in health output,
     or a healthy DB is reported failed, or the boot WARN is absent, or the daemon
     refuses to start on corrupted DB.'
-  status: in_progress
+  status: complete
   created_at: '2026-12-06T23:59:20.836004+00:00'
+  completed_at: '2026-12-07T01:08:12.274540+00:00'
 - id: QA-CHS-208
   title: QA lane prompt uses repository identity scheduler
   criteria:
