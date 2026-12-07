@@ -1,0 +1,51 @@
+{
+  "tick": "coding-hermes-scheduler-foreman-2026-12-07-21-36-58",
+  "repo": "/home/kara/coding-hermes-scheduler/coding-herms-scheduler",
+  "mode": "wave-recovery",
+  "inherits": ".coding-hermes/waves/coding-hermes-scheduler-foreman-2026-12-07-18-34-29.json",
+  "recovery_basis": "Inherited manifest from tick 2026-12-07-18-34-29 created 18:40Z; that tick died after composing the wave (worktrees+briefs+gitreins tasks 18:37Z) and its board rows were harvested by 101f64fa. Worker processes verified ABSENT (exact-cwd census + bounded pgrep: only own probe shells matched). Per-row disposition re-derived this tick.",
+  "base_sha": "3d694586",
+  "slots": 6,
+  "slots_note": "nproc=16, loadavg 8.83 -> slots=min(6,16-9)=6; WAVE_BUDGET=12. Wave carries 3 inherited rows; 1 worker seat requested (none, see QA-CHS-207 premise failure).",
+  "wave_size": 3,
+  "worktrees": [
+    {
+      "id": "RELEASE-066",
+      "block": "RELEASE-066",
+      "priority": "P2",
+      "worktree": "/home/kara/worktrees/coding-herms-scheduler-RELEASE-066",
+      "branch": "wt/RELEASE-066",
+      "worker_commit": "9ce2bf6649513f7400cbed5599646b7df9af683e",
+      "worker_pushed": true,
+      "seam": "CHANGELOG.md only",
+      "status": "recovery-foreman-direct",
+      "action": "Worker commit already pushed to origin/wt/RELEASE-066 by the 18-34-29 wave; ACs re-verified this tick in the worktree: all 10 ids >=1 in CHANGELOG.md, check-version-authority.sh v1.17.0 rc=0. Plan: rebase onto origin/main, ff-merge, push, tier-1 judge, boardctl close, task complete."
+    },
+    {
+      "id": "INT-CI-4207",
+      "block": "INT-CI-4207",
+      "priority": "P1",
+      "worktree": "/home/kara/worktrees/coding-herms-scheduler-INT-CI-4207",
+      "branch": "wt/INT-CI-4207",
+      "status": "recovery-foreman-direct",
+      "seam": ".gitreins/history verdict bundles only; no product code",
+      "action": "Sibling staged the three bundles (ed356de2/QA-CHS-192, 2eb01272/QA-CHS-187-R2, 81e425a3/QA-CHS-198) but died before commit. All three verdict.json verified this tick: passed=true, commit=af470e911508e6f5049b484da8ef9e1066894064. Plan: commit staged bundles (board-exempt .gitreins/ path), prove with guard-log-enforce.sh, rebase, ff-merge, push, tier-1 judge, close, task complete."
+    },
+    {
+      "id": "QA-CHS-207",
+      "block": "QA-CHS-210",
+      "priority": "P3",
+      "worktree": "/home/kara/worktrees/coding-herms-scheduler-QA-CHS-207",
+      "branch": "wt/QA-CHS-207",
+      "status": "premise-failed-no-dispatch",
+      "action": "NO worker dispatched. Brief premise is wrong: the clean-machine battery generator is NOT in this repo. Repo grep for golangci/qa-run.sh/toolchain-bootstrap yields only the unrelated lint-guard.sh plus docs/evidence. Actual generator: deployed /home/kara/.hermes/scripts/bunker-qa.sh with source + tests in /home/kara/coding-hermes-tools (test_bunker_qa_golangci_bootstrap.sh et al). Row gets a re-scope note naming the true owning repo/lane; worktree and in_progress gitreins task preserved."
+    }
+  ],
+  "worker": {"model": "glm-5.3-flash", "provider": "ollama-cloud", "dispatched": 0, "note": "0 of 3 rows needed a fresh worker: one already implemented+pushed, one staged by the dead tick, one premise-failed."},
+  "parked": [
+    {"id": "CF-356", "reason": "OWNER-GATED (inherited from 18-34-29 manifest): AC5 needs schedulerd deploy carrying the producer leg + daemon restart (SCHEDULER_OPERATOR_RESTART_APPROVED); deployed binary 6ae31fb8 predates the 12:34 local producer-leg merge."},
+    {"id": "QA-CHS-190", "reason": "Harness leg shares the clean-machine lint seam with QA-CHS-207; fix is out-of-repo (battery generator owner: coding-hermes-tools lane)."},
+    {"id": "CFG-LIVESVC-1", "reason": "deferred=true owner-gated (defer_owner OWNER-BANE, defer_review_by 2026-12-08); excluded from dispatchability."}
+  ],
+  "created_utc": "2026-12-07T21:57:29Z"
+}

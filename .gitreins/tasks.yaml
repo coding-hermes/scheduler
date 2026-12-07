@@ -7860,3 +7860,35 @@ tasks:
   status: complete
   created_at: '2026-12-07T17:04:24.148400+00:00'
   completed_at: '2026-12-07T17:26:42.979085+00:00'
+- id: RELEASE-066
+  title: 'Changelog coverage relapse: backfill ~11 uncited material commits of the
+    12-05/12-06 wave into [1.17.0]'
+  criteria:
+  - 'For each of QA-CHS-187-R2, QA-CHS-192, QA-CHS-195, README-20, DOGFOOD-035, SCHED-GAP-16985,
+    SCHED-GAP-17023, SCHED-GAP-1763, QA-CHS-209, QA-CHS-210: grep -c ''<id>'' CHANGELOG.md
+    >= 1 after a backfill citing ONLY currently-uncited commits; bash scripts/check-version-authority.sh
+    v1.17.0 rc=0'
+  status: complete
+  created_at: '2026-12-07T18:37:44.308960+00:00'
+  completed_at: '2026-12-07T21:58:34.787257+00:00'
+- id: INT-CI-4207
+  title: 'CI red at v1.17.0 candidate af470e91: Guard-log Evidence x2 - candidate-bound
+    verdicts exist on disk but never force-added in-tree'
+  criteria:
+  - Remediation lands on-disk verdict bundles ed356de2/2eb01272/81e425a3 at their
+    graded tips via board-only force-add or trailer-carrying re-lands per references/guard-log-evidence-trailer.md;
+    GUARD_LOG_REQUIRE_LOCAL=1 bash scripts/guard-log-enforce.sh <base> <head> exits
+    0 on the landed range; no new product code
+  status: complete
+  created_at: '2026-12-07T18:37:45.393071+00:00'
+  completed_at: '2026-12-07T22:05:47.324856+00:00'
+- id: QA-CHS-207
+  title: Clean-machine lint cell aborts rc=3 'parallel golangci-lint is running' seconds
+    after toolchain installs v2.12.2; qa-run.sh contains no second invocation
+  criteria:
+  - The generated battery script neutralizes the parallel-golangci-lint lock (unique
+    cache dir, lock-wait, or single-flight retry) so a fresh agent's lint cell runs
+    the declared lint command to completion and emits a non-empty lint.log + verdict;
+    generator fix lands with a regression test or dry-run proof in the repo
+  status: in_progress
+  created_at: '2026-12-07T18:37:46.371633+00:00'
