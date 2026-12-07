@@ -1,0 +1,72 @@
+{
+  "task_id": "QA-CHS-192",
+  "task_title": "Exercise scheduler runtime SQLite corruption in clean-machine battery",
+  "task_criteria": [
+    "PROOF: .qa/chaos-probes/corruption.sh runs on a clean checkout with a working Go toolchain: builds schedulerd when bin/schedulerd is missing (go build -o bin/schedulerd ./cmd/schedulerd), resolves the documented HOME-relative runtime db path outside the repo (scratch-HOME bootstrap via a short --simulate boot when the real db is absent), snapshots and truncates only a scratch copy, prints PROBE: PASS naming the db, exits 0 when the refusal is observed, 1 when the product fails to refuse, 2 on environment gap; go build ./... and go vet ./... exit 0; battery chaos-corruption cell at a named commit quotes a verdict that is neither N/A nor environment-gap. FAILIF: the probe exits 1 on a correctly-refused corruption (harness grades probe exit 1 as SDK misbehavior), cannot run on a clean machine with a working Go toolchain, truncates anything outside its scratch dir, or the battery cell reports N/A or environment-gap while the product opens a WAL database."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/coding-hermes-scheduler/coding-herms-scheduler",
+  "branch": "main",
+  "commit": "af470e911508e6f5049b484da8ef9e1066894064",
+  "pass_class": "tier1-only",
+  "tier2_skipped": true,
+  "working_tree_content_fingerprint": "0ba4bc038a9f21b2b00e8651da57fce3cbb005018087e8cc847f1ff1ff295ca9",
+  "working_tree_dirty_path_count": 3,
+  "items": [],
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch",
+      "steps": [
+        {
+          "id": "guard",
+          "type": "script",
+          "passed": true,
+          "output": "WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-scheduler: the guard would be cut off mid-run and report a fail-open PASS. Raising this run's budget to 1920s \u2014 set guards.hook_timeout above guards.test_timeout to fix it at the source.\nTier 1: DEGRADED PASS (skips: go_build=No Go files staged, go_lint=No Go files staged, go_tests=No Go files staged)  (test mode: full, scope: staged (index))\n  \u2713 secrets \u2014 clean (gitleaks + builtin cross-check); scanners: nice=nice -n 10\n  ~ go_build \u2014 skipped (No Go files staged)\n  ~ go_lint \u2014 skipped (No Go files staged)\n  ~ go_tests \u2014 skipped (No Go files staged)\n  guard log: /home/kara/coding-hermes-scheduler/coding-herms-scheduler/.gitreins/logs/guard-20261207T020909.555819Z.log\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "review_scope": "repo-read",
+  "summary": "Stage tier1: PASS\n    \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch\n\nReview scope: repo-read (whole worktree)\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-07T02:09:09.974239",
+  "version": "0.23.0",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-07T02:09:10.064039+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 2306,
+        "truncated": false,
+        "source": "git show af470e911508"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 189507,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "QA-CHS-192"
+  }
+}

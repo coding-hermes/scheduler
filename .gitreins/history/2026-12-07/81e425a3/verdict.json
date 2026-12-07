@@ -1,0 +1,357 @@
+{
+  "task_id": "QA-CHS-198",
+  "task_title": "chaos-disconnect cut exports loopback NO_PROXY alongside dead proxy",
+  "task_criteria": [
+    "PROOF: bunker-qa.sh chaos-disconnect cut exports NO_PROXY and no_proxy covering 127.0.0.1, localhost, ::1 alongside the dead HTTP_PROXY/HTTPS_PROXY/ALL_PROXY=http://127.0.0.1:9 so loopback daemon probes and internal/api freshness tests survive the cut; repo selftest covers the rendered env line. FAILIF: the cut env sets HTTP_PROXY/HTTPS_PROXY/ALL_PROXY with no NO_PROXY/no_proxy, or rendered loopback requests still route through the dead proxy."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/coding-hermes-scheduler/coding-herms-scheduler",
+  "branch": "main",
+  "commit": "af470e911508e6f5049b484da8ef9e1066894064",
+  "pass_class": "degraded",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "80cd886ded80af6483e8be5b63750a2fcc34bd7365bfa0ec402a5d11ac75e917",
+  "working_tree_dirty_path_count": 3,
+  "items": [
+    {
+      "criterion": "PROOF: bunker-qa.sh chaos-disconnect cut exports NO_PROXY and no_proxy covering 127.0.0.1, localhost, ::1 alongside the dead HTTP_PROXY/HTTPS_PROXY/ALL_PROXY=http://127.0.0.1:9 so loopback daemon probes and internal/api freshness tests survive the cut; repo selftest covers the rendered env line. FAILIF: the cut env sets HTTP_PROXY/HTTPS_PROXY/ALL_PROXY with no NO_PROXY/no_proxy, or rendered loopback requests still route through the dead proxy.",
+      "status": "PASS",
+      "detail": "Fix landed in tools repo c2534f6 (bunker-qa.sh:4853): the chaos-disconnect cut line now reads `HTTP_PROXY=http://127.0.0.1:9 HTTPS_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost,::1 no_proxy=127.0.0.1,localhost,::1 GOFLAGS=-mod=mod GOPROXY=off GOSUMDB=off GOTOOLCHAIN=local timeout $disc_window bash -c ...` \u2014 dead proxy kept, both NO_PROXY spellings added as literals before timeout, `git show c2534f6` confirms a byte-preserving single-line edit. Selftest tests/test_disconnect_no_proxy_198.sh covers the rendered env line: arm 2 renders a real remote battery via `bash $HARNESS __gen-remote-detected` (Go fixture), asserts both spellings in the rendered cut segment before timeout, bash -n on the render, and no escaped $NO_PROXY refs. Actual run output: GREEN `ok static / ok rendered / ok behavioral: cut+NO_PROXY lets loopback through; bare cut does not (control arm red) / PASS test_disconnect_no_proxy_198.sh` EXIT=0; RED arm `BUNKER_QA_SH=/tmp/base198.sh` (c2534f6^:bunker-qa.sh, 0 NO_PROXY occurrences) \u2192 EXIT=1 `FAIL: cut env line lacks NO_PROXY=127.0.0.1,localhost,::1`. Behavioral arm proves rendered loopback requests no longer route through the dead proxy: Python probe with all six dead-proxy vars set \u2014 plain arm (no NO_PROXY) dies exit 4, exempt arm (pair set) fetches http://127.0.0.1 successfully. Consumer seam: scheduler internal/api/server_freshness_test.go:366 probes http://127.0.0.1:1 and :492-493 uses the identical `no_proxy=127.0.0.1,localhost,::1`/`NO_PROXY=...` pair, so the exempt list covers exactly the freshness-test hosts. No regressions: bash -n bunker-qa.sh OK; test_bunker_qa_classifier.sh `RESULT: 98 passed, 0 failed` EXIT=0; test_tmpdir_enospc_193.sh PASS EXIT=0. tools master==origin/master==c2534f6, clean worktree. [resolution 0.04; bunker-qa.sh]"
+    },
+    {
+      "criterion": "Rendered agent-side battery (not just the controller template) carries the NO_PROXY pair and stays parseable under the set -u render contract (QA-BUNKER-56-R2 escaping trap)",
+      "status": "PASS",
+      "detail": "Executed the real render path: `bash \"$HARNESS\" __gen-remote-detected <go-fixture>` inside tests/test_disconnect_no_proxy_198.sh arm 2 passed (battery exit 0) with output `ok   rendered: generator bakes both NO_PROXY literals; guard, GOPROXY and parse gate intact`; assertions included bash -n on the rendered script, grep -qF for NO_PROXY=127.0.0.1,localhost,::1 and no_proxy=127.0.0.1,localhost,::1, the positional check `*\"$NOPY $nopy \"*timeout\\ *`, the `${native_cmd:-` default guard, GOPROXY=off, and a grep asserting zero escaped \\$NO_PROXY/\\$no_proxy refs in the render.",
+      "derived": true
+    }
+  ],
+  "merge_recommendation": "needs_review",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch",
+      "steps": [
+        {
+          "id": "guard",
+          "type": "script",
+          "passed": true,
+          "output": "WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-scheduler: the guard would be cut off mid-run and report a fail-open PASS. Raising this run's budget to 1920s \u2014 set guards.hook_timeout above guards.test_timeout to fix it at the source.\nTier 1: DEGRADED PASS (skips: go_build=No Go files staged, go_lint=No Go files staged, go_tests=No Go files staged)  (test mode: full, scope: staged (index))\n  \u2713 secrets \u2014 clean (gitleaks + builtin cross-check); scanners: nice=nice -n 10\n  ~ go_build \u2014 skipped (No Go files staged)\n  ~ go_lint \u2014 skipped (No Go files staged)\n  ~ go_tests \u2014 skipped (No Go files staged)\n  guard log: /home/kara/coding-hermes-scheduler/coding-herms-scheduler/.gitreins/logs/guard-20261207T015801.615805Z.log\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 PROOF: bunker-qa.sh chaos-disconnect cut exports NO_PROXY and no_proxy covering 127.0.0.1, localhost, ::1 alongside the dead HTTP_PROXY/HTTPS_PROXY/ALL_PROXY=http://127.0.0.1:9 so loopback daemon probes and internal/api freshness tests survive the cut; repo selftest covers the rendered env line. FAILIF: the cut env sets HTTP_PROXY/HTTPS_PROXY/ALL_PROXY with no NO_PROXY/no_proxy, or rendered loopback requests still route through the dead proxy.: Fix landed in tools repo c2534f6 (bunker-qa.sh:4853): the chaos-disconnect cut line now reads `HTTP_PROXY=http://127.0.0.1:9 HTTPS_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost,::1 no_proxy=127.0.0.1,localhost,::1 GOFLAGS=-mod=mod GOPROXY=off GOSUMDB=off GOTOOLCHAIN=local timeout $disc_window bash -c ...` \u2014 dead proxy kept, both NO_PROXY spellings added as literals before timeout, `git show c2534f6` confirms a byte-preserving single-line edit. Selftest tests/test_disconnect_no_proxy_198.sh covers the rendered env line: arm 2 renders a real remote battery via `bash $HARNESS __gen-remote-detected` (Go fixture), asserts both spellings in the rendered cut segment before timeout, bash -n on the render, and no escaped $NO_PROXY refs. Actual run output: GREEN `ok static / ok rendered / ok behavioral: cut+NO_PROXY lets loopback through; bare cut does not (control arm red) / PASS test_disconnect_no_proxy_198.sh` EXIT=0; RED arm `BUNKER_QA_SH=/tmp/base198.sh` (c2534f6^:bunker-qa.sh, 0 NO_PROXY occurrences) \u2192 EXIT=1 `FAIL: cut env line lacks NO_PROXY=127.0.0.1,localhost,::1`. Behavioral arm proves rendered loopback requests no longer route through the dead proxy: Python probe with all six dead-proxy vars set \u2014 plain arm (no NO_PROXY) dies exit 4, exempt arm (pair set) fetches http://127.0.0.1 successfully. Consumer seam: scheduler internal/api/server_freshness_test.go:366 probes http://127.0.0.1:1 and :492-493 uses the identical `no_proxy=127.0.0.1,localhost,::1`/`NO_PROXY=...` pair, so the exempt list covers exactly the freshness-test hosts. No regressions: bash -n bunker-qa.sh OK; test_bunker_qa_classifier.sh `RESULT: 98 passed, 0 failed` EXIT=0; test_tmpdir_enospc_193.sh PASS EXIT=0. tools master==origin/master==c2534f6, clean worktree. [resolution 0.04; bunker-qa.sh]\n  \u2713 Rendered agent-side battery (not just the controller template) carries the NO_PROXY pair and stays parseable under the set -u render contract (QA-BUNKER-56-R2 escaping trap): Executed the real render path: `bash \"$HARNESS\" __gen-remote-detected <go-fixture>` inside tests/test_disconnect_no_proxy_198.sh arm 2 passed (battery exit 0) with output `ok   rendered: generator bakes both NO_PROXY literals; guard, GOPROXY and parse gate intact`; assertions included bash -n on the rendered script, grep -qF for NO_PROXY=127.0.0.1,localhost,::1 and no_proxy=127.0.0.1,localhost,::1, the positional check `*\"$NOPY $nopy \"*timeout\\ *`, the `${native_cmd:-` default guard, GOPROXY=off, and a grep asserting zero escaped \\$NO_PROXY/\\$no_proxy refs in the render.\nQA-CHS-198's fix is landed at tools c2534f6: bunker-qa.sh:4853 now exports NO_PROXY/no_proxy=127.0.0.1,localhost,::1 alongside the dead proxy triple, proven GREEN by the new selftest (render + behavioral arms, exit 0) and RED against the pre-fix harness (exit 1), with classifier/enospc batteries passing (98/0, PASS).",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n  \u2713 PROOF: bunker-qa.sh chaos-disconnect cut exports NO_PROXY and no_proxy covering 127.0.0.1, localhost, ::1 alongside the dead HTTP_PROXY/HTTPS_PROXY/ALL_PROXY=http://127.0.0.1:9 so loopback daemon probes and internal/api freshness tests survive the cut; repo selftest covers the rendered env line. FAILIF: the cut env sets HTTP_PROXY/HTTPS_PROXY/ALL_PROXY with no NO_PROXY/no_proxy, or rendered loopback requests still route through the dead proxy.: Fix landed in tools repo c2534f6 (bunker-qa.sh:4853): the chaos-disconnect cut line now reads `HTTP_PROXY=http://127.0.0.1:9 HTTPS_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost,::1 no_proxy=127.0.0.1,localhost,::1 GOFLAGS=-mod=mod GOPROXY=off GOSUMDB=off GOTOOLCHAIN=local timeout $disc_window bash -c ...` \u2014 dead proxy kept, both NO_PROXY spellings added as literals before timeout, `git show c2534f6` confirms a byte-preserving single-line edit. Selftest tests/test_disconnect_no_proxy_198.sh covers the rendered env line: arm 2 renders a real remote battery via `bash $HARNESS __gen-remote-detected` (Go fixture), asserts both spellings in the rendered cut segment before timeout, bash -n on the render, and no escaped $NO_PROXY refs. Actual run output: GREEN `ok static / ok rendered / ok behavioral: cut+NO_PROXY lets loopback through; bare cut does not (control arm red) / PASS test_disconnect_no_proxy_198.sh` EXIT=0; RED arm `BUNKER_QA_SH=/tmp/base198.sh` (c2534f6^:bunker-qa.sh, 0 NO_PROXY occurrences) \u2192 EXIT=1 `FAIL: cut env line lacks NO_PROXY=127.0.0.1,localhost,::1`. Behavioral arm proves rendered loopback requests no longer route through the dead proxy: Python probe with all six dead-proxy vars set \u2014 plain arm (no NO_PROXY) dies exit 4, exempt arm (pair set) fetches http://127.0.0.1 successfully. Consumer seam: scheduler internal/api/server_freshness_test.go:366 probes http://127.0.0.1:1 and :492-493 uses the identical `no_proxy=127.0.0.1,localhost,::1`/`NO_PROXY=...` pair, so the exempt list covers exactly the freshness-test hosts. No regressions: bash -n bunker-qa.sh OK; test_bunker_qa_classifier.sh `RESULT: 98 passed, 0 failed` EXIT=0; test_tmpdir_enospc_193.sh PASS EXIT=0. tools master==origin/master==c2534f6, clean worktree. [resolution 0.04; bunker-qa.sh]\n  \u2713 Rendered agent-side battery (not just the controller template) carries the NO_PROXY pair and stays parseable under the set -u render contract (QA-BUNKER-56-R2 escaping trap): Executed the real render path: `bash \"$HARNESS\" __gen-remote-detected <go-fixture>` inside tests/test_disconnect_no_proxy_198.sh arm 2 passed (battery exit 0) with output `ok   rendered: generator bakes both NO_PROXY literals; guard, GOPROXY and parse gate intact`; assertions included bash -n on the rendered script, grep -qF for NO_PROXY=127.0.0.1,localhost,::1 and no_proxy=127.0.0.1,localhost,::1, the positional check `*\"$NOPY $nopy \"*timeout\\ *`, the `${native_cmd:-` default guard, GOPROXY=off, and a grep asserting zero escaped \\$NO_PROXY/\\$no_proxy refs in the render.\nQA-CHS-198's fix is landed at tools c2534f6: bunker-qa.sh:4853 now exports NO_PROXY/no_proxy=127.0.0.1,localhost,::1 alongside the dead proxy triple, proven GREEN by the new selftest (render + behavioral arms, exit 0) and RED against the pre-fix harness (exit 1), with classifier/enospc batteries passing (98/0, PASS).",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "PROOF: bunker-qa.sh chaos-disconnect cut exports NO_PROXY and no_proxy covering 127.0.0.1, localhost, ::1 alongside the dead HTTP_PROXY/HTTPS_PROXY/ALL_PROXY=http://127.0.0.1:9 so loopback daemon probes and internal/api freshness tests survive the cut; repo selftest covers the rendered env line. FAILIF: the cut env sets HTTP_PROXY/HTTPS_PROXY/ALL_PROXY with no NO_PROXY/no_proxy, or rendered loopback requests still route through the dead proxy.",
+                "status": "PASS",
+                "detail": "Fix landed in tools repo c2534f6 (bunker-qa.sh:4853): the chaos-disconnect cut line now reads `HTTP_PROXY=http://127.0.0.1:9 HTTPS_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost,::1 no_proxy=127.0.0.1,localhost,::1 GOFLAGS=-mod=mod GOPROXY=off GOSUMDB=off GOTOOLCHAIN=local timeout $disc_window bash -c ...` \u2014 dead proxy kept, both NO_PROXY spellings added as literals before timeout, `git show c2534f6` confirms a byte-preserving single-line edit. Selftest tests/test_disconnect_no_proxy_198.sh covers the rendered env line: arm 2 renders a real remote battery via `bash $HARNESS __gen-remote-detected` (Go fixture), asserts both spellings in the rendered cut segment before timeout, bash -n on the render, and no escaped $NO_PROXY refs. Actual run output: GREEN `ok static / ok rendered / ok behavioral: cut+NO_PROXY lets loopback through; bare cut does not (control arm red) / PASS test_disconnect_no_proxy_198.sh` EXIT=0; RED arm `BUNKER_QA_SH=/tmp/base198.sh` (c2534f6^:bunker-qa.sh, 0 NO_PROXY occurrences) \u2192 EXIT=1 `FAIL: cut env line lacks NO_PROXY=127.0.0.1,localhost,::1`. Behavioral arm proves rendered loopback requests no longer route through the dead proxy: Python probe with all six dead-proxy vars set \u2014 plain arm (no NO_PROXY) dies exit 4, exempt arm (pair set) fetches http://127.0.0.1 successfully. Consumer seam: scheduler internal/api/server_freshness_test.go:366 probes http://127.0.0.1:1 and :492-493 uses the identical `no_proxy=127.0.0.1,localhost,::1`/`NO_PROXY=...` pair, so the exempt list covers exactly the freshness-test hosts. No regressions: bash -n bunker-qa.sh OK; test_bunker_qa_classifier.sh `RESULT: 98 passed, 0 failed` EXIT=0; test_tmpdir_enospc_193.sh PASS EXIT=0. tools master==origin/master==c2534f6, clean worktree. [resolution 0.04; bunker-qa.sh]",
+                "resolution_probability": 0.04,
+                "cited_path": "bunker-qa.sh"
+              },
+              {
+                "criterion": "Rendered agent-side battery (not just the controller template) carries the NO_PROXY pair and stays parseable under the set -u render contract (QA-BUNKER-56-R2 escaping trap)",
+                "status": "PASS",
+                "detail": "Executed the real render path: `bash \"$HARNESS\" __gen-remote-detected <go-fixture>` inside tests/test_disconnect_no_proxy_198.sh arm 2 passed (battery exit 0) with output `ok   rendered: generator bakes both NO_PROXY literals; guard, GOPROXY and parse gate intact`; assertions included bash -n on the rendered script, grep -qF for NO_PROXY=127.0.0.1,localhost,::1 and no_proxy=127.0.0.1,localhost,::1, the positional check `*\"$NOPY $nopy \"*timeout\\ *`, the `${native_cmd:-` default guard, GOPROXY=off, and a grep asserting zero escaped \\$NO_PROXY/\\$no_proxy refs in the render.",
+                "derived": true
+              }
+            ],
+            "summary": "QA-CHS-198's fix is landed at tools c2534f6: bunker-qa.sh:4853 now exports NO_PROXY/no_proxy=127.0.0.1,localhost,::1 alongside the dead proxy triple, proven GREEN by the new selftest (render + behavioral arms, exit 0) and RED against the pre-fix harness (exit 1), with classifier/enospc batteries passing (98/0, PASS).",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 1629,
+              "prompt_bytes": 14901
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 1629,
+        "prompt_bytes": 14901
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"QA-CHS-198\"}",
+          "exit_code": 0,
+          "output_sha": "6aa5f35cf0d1e33aa0d48b2ec49380c884e4f3bb07fea3b91f05a67ea9d01cc6"
+        },
+        {
+          "tool": "run_command",
+          "command": "find /home/kara/coding-hermes-scheduler/coding-herms-scheduler -maxdepth 2 -name \"bunker-qa.sh\" 2>/dev/null; ls /home/kara/coding-hermes-scheduler/coding-herms-scheduler",
+          "exit_code": 0,
+          "output_sha": "11c8424b9b61fdee15fd792b2948374d865531b44cb9d265006b2111a2b9ebcd"
+        },
+        {
+          "tool": "run_command",
+          "command": "find /home/kara/coding-hermes-scheduler/coding-herms-scheduler -name \"bunker-qa.sh\" 2>/dev/null; echo \"---\"; grep -rn \"chaos-disconnect\" /home/kara/coding-hermes-scheduler/coding-herms-scheduler --include=\"*.sh\" -l 2>/dev/null",
+          "exit_code": 1,
+          "output_sha": "b016b7cab189772141637ebcbf810febe68a7681da451b0b9f8c3c110d1a14b3"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn \"chaos-disconnect\" /home/kara/coding-hermes-scheduler/coding-herms-scheduler 2>/dev/null | head -50; echo \"===\"; grep -rn \"bunker-qa\" /home/kara/coding-hermes-scheduler/coding-herms-scheduler 2>/dev/null | head -30; echo \"===\"; grep -rn \"NO_PROXY\\|no_proxy\" /home/kara/coding-hermes-scheduler/coding-herms-scheduler 2>/dev/null | grep -v \".git/\" | head -40",
+          "exit_code": 0,
+          "output_sha": "cf6d0ce6a5d825848e98ac446a8fa23b2dfc0677af7a7bc6044d0bde22d3cfe1"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && git log --oneline -10 && echo \"===\" && git show --stat HEAD | head -40 && echo \"=== staged ===\" && git diff --cached --stat | head -20",
+          "exit_code": 0,
+          "output_sha": "f88156f647441b228a8cd2d1ef74f0d4c0191500cecd4a54237f36b049614647"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls /home/kara/coding-hermes-scheduler/coding-herms-scheduler/scripts /home/kara/coding-hermes-scheduler/coding-herms-scheduler/tests /home/kara/coding-hermes-scheduler/coding-herms-scheduler/ops 2>/dev/null | head -60",
+          "exit_code": 0,
+          "output_sha": "0ba81c45793dd2b3d86612b5f37e8123daf6af466d21d9505b89cada82a4b31e"
+        },
+        {
+          "tool": "run_command",
+          "command": "find /home/kara/coding-hermes-scheduler -name \"*chaos*\" -not -path \"*/.git/*\" 2>/dev/null | head -20; echo \"===\"; find /home/kara/coding-hermes-scheduler/coding-herms-scheduler/tests -type f 2>/dev/null | head -30; echo \"=== bunker anywhere ===\"; find /home/kara -maxdepth 4 -name \"*bunker*\" -not -path \"*/.git/*\" 2>/dev/null | head -20",
+          "exit_code": 0,
+          "output_sha": "8ba41097698e74b7bf412f69cb6d045e90a256a22b97266d1fe51e4e71618a01"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls -la /home/kara/coding-hermes-scheduler/coding-herms-scheduler/.qa/ /home/kara/coding-hermes-scheduler/coding-herms-scheduler/.qa/chaos-probes/ 2>/dev/null",
+          "exit_code": 0,
+          "output_sha": "8cc34964d4771f03b27a7189b2683c55912ab0f60eb3115f75c66871ba20a11c"
+        },
+        {
+          "tool": "run_command",
+          "command": "find /home/kara -name \"bunker-qa.sh\" -not -path \"*/.git/*\" 2>/dev/null | head; echo \"===\"; find /home/kara -name \"*disconnect*\" -not -path \"*/.git/*\" 2>/dev/null | head; echo \"=== hermes tools ===\"; ls /home/kara 2>/dev/null | head -40",
+          "exit_code": 0,
+          "output_sha": "e339d0bdf2233c284b38e501447cec8d21bb7bd3fbdb5db9fe9f71c6930bf455"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls -d /home/kara/*hermes* /home/kara/*tools* /home/kara/*herms* 2>/dev/null | head -30",
+          "exit_code": 0,
+          "output_sha": "23cf09e88b876d1e43f390406974a112ce712b8b23fa0689900aa5f1d3d8418b"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n \"chaos-disconnect\" /home/kara/coding-hermes-tools/.hermes/scripts/bunker-qa.sh 2>/dev/null | head; echo \"rc=$?\"; find /home/kara/coding-hermes-tools -name \"bunker-qa.sh\" -not -path \"*/.git/*\" 2>/dev/null",
+          "exit_code": 0,
+          "output_sha": "ed4ce971480921695afed1acb5d1ddbb01f17d1902167d07d0fe0dddc6a54d02"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && git log --oneline -5 2>/dev/null; echo \"===\"; grep -n \"chaos-disconnect\" bunker-qa.sh | head -20",
+          "exit_code": 0,
+          "output_sha": "2212e9b5aa9134b4c852531ad3868749e7b45378d5b9ae945c612b06dd83cbe8"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && git show --stat c2534f6 | head -20 && git show c2534f6 | head -120",
+          "exit_code": 0,
+          "output_sha": "7d5898e637f8e731924ba74c790eafa4deb51ef53cccad3149e36a8ba6a5c624"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && grep -n \"HTTP_PROXY=http://127.0.0.1:9\" bunker-qa.sh | head -10",
+          "exit_code": 0,
+          "output_sha": "912b52bc05f1721ad8fdd31af6bd705284b9f1882670ca170678935ef18b086d"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls -la /home/kara/coding-hermes-tools/tests/ | grep -i \"193\\|198\\|disconnect\"",
+          "exit_code": 0,
+          "output_sha": "859ebd4c3c06dfb4b72b0e34afb01d0b178069247baa68a4063380f243b1aca1"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && sed -n '4825,4880p' bunker-qa.sh",
+          "exit_code": 0,
+          "output_sha": "784cf051a65638a7fb547533ed07f1aef2d03b11323160eaa81d876a6dd50691"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"/home/kara/coding-hermes-tools/tests/test_disconnect_no_proxy_198.sh\"}",
+          "exit_code": 1,
+          "output_sha": "0b720f504b7631b910b0de7684fb3c788c79a8a6a3e2b2a9628337a75009c995"
+        },
+        {
+          "tool": "run_command",
+          "command": "cat /home/kara/coding-hermes-tools/tests/test_disconnect_no_proxy_198.sh",
+          "exit_code": 0,
+          "output_sha": "b278e461e9b84641dbb24fb81ef87165eeda2a34c4622ec00af9d83b3928b265"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && sed -n '30,95p' tests/test_disconnect_no_proxy_198.sh",
+          "exit_code": 0,
+          "output_sha": "90137db13c55067b6fcffaded5ca6e30c1d4c1d260a794504c22edcecf0fcd34"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && bash -n bunker-qa.sh && echo \"bash-n-OK\" && bash tests/test_disconnect_no_proxy_198.sh; echo \"EXIT=$?\"",
+          "exit_code": 0,
+          "output_sha": "2ba2533a0d06e272d7c931132d90f84791cf6a6c45113e675be9e5ef3def25aa"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && git show c2534f6^:bunker-qa.sh > /tmp/base198.sh && bash tests/test_disconnect_no_proxy_198.sh 2>&1 | head -3; echo \"RED-ARM EXIT=$?\"; grep -c \"NO_PROXY\" /tmp/base198.sh",
+          "exit_code": 1,
+          "output_sha": "fae15ab4bffb4972efa852c04899d6cdc88bc13eda46d11dfb847036e16f40ca"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && BUNKER_QA_SH=/tmp/base198.sh bash tests/test_disconnect_no_proxy_198.sh; echo \"RED-ARM EXIT=$?\"",
+          "exit_code": 0,
+          "output_sha": "749947269cb10ab44cf8cabed98c136cc77f3602131135507cf6490f63c2308d"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && ls tests/ | grep -i \"classifier\\|198\\|193\"; echo \"---\"; bash tests/test_bunker_qa_classifier.sh 2>&1 | tail -5; echo \"CLASSIFIER EXIT=$?\"",
+          "exit_code": 0,
+          "output_sha": "1d3706637a8488be18b93419e20fd5fef038ddea02b7e8c72380061e7f54f862"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && find . -name \"*classifier*\" -not -path \"./.git/*\" | head; echo \"---\"; bash tests/test_tmpdir_enospc_193.sh 2>&1 | tail -3; echo \"193 EXIT=$?\"",
+          "exit_code": 0,
+          "output_sha": "d35b97596f5829bdd4499e55942c6a84045ae09907d6a795130e2c410e5397f4"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && bash test_bunker_qa_classifier.sh 2>&1 | tail -4; echo \"CL EXIT=$?\"; echo \"===\"; git status --short | head",
+          "exit_code": 0,
+          "output_sha": "3410e17787517f050e86aaccf336ea6be92afd1373a28f3b4c3587d1b9d2fc97"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && git show c2534f6 -- bunker-qa.sh | head -60",
+          "exit_code": 0,
+          "output_sha": "fbf0c5aed8a04a3f833977e466283567a14330b42236240e48271c37f5790db1"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && git branch --show-current && git status --short | wc -l && git log --oneline origin/master..HEAD 2>/dev/null | wc -l; echo \"---remote---\"; git log --oneline -1 origin/master 2>/dev/null",
+          "exit_code": 0,
+          "output_sha": "e9868a5fa93ed028ca0df8be5940b5caccfaddaaaf53881f063eb1a4ba9a54a4"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS \\u2014 QA-CHS-198 criterion. Evidence:\\n1. Dead proxy exports present: /home/kara/coding-hermes-tools/bunker-qa.sh:4853 \\u2014 `HTTP_PROXY=http://127.0.0.1:9 HTTPS_PROXY=... ALL_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost,::1 no_proxy=127.0.0.1,localhost,::1 GOFLAGS=-mod=mod GOPROXY=off ... timeout $disc_window bash -c \\\"${native_cmd:-$native_cmd}\\\"` \\u2014 one env line, both spellings, before timeout. Diff c2534f6 shows byte-preserving single-line edit, all other assignments intact.\\n2. Selftest covers the rendered env line: tests/test_disconnect_no_proxy_198.sh arm 2 renders a REAL remote battery via `bash $HARNESS __gen-remote-detected` with a Go fixture and asserts both NO_PROXY spellings sit in the env segment before timeout in the rendered script, plus bash -n on the render and no escaped `$NO_PROXY` refs.\\n3. Test run (actual command output): `bash tests/test_disconnect_no_proxy_198.sh` \\u2192 EXIT=0, \\\"ok static / ok rendered / ok behavioral: cut+NO_PROXY lets loopback through; bare cut does not (control arm red) / PASS test_disconnect_no_proxy_198.sh\\\". bash -n bunker-qa.sh \\u2192 OK.\\n4. RED arm proven: `BUNKER_QA_SH=/tmp/base198.sh bash tests/test_disconnect_no_proxy_198.sh` (base = git show c2534f6^:bunker-qa.sh) \\u2192 EXIT=1, \\\"FAIL: cut env line lacks NO_PROXY=127.0.0.1,localhost,::1\\\".\\n5. Behavioral loopback semantics: Python probe sets all dead proxy vars, clears no_proxy/NO_PROXY (plain arm dies exit 4 via dead proxy) vs exempt arm sets NO_PROXY pair (loopback HTTP request to 127.0.0.1 succeeds exit 0) \\u2014 proves rendered requests to loopback no longer route through the dead proxy.\\n6. No regressions: test_bunker_qa_classifier.sh \\u2192 \\\"RESULT: 98 passed, 0 failed\\\" EXIT=0; test_tmpdir_enospc_193.sh \\u2192 \\\"PASS\\\" EXIT=0.\\n7. Repo state: tools master == origin/master == c2534f6, clean worktree, no diff vs remote.\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "1c1124996613ed5177ee9eade4c1e74e7c3fcd568e67295a7d8f902ac8495162"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"Derived criterion: the change must be reachable from the real entrypoint \\u2014 the rendered agent-side battery actually carries the NO_PROXY pair (not just the controller template), i.e. render path `__gen-remote-detected` bakes the literals and stays parseable under the set -u render contract (QA-BUNKER-56-R2 escaping trap).\", \"key\": \"derived_0\"}",
+          "exit_code": 0,
+          "output_sha": "0597b21f6b4888c831711768694eb9b436798b3083ec2fdfb8fc20cda15716bb"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS derived_0 \\u2014 render path verified by executing it: arm 2 of tests/test_disconnect_no_proxy_198.sh runs `bash \\\"$HARNESS\\\" __gen-remote-detected \\\"$FIX\\\"` (a Go fixture) and asserted: rendered battery non-empty, `bash -n` on the render OK, both NO_PROXY=127.0.0.1,localhost,::1 and no_proxy=127.0.0.1,localhost,::1 present in the rendered cut line (grep -qF), pair positioned `*\\\"$NOPY $nopy \\\"*timeout\\\\ *` before timeout, `bash -c \\\"${native_cmd:-` default guard intact, GOPROXY=off intact, and NO escaped $NO_PROXY/$no_proxy refs anywhere in the render (set -u render contract). Actual output: \\\"ok   rendered: generator bakes both NO_PROXY literals; guard, GOPROXY and parse gate intact\\\". Render command exit 0 (test battery exit 0).\", \"key\": \"verified_derived_0\"}",
+          "exit_code": 0,
+          "output_sha": "786a0bcb05bca15e6ab6ffe1ff207d7ff32bd3e6cc281b3efb28840bc80dcbb8"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn \"127.0.0.1\\|localhost\\|:9\\|\\[::1\\]\" /home/kara/coding-hermes-scheduler/coding-herms-scheduler/internal/api/server_freshness_test.go 2>/dev/null | head -8; echo \"---\"; grep -rln \"Freshness\" /home/kara/coding-hermes-scheduler/coding-herms-scheduler/internal/api/ | head",
+          "exit_code": 0,
+          "output_sha": "2bcb45f4b197b1d330e511578d10b1baf5cbf82c62d8ec4abbfc90c3221a16ef"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 1629,
+    "prompt_bytes": 14901
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "",
+    "error": "unparseable reviewer reply: no parseable JSON object in reply: ''",
+    "raw_reply": "",
+    "retry": {
+      "count": 1,
+      "raw_reply": "",
+      "reduced_input": true,
+      "input": "reduced"
+    },
+    "review_state": {
+      "emitted": [],
+      "carried": [],
+      "summary": {
+        "new": 0,
+        "carried": 0,
+        "resolved": 39
+      }
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "review_scope": "repo-read",
+  "criterion_source": "task+derived",
+  "summary": "Stage tier1: PASS\n    \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 PROOF: bunker-qa.sh chaos-disconnect cut exports NO_PROXY and no_proxy covering 127.0.0.1, localhost, ::1 alongside the dead HTTP_PROXY/HTTPS_PROXY/ALL_PROXY=http://127.0.0.1:9 so loopback daemon probes and internal/api freshness tests survive the cut; repo selftest covers the rendered env line. FAILIF: the cut env sets HTTP_PROXY/HTTPS_PROXY/ALL_PROXY with no NO_PROXY/no_proxy, or rendered loopback requests still route through the dead proxy.: Fix landed in tools repo c2534f6 (bunker-qa.sh:4853): the chaos-disconnect cut line now reads `HTTP_PROXY=http://127.0.0.1:9 HTTPS_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost,::1 no_proxy=127.0.0.1,localhost,::1 GOFLAGS=-mod=mod GOPROXY=off GOSUMDB=off GOTOOLCHAIN=local timeout $disc_window bash -c ...` \u2014 dead proxy kept, both NO_PROXY spellings added as literals before timeout, `git show c2534f6` confirms a byte-preserving single-line edit. Selftest tests/test_disconnect_no_proxy_198.sh covers the rendered env line: arm 2 renders a real remote battery via `bash $HARNESS __gen-remote-detected` (Go fixture), asserts both spellings in the rendered cut segment before timeout, bash -n on the render, and no escaped $NO_PROXY refs. Actual run output: GREEN `ok static / ok rendered / ok behavioral: cut+NO_PROXY lets loopback through; bare cut does not (control arm red) / PASS test_disconnect_no_proxy_198.sh` EXIT=0; RED arm `BUNKER_QA_SH=/tmp/base198.sh` (c2534f6^:bunker-qa.sh, 0 NO_PROXY occurrences) \u2192 EXIT=1 `FAIL: cut env line lacks NO_PROXY=127.0.0.1,localhost,::1`. Behavioral arm proves rendered loopback requests no longer route through the dead proxy: Python probe with all six dead-proxy vars set \u2014 plain arm (no NO_PROXY) dies exit 4, exempt arm (pair set) fetches http://127.0.0.1 successfully. Consumer seam: scheduler internal/api/server_freshness_test.go:366 probes http://127.0.0.1:1 and :492-493 uses the identical `no_proxy=127.0.0.1,localhost,::1`/`NO_PROXY=...` pair, so the exempt list covers exactly the freshness-test hosts. No regressions: bash -n bunker-qa.sh OK; test_bunker_qa_classifier.sh `RESULT: 98 passed, 0 failed` EXIT=0; test_tmpdir_enospc_193.sh PASS EXIT=0. tools master==origin/master==c2534f6, clean worktree. [resolution 0.04; bunker-qa.sh]\n  \u2713 Rendered agent-side battery (not just the controller template) carries the NO_PROXY pair and stays parseable under the set -u render contract (QA-BUNKER-56-R2 escaping trap): Executed the real render path: `bash \"$HARNESS\" __gen-remote-detected <go-fixture>` inside tests/test_disconnect_no_proxy_198.sh arm 2 passed (battery exit 0) with output `ok   rendered: generator bakes both NO_PROXY literals; guard, GOPROXY and parse gate intact`; assertions included bash -n on the rendered script, grep -qF for NO_PROXY=127.0.0.1,localhost,::1 and no_proxy=127.0.0.1,localhost,::1, the positional check `*\"$NOPY $nopy \"*timeout\\ *`, the `${native_cmd:-` default guard, GOPROXY=off, and a grep asserting zero escaped \\$NO_PROXY/\\$no_proxy refs in the render.\nQA-CHS-198's fix is landed at tools c2534f6: bunker-qa.sh:4853 now exports NO_PROXY/no_proxy=127.0.0.1,localhost,::1 alongside the dead proxy triple, proven GREEN by the new selftest (render + behavioral arms, exit 0) and RED against the pre-fix harness (exit 1), with classifier/enospc batteries passing (98/0, PASS).\n\nReview scope: repo-read (whole worktree; criteria source: task+derived)\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-07T02:05:55.657096",
+  "version": "0.23.0",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-07T02:05:56.147597+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 2306,
+        "truncated": false,
+        "source": "git show af470e911508"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 189182,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "QA-CHS-198"
+  }
+}

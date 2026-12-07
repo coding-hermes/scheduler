@@ -1,0 +1,47 @@
+commit af470e911508e6f5049b484da8ef9e1066894064
+Author:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+AuthorDate: Sun Dec 6 20:52:46 2026 -0500
+Commit:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+CommitDate: Sun Dec 6 20:58:06 2026 -0500
+
+    test: align corruption probe Go test with exit-0-on-refusal contract. Addresses QA-CHS-192.
+    
+    The probe now exits 0 on the observed refusal (harness 0=OK convention), 1 on misbehavior, 2 on environment gap; the table asserts the new codes and the renamed unrelated-arm diagnostic.
+    
+    Co-authored-by: Alexis Okuwa <wojonstech@gmail.com>
+---
+ cmd/schedulerd/chaos_corruption_probe_test.go | 14 ++++++++++----
+ 1 file changed, 10 insertions(+), 4 deletions(-)
+
+diff --git a/cmd/schedulerd/chaos_corruption_probe_test.go b/cmd/schedulerd/chaos_corruption_probe_test.go
+index 59c167f2..ef16f9ea 100644
+--- a/cmd/schedulerd/chaos_corruption_probe_test.go
++++ b/cmd/schedulerd/chaos_corruption_probe_test.go
+@@ -35,9 +35,9 @@ func TestChaosCorruptionProbe(t *testing.T) {
+ 		code         int
+ 		output       string
+ 	}{
+-		{"refusal", "echo 'FATAL: database init: database disk image is malformed'; exit 1", 1, "PROBE: PASS"},
+-		{"silent success", "exit 0", 2, "expected refusal"},
+-		{"unrelated error", "echo unrelated; exit 1", 2, "unrelated failure"},
++		{"refusal", "echo 'FATAL: database init: database disk image is malformed'; exit 1", 0, "PROBE: PASS"},
++		{"silent success", "exit 0", 1, "expected refusal"},
++		{"unrelated error", "echo unrelated; exit 1", 1, "database-init refusal diagnostic"},
+ 	} {
+ 		t.Run(tc.name, func(t *testing.T) {
+ 			bin := filepath.Join(t.TempDir(), "schedulerd")
+@@ -48,7 +48,13 @@ func TestChaosCorruptionProbe(t *testing.T) {
+ 			cmd.Env = append(os.Environ(), "HOME="+home)
+ 			out, err := cmd.CombinedOutput()
+ 			exit, ok := err.(*exec.ExitError)
+-			if !ok || exit.ExitCode() != tc.code || !strings.Contains(string(out), tc.output) || !strings.Contains(string(out), path) {
++			codeOK := false
++			if tc.code == 0 {
++				codeOK = err == nil
++			} else {
++				codeOK = ok && exit.ExitCode() == tc.code
++			}
++			if !codeOK || !strings.Contains(string(out), tc.output) || !strings.Contains(string(out), path) {
+ 				t.Fatalf("exit=%v output=%s", err, out)
+ 			}
+ 		})
