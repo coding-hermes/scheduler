@@ -7676,3 +7676,41 @@ tasks:
   status: complete
   created_at: '2026-12-06T15:09:21.096474+00:00'
   completed_at: '2026-12-06T15:19:05.350320+00:00'
+- id: QA-CHS-192
+  title: Exercise scheduler runtime SQLite corruption in clean-machine battery
+  criteria:
+  - Add or update the clean-machine chaos-corruption probe script and run it; it must
+    resolve the scheduler documented runtime database path outside the repository,
+    exercise truncation in a scratch copy, print PASS or a diagnostic naming the database,
+    and exit nonzero on the expected refusal. Run go test ./...; it must exit 0. Run
+    the clean-machine battery chaos-corruption cell at a named commit and quote its
+    verdict; it must not report N/A when the product opens a WAL database.
+  status: in_progress
+  created_at: '2026-12-06T18:15:51.671601+00:00'
+- id: QA-CHS-195
+  title: Boot DB integrity probe + health db_integrity field
+  criteria:
+  - 'Boot performs a bounded PRAGMA quick_check(page-budget) integrity probe on the
+    opened DB; non-ok result logs a loud WARN naming db path + failing page while
+    the daemon still starts; /api/v1/health exposes db_integrity ok|failed|unknown
+    and degrades overall status on failure (db: connected never the only db signal);
+    regression test corrupts a btree page in a scratch DB copy and asserts boot WARN
+    + db_integrity failed with daemon still serving, healthy DB reports ok; probe
+    cost bounded and quoted (boot-time delta on >=500MB DB, page budget named). FAILIF:
+    go test with a corrupted-page scratch DB lacks db_integrity failed in health output,
+    or a healthy DB is reported failed, or the boot WARN is absent, or the daemon
+    refuses to start on corrupted DB.'
+  status: in_progress
+  created_at: '2026-12-06T23:59:20.836004+00:00'
+- id: QA-CHS-208
+  title: QA lane prompt uses repository identity scheduler
+  criteria:
+  - 'The coding-hermes-scheduler-qa project prompt carries CODING_HERMES_PROJECT=scheduler-qa
+    and CODING_HERMES_QA_TARGET=scheduler; old exports are refused with verdict=target-invalid
+    and identity-correct exports bind verdict=bound via __target-bind; a launch with
+    the corrected exports reaches spawn and records evidence. Evidence-of-record:
+    live AC probes captured in the row note (config row, foreman-direct). FAILIF:
+    prompt carries the old coding-hermes-scheduler-qa/coding-hermes-scheduler exports
+    or __target-bind arms invert.'
+  status: pending
+  created_at: '2026-12-07T00:05:54.973333+00:00'
