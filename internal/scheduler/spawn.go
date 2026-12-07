@@ -2073,6 +2073,21 @@ func (s *Spawner) Spawn(project PackedProject, tickID string) (*SpawnedTick, err
 				}
 			}
 
+			// SCHED-GAP-17126 (pairs MFH-013 in get-h3/memory-fabric): gateway
+			// spawns deliver no per-child environment, so MEMORY_FABRIC_TAGS
+			// (the custom-command emit below) never reaches these sessions and
+			// they grade unscoped (owner-directed live proof 2026-12-07). The
+			// lane's born tag rides the plugin's sanctioned no-env transport:
+			// a layer-C declaration file at the lane workdir — the runner cwd
+			// the plugin's nearest-up walk starts from — written BEFORE the
+			// POST below so the first initialize consumes it (single use,
+			// 300s TTL, nonce=<tick id>; a refreshed write is idempotent per
+			// tick and never leaves a stale file in place). Best-effort: a
+			// refused or failed write leaves the session untagged and never
+			// blocks the tick; the custom-command branch keeps its
+			// MEMORY_FABRIC_TAGS emit byte for byte.
+			WriteLaneDeclarationFile(project.Workdir, project.Name, tickID)
+
 			// SCHED-GAP-1682: the commit trigger's BEFORE capture — the
 			// (HEAD sha, branch) pair plus the board fingerprint of the
 			// lane's workdir, stamped on the tick row before the foreman
