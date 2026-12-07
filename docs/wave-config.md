@@ -40,6 +40,27 @@ override or not.
 | `wave_tick_timeout` | duration string, default `""` | Max duration of a tick in this namespace (SCHED-GAP-1691: applies with `wave_enabled` on OR off — a wave-off namespace carrying a value gets the same env > namespace > `--tick-timeout` deadline cascade; only the `wave_ticks` metric stays wave-gated). `""` = inherit the scheduler `--tick-timeout`. Parsed and validated at config load; a bad value is a load error naming `namespaces[<id>].wave_tick_timeout`. Hard upper bound: 4h (`config.WaveTickTimeoutCeiling`, `internal/config/loader.go`). |
 | `wave_workers_cap` | int, default `0` | Max concurrent wave workers across the namespace's RUNNING ticks. `0` = unlimited: no `WAVE_BUDGET` line is injected and the foreman prompt alone governs wave width. Negative values normalize to `0` at load. |
 
+## Namespace guard keys
+
+SCHED-GAP-1674 guards against builder ticks spending their run on read-only
+reconnaissance without producing an artifact. It nudges after a qualifying
+zero-write window and aborts if the condition persists for another window,
+recording the outcome `aborted:no_artifact`. Reporter-class namespaces are
+exempt. These keys are strings in TOML `[[namespaces]]` blocks:
+
+| Key | Type / default | Meaning and validation |
+|-----|----------------|------------------------|
+| `no_artifact_window` | Duration string; `""` = `20m` | Zero-write window before the guard nudges, and again before it aborts. A non-empty value must parse as a positive duration (for example, `"45m"`). |
+| `no_artifact_recon_floor` | Integer-as-string; `""` = `25` | Minimum interaction count (gateway messages plus tool calls) before the guard acts. A non-empty value must be a positive integer string (for example, `"40"`). |
+
+At config load, invalid values produce errors naming the namespace and key,
+for example `namespaces[doc-writer].no_artifact_window` or
+`namespaces[doc-writer].no_artifact_recon_floor`
+(`internal/config/loader.go:549-580`). For an existing namespace, each
+non-empty key pins its value to the namespace row at boot; an omitted or empty
+key leaves that row's existing value untouched. An empty stored value uses the
+default (`internal/config/loader.go:773-811`).
+
 ## Advisory vs enforcement (Option C sub-ruling, G9 / ADV-R14)
 
 `wave_workers_cap` is **advisory at the composition layer, forever**. The
@@ -107,8 +128,7 @@ wave_workers_cap = 3
 
 DURABILITY WARNING: the TOML namespace import is create-only — an existing
 DB namespace is never re-pinned from `fleet.toml` for the wave fields (the
-loader's existing-namespace path pins only `max_concurrent`,
-`default_prompt`, `admission_mode`, `load_gate`). A namespace block that
+loader's existing-namespace path does not pin the wave fields). A namespace block that
 omits the wave keys recreates the row with waves DISABLED. Consequences:
 
 - To make wave config durable, put the wave keys in the `[[namespaces]]`
