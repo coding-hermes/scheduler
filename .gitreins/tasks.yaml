@@ -7720,8 +7720,9 @@ tasks:
     exit 1 as SDK misbehavior), cannot run on a clean machine with a working Go toolchain,
     truncates anything outside its scratch dir, or the battery cell reports N/A or
     environment-gap while the product opens a WAL database.'
-  status: in_progress
+  status: complete
   created_at: '2026-12-07T01:24:29.149646+00:00'
+  completed_at: '2026-12-07T02:58:17.442545+00:00'
 - id: QA-CHS-187-R2
   title: chaos-errorpath probe self-provisions the schedulerd binary in clean checkout
   criteria:
