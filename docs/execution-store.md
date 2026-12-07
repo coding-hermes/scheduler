@@ -3,6 +3,8 @@
 SCHED-HARNESS-002B adds dark SQLite tables for architecture revision 2.1's
 coding-run control plane. They are migrated on ordinary database creation, but
 no scheduler loop, API, Crier sender, connector, or board writer uses them yet.
+The related [execution contract schemas](execution-contracts.md) define the
+versioned planning and evidence messages, not activation of the execution plane.
 
 ## Authority boundaries
 

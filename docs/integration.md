@@ -155,6 +155,11 @@ Use with care — pausing stops the entire fleet. Verify the loop is back with
 
 ## 6. Observability
 
+For stuck lanes and boards, use the [stuck-state matrix](stuck-matrix.md) to
+identify the resolver and escalation boundary. For Hermes session cleanup, see
+the [session reaper](sessions-reaper.md), including its explicit opt-in and
+unwired automation status.
+
 ```bash
 curl -s "http://127.0.0.1:9090/api/v1/ticks?limit=10"     # recent ticks, newest first
 curl -s http://127.0.0.1:9090/api/v1/ticks/<tick-id>      # single tick detail

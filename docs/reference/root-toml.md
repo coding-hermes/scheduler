@@ -4,7 +4,8 @@ When you start the daemon with `--config <file>`, the file is read twice with tw
 different decoders:
 
 - `[[projects]]` / `[[namespaces]]` — declarative fleet seeding, applied at boot
-  (`main.go:521`, `config.ApplyFleetConfig`).
+  (`main.go:521`, `config.ApplyFleetConfig`). For the per-project
+  `dry_run_throttle` setting and suspension behavior, see [dry-run throttle](../dry-run-throttle.md).
 - `[scheduler]`, `[api]`, `[usage_pools]`, `[crier]` — the root daemon layer,
   applied under the **default-guard** pattern.
 

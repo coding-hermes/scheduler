@@ -164,7 +164,8 @@ throwaway origin + clone, never a fleet repo.
 5. `sqlite3 ~/.hermes/coding-hermes/scheduler.db "select tick_id,phase,hook_id,state,exit_code,argv from hook_runs order by run_id desc limit 10"` —
    receipts, or it did not happen.
 6. Only then widen. Which lanes may land their own commits (`lane-merge` with
-   `--push 1`) is an owner decision, not a default.
+   `--push 1`) is an owner decision, not a default. For decisions lanes may
+   make independently and those requiring escalation, see [lane authority](lane-authority.md).
 
 ## Known limits
 
