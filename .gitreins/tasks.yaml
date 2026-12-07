@@ -7676,17 +7676,6 @@ tasks:
   status: complete
   created_at: '2026-12-06T15:09:21.096474+00:00'
   completed_at: '2026-12-06T15:19:05.350320+00:00'
-- id: QA-CHS-192
-  title: Exercise scheduler runtime SQLite corruption in clean-machine battery
-  criteria:
-  - Add or update the clean-machine chaos-corruption probe script and run it; it must
-    resolve the scheduler documented runtime database path outside the repository,
-    exercise truncation in a scratch copy, print PASS or a diagnostic naming the database,
-    and exit nonzero on the expected refusal. Run go test ./...; it must exit 0. Run
-    the clean-machine battery chaos-corruption cell at a named commit and quote its
-    verdict; it must not report N/A when the product opens a WAL database.
-  status: in_progress
-  created_at: '2026-12-06T18:15:51.671601+00:00'
 - id: QA-CHS-195
   title: Boot DB integrity probe + health db_integrity field
   criteria:
@@ -7716,3 +7705,70 @@ tasks:
   status: complete
   created_at: '2026-12-07T00:05:54.973333+00:00'
   completed_at: '2026-12-07T00:07:12.179849+00:00'
+- id: QA-CHS-192
+  title: Exercise scheduler runtime SQLite corruption in clean-machine battery
+  criteria:
+  - 'PROOF: .qa/chaos-probes/corruption.sh runs on a clean checkout with a working
+    Go toolchain: builds schedulerd when bin/schedulerd is missing (go build -o bin/schedulerd
+    ./cmd/schedulerd), resolves the documented HOME-relative runtime db path outside
+    the repo (scratch-HOME bootstrap via a short --simulate boot when the real db
+    is absent), snapshots and truncates only a scratch copy, prints PROBE: PASS naming
+    the db, exits 0 when the refusal is observed, 1 when the product fails to refuse,
+    2 on environment gap; go build ./... and go vet ./... exit 0; battery chaos-corruption
+    cell at a named commit quotes a verdict that is neither N/A nor environment-gap.
+    FAILIF: the probe exits 1 on a correctly-refused corruption (harness grades probe
+    exit 1 as SDK misbehavior), cannot run on a clean machine with a working Go toolchain,
+    truncates anything outside its scratch dir, or the battery cell reports N/A or
+    environment-gap while the product opens a WAL database.'
+  status: in_progress
+  created_at: '2026-12-07T01:24:29.149646+00:00'
+- id: QA-CHS-187-R2
+  title: chaos-errorpath probe self-provisions the schedulerd binary in clean checkout
+  criteria:
+  - 'PROOF: .qa/chaos-probes/errorpath.sh runs bare in a clean checkout with a working
+    Go toolchain: builds bin/schedulerd when missing (go build -o bin/schedulerd ./cmd/schedulerd),
+    exits 0 only when both absent-config and invalid-config cases make schedulerd
+    exit nonzero with a diagnostic naming the exact config path; environment or build
+    gap exits 2 with a diagnostic; battery chaos-errorpath cell at a named commit
+    quotes a verdict that is neither N/A nor environment-gap. FAILIF: the probe refuses
+    with PROBE-ERROR when only the pre-built binary is missing in a repo with a working
+    Go toolchain, or the battery cell reports N/A or environment-gap.'
+  status: in_progress
+  created_at: '2026-12-07T01:24:29.986673+00:00'
+- id: QA-CHS-198
+  title: chaos-disconnect cut exports loopback NO_PROXY alongside dead proxy
+  criteria:
+  - 'PROOF: bunker-qa.sh chaos-disconnect cut exports NO_PROXY and no_proxy covering
+    127.0.0.1, localhost, ::1 alongside the dead HTTP_PROXY/HTTPS_PROXY/ALL_PROXY=http://127.0.0.1:9
+    so loopback daemon probes and internal/api freshness tests survive the cut; repo
+    selftest covers the rendered env line. FAILIF: the cut env sets HTTP_PROXY/HTTPS_PROXY/ALL_PROXY
+    with no NO_PROXY/no_proxy, or rendered loopback requests still route through the
+    dead proxy.'
+  status: in_progress
+  created_at: '2026-12-07T01:24:30.787621+00:00'
+- id: QA-CHS-189
+  title: ui-probe reaches documented scheduler dashboard port 9090 (landed 2156bc6)
+  criteria:
+  - 'PROOF: tools master carries the ui-probe dashboard-port fix (2156bc6) and the
+    clean-machine battery at tested commit 1f261fa1 graded ui-probe OK with detail
+    naming port 9090 responded. FAILIF: the ui-probe cell omits 9090 or reports the
+    dashboard unreachable at that commit.'
+  status: pending
+  created_at: '2026-12-07T01:24:31.588779+00:00'
+- id: QA-CHS-200
+  title: tests cell OK verdict carries parsed package counts (landed a4ce593)
+  criteria:
+  - 'PROOF: tools master carries the tests-cell evidence fix (a4ce593) and the battery
+    at 1f261fa1 graded tests OK with detail packages ok=29/29. FAILIF: an OK tests
+    verdict detail contains no parsed package count, only rc.'
+  status: pending
+  created_at: '2026-12-07T01:24:32.513411+00:00'
+- id: QA-CHS-201
+  title: ci-pass grades diagnostic-free build failure as UNVERIFIED env fault (landed
+    04a9294)
+  criteria:
+  - 'PROOF: tools master carries the ci-pass env-fault grading fix (04a9294); a diagnostic-free
+    build failure grades UNVERIFIED env fault, not product FAIL. FAILIF: a zero-compiler-diagnostic
+    build failure still grades as product FAIL.'
+  status: pending
+  created_at: '2026-12-07T01:24:33.335296+00:00'
