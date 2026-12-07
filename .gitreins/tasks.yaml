@@ -7733,8 +7733,9 @@ tasks:
     quotes a verdict that is neither N/A nor environment-gap. FAILIF: the probe refuses
     with PROBE-ERROR when only the pre-built binary is missing in a repo with a working
     Go toolchain, or the battery cell reports N/A or environment-gap.'
-  status: in_progress
+  status: complete
   created_at: '2026-12-07T01:24:29.986673+00:00'
+  completed_at: '2026-12-07T02:12:39.462011+00:00'
 - id: QA-CHS-198
   title: chaos-disconnect cut exports loopback NO_PROXY alongside dead proxy
   criteria:
@@ -7744,8 +7745,9 @@ tasks:
     selftest covers the rendered env line. FAILIF: the cut env sets HTTP_PROXY/HTTPS_PROXY/ALL_PROXY
     with no NO_PROXY/no_proxy, or rendered loopback requests still route through the
     dead proxy.'
-  status: in_progress
+  status: complete
   created_at: '2026-12-07T01:24:30.787621+00:00'
+  completed_at: '2026-12-07T01:58:00.697339+00:00'
 - id: QA-CHS-189
   title: ui-probe reaches documented scheduler dashboard port 9090 (landed 2156bc6)
   criteria:
@@ -7753,16 +7755,18 @@ tasks:
     clean-machine battery at tested commit 1f261fa1 graded ui-probe OK with detail
     naming port 9090 responded. FAILIF: the ui-probe cell omits 9090 or reports the
     dashboard unreachable at that commit.'
-  status: pending
+  status: complete
   created_at: '2026-12-07T01:24:31.588779+00:00'
+  completed_at: '2026-12-07T01:40:18.289748+00:00'
 - id: QA-CHS-200
   title: tests cell OK verdict carries parsed package counts (landed a4ce593)
   criteria:
   - 'PROOF: tools master carries the tests-cell evidence fix (a4ce593) and the battery
     at 1f261fa1 graded tests OK with detail packages ok=29/29. FAILIF: an OK tests
     verdict detail contains no parsed package count, only rc.'
-  status: pending
+  status: complete
   created_at: '2026-12-07T01:24:32.513411+00:00'
+  completed_at: '2026-12-07T01:43:37.470931+00:00'
 - id: QA-CHS-201
   title: ci-pass grades diagnostic-free build failure as UNVERIFIED env fault (landed
     04a9294)
