@@ -1,0 +1,31 @@
+{
+  "tick_id": "coding-hermes-scheduler-foreman-2026-12-07-03-08-39",
+  "block": "QA-CHS-210",
+  "created_at_utc": "2026-12-07T08:25:00Z",
+  "status": "dispatched",
+  "finished_at_utc": null,
+  "outcome": "SERIAL wave of 1 (same-seam law). Prior tick's handoff pinned the open block rows (190/191/196/207) to ONE seam: tools-repo bunker-qa.sh; independence fails between them, so wave_size=1 on the highest-priority committable row QA-CHS-191 (P2). Slots were 6 (nproc 16, load 5.76) — capacity went to the parallel board track instead: tools canonical residue attributed (previous same-lane tick, no live writer) and committed b7e3716; deployed-vs-source harness drift attributed (line 4827 escape hot-fix at 21:29 never landed in source) and landed foreman-direct as f70feb3; both pushed to origin/master and the worker branch cut from that tip.",
+  "slots_computed": "max(1, min(6, 16 - ceil(5.76))) = 6; WAVE_BUDGET=12; wave_size=1 (seam conflict, not load)",
+  "independence": "QA-CHS-190/191/196/207 all edit coding-hermes-tools/bunker-qa.sh (collect path, lint cell, spawn path) = same file, same seam. QA-CHS-202 deferred (cross-repo closeout gap, owner-gated). QA-CHS-205 blocked (owner-consent: ssh config alias + authorized_keys). CFG-LIVESVC-1 excluded: deferred owner-gated (block_drive ready-count false positive, filtered per foreman-ops law).",
+  "resume": "Block QA-CHS-210 resumed from tick coding-hermes-scheduler-foreman-2026-12-07-01-17-58 per clause-16 handoff (20261207T0217Z): 'STILL OPEN in block QA-CHS-210 (all tools-repo bunker-qa.sh same seam, serial): QA-CHS-190, 191, 196, 207. Next tick resumes block + battery stewardship.'",
+  "battery_stewardship": "In-flight battery 20261207T020758Z from the prior tick DIED with zero cell rows: evidence /tmp/bunker-qa-evidence-20261207T020758Z-2454991.jsonl holds only 2 rows (target-binding + launch OK, agent f4a5e6a4 @ bunker-mvp, launched 02:10:01Z, ttl 4h); no collect ever ran, agent expired ~06:10Z. QA-CHS-192/187-R2 battery arms NOT adopted; their tier-2 battery-clause stays disclosed-open. Plan: after the QA-CHS-191 harness fix lands, launch ONE fresh battery at the new harness + current scheduler tip; adopt its corruption/errorpath/disconnect cells + 191 AC-4 regression either in-tick if it finishes or as the next tick's first duty (steward precedent fm-2026-12-06).",
+  "rows": [
+    {
+      "id": "QA-CHS-191",
+      "repo": "/home/kara/coding-hermes-tools",
+      "worktree": "/home/kara/worktrees/coding-hermes-tools-QA-CHS-191",
+      "branch": "wt/QA-CHS-191",
+      "base_sha": "f70feb3",
+      "brief": "/home/kara/.hermes/cache/scratch/sched-fm-20261207-0330/brief-QA-CHS-191.txt",
+      "seat": "morph-kimik31@morph",
+      "gitreins_task": "QA-CHS-191 (created + started this tick, scheduler checkout, tier1-only close precedent)",
+      "status": "dispatched"
+    }
+  ],
+  "foreman_direct": [
+    {"id": "tools-residue", "class": "crashed-session bookkeeping (fm-2026-12-07-01-17-58)", "commit": "b7e3716", "note": "QA-CHS-198 mirror events + tasks.yaml stamp committed as-found; stale pending tools-side gitreins task left as-is (scheduler-side lifecycle complete)"},
+    {"id": "tools-4827-escape", "class": "one-line hot-fix backport (deployed 350ae850 -> source)", "commit": "f70feb3", "note": "BUNKER_QA_MIN_DISK_AVAIL_GB rendered unescaped at render-time; landed so deploy == master; addresses landed QA-CHS-202 mechanism"},
+    {"id": "battery-20261207T020758Z", "class": "stewardship finding", "note": "died with zero cells; no adoption possible; recorded on row + handoff"}
+  ],
+  "block_acceptance_plan": "QA-CHS-191 lands -> gates (bash -n + test_bunker_qa_collect_*.sh + new selftests with red control) -> --ff-only merge to tools master -> push -> deploy harness with backup -> one clean-machine battery at merged tip (191 AC-4 + 192/187-R2 clause cells) -> scheduler-side tier1-only judge -> board close -> task complete -> push board."
+}
