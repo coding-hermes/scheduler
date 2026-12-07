@@ -388,3 +388,9 @@ On Unix, use a dedicated process group (`Setpgid: true`) so child tool processes
 | Terminal database update | < 20ms p99 under WAL |
 
 Map operations are O(1). Parsing is O(stdout lines before ID + export bytes). JSONL is streamed, not loaded without bounds. Persisted errors are capped at 4 KiB and stderr tails at 8 KiB. The engine never busy-polls PIDs: it uses `Wait`, contexts, timers, and channels. Shutdown work is O(active ticks), bounded by `MaxConcurrent`.
+
+---
+
+## 11. Per-session memory-fabric born tags (SCHED-GAP-17126)
+
+Gateway-path spawns (`/v1/responses`) deliver no per-child environment, so the per-session born tag rides the memory-fabric plugin's sanctioned no-env transport: a **layer-C declaration file** (`.memory-fabric.tags`, content `project=<lane>` / `mode=lane` / `grade=declared` / `nonce=<tick id>`), written by `WriteLaneDeclarationFile` at the lane workdir root **before the spawn POST**. The plugin's nearest-up walk from the runner cwd resolves it; the file is single-use and TTL-300s (a stale file grades the session unscoped, fail closed), and the producer's refresh-on-write keeps it idempotent per tick. The write refuses a git-tracked path for the filename (fail closed, never blocks the tick). `WriteLaneBinding` stays the durable lane→namespace record (the DuckBrain fabric_binding row) and also fails closed; the two transports are independent — neither gates the other, and command-mode custom-command spawns keep their `MEMORY_FABRIC_TAGS` env emit unchanged.
