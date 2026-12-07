@@ -116,6 +116,21 @@ Bookkeeping-only material commits in the same range ship no product behaviour an
 
 The [1.17.0] candidate also ships the shared QA infrastructure filing helper (`6f3bd68b`), the conservative host disk maintenance helper (`e372de12`), the experimental bunker agent execution scaffolding and runner (`1773e788`), the fail-closed remote-runner SSH transport (`fce59f9f`), the deploy-loop idle deploy timer (`9659b457`), pre-push guard evidence (`8ae7f554`), the wave budget/wave-enablement admission path (`2ab001ce`), and the two-tier load gate (`1f881c4a`).
 
+### 12-05/12-06 wave (coverage backfill)
+
+- fix(qa): self-build schedulerd for the errorpath probe in clean checkouts (QA-CHS-187-R2) — `f387f4e4`
+- test: add an isolated SQLite corruption probe (QA-CHS-192) — `c9573004`
+- fix(qa): make the corruption probe self-provision and exit 0 on observed refusal (QA-CHS-192) — `67e4e797`
+- test: align the corruption probe Go test with the exit-0-on-refusal contract (QA-CHS-192) — `af470e91`
+- feat: probe DB integrity at boot and expose it in health (QA-CHS-195) — `d30db182`
+- fix(migrate): accept the documented space-form `workdir /path` prompt (README-20) — `eb3cbcb3`
+- fix(dashboard): preserve the lane filter on degraded renders (DOGFOOD-035) — `fd523978`
+- fix(scheduler): distinguish and alert on lost terminal state for restart-adopted ticks (SCHED-GAP-16985) — `8706c705`
+- fix(scheduler): rate-limit the FAIRNESS starvation boost for zero-completion lanes (SCHED-GAP-17023) — `a96cfbc2`
+- fix(scheduler): classify ops lanes as satellites (SCHED-GAP-1763) — `7e7bea76`
+- fix(scheduler): join in-flight spawns and settle the lease before freeing the slot (QA-CHS-209) — `057964b8`
+- fix(api): pin loopback-only proxy settings for the freshness-guard test child (QA-CHS-210) — `3532d3b1`
+
 ### Landed after the RELEASE-063 boundary (coverage backfill)
 
 The material commits below landed on `main` after RELEASE-063 closed at `63e94423` and were not cited by the pass-7 changelog sweep. Each is named here by full SHA so this section accounts for every `feat`/`fix`/`perf` commit in `63e94423..21f875f4`, plus the three product fixes that landed after that candidate (`1f881c4a`, `9eac7f33`, `39b76ba4`).
