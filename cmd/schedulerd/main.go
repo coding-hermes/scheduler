@@ -629,12 +629,16 @@ func main() {
 	}
 
 	// Initialize database.
-	db, err := database.InitDB(*dbPath)
+	db, dbIntegrity, err := database.InitDBChecked(*dbPath)
 	if err != nil {
 		log.Fatalf("FATAL: database init: %v", err)
 	}
 	defer func() { _ = db.Close() }()
 	log.Printf("Database: %s (WAL mode)", *dbPath)
+	// QA-CHS-195: the boot probe's verdict (already logged above by
+	// InitDBChecked — WARN on a failed probe, the daemon always starts) is
+	// carried to /api/v1/health's db_integrity field via the API server
+	// below, so `db: connected` is never the only db signal.
 
 	// PERF-001-R3-R3: the handler READ pool. WAL readers run concurrently
 	// with the single writer, so the DB-backed GET surfaces (health, status,
@@ -1365,6 +1369,8 @@ func main() {
 		apiServer.SetReadDB(readPool)
 		apiServer.StartHealthRefresher(readPoolCtx, 0)
 	}
+	// QA-CHS-195: surface the boot integrity probe verdict on /api/v1/health.
+	apiServer.SetDBIntegrity(dbIntegrity.Status, dbIntegrity.Detail)
 	apiServer.SetFailureWindow(*failureWindow)
 	if hookSet != nil {
 		apiServer.SetHooks(hookSet)

@@ -25,20 +25,33 @@ const BusyTimeoutMS = 5000
 //
 // Pass ":memory:" for an ephemeral in-process database (used by tests).
 func InitDB(dbPath string) (*sql.DB, error) {
+	db, _, err := InitDBChecked(dbPath)
+	return db, err
+}
+
+// InitDBChecked is InitDB plus the bounded boot-time quick_check probe
+// (QA-CHS-195): it runs AFTER the startup WAL checkpoint folds any leftover
+// WAL into the main file and BEFORE the first write (Migrate), so it sees a
+// consistent image and its verdict cannot be masked by boot writes. The probe
+// never fails the boot — on a non-ok result it logs a loud WARN naming the db
+// path and the failing page/tree and the daemon still starts (availability is
+// preserved). The returned IntegrityResult is what main.go hands to
+// /api/v1/health via api.Server.SetDBIntegrity.
+func InitDBChecked(dbPath string) (*sql.DB, IntegrityResult, error) {
 	// SCHED-GAP-182: ensure the parent directory exists so a fresh-boot install
 	// does not FATAL on PRAGMA journal_mode=WAL with "unable to open database
 	// file (14)" when ~/.hermes/coding-hermes/ has never been created.
 	if dbPath != ":memory:" {
 		if dir := filepath.Dir(dbPath); dir != "" && dir != "." {
 			if err := os.MkdirAll(dir, 0o750); err != nil {
-				return nil, fmt.Errorf("mkdir db dir %q: %w", dir, err)
+				return nil, IntegrityResult{}, fmt.Errorf("mkdir db dir %q: %w", dir, err)
 			}
 		}
 	}
 
 	db, err := sql.Open("sqlite", dbPath)
 	if err != nil {
-		return nil, fmt.Errorf("open sqlite %q: %w", dbPath, err)
+		return nil, IntegrityResult{}, fmt.Errorf("open sqlite %q: %w", dbPath, err)
 	}
 
 	// SQLite allows at most one writer in WAL mode, but multiple readers.
@@ -74,7 +87,7 @@ func InitDB(dbPath string) (*sql.DB, error) {
 	for _, p := range pragmas {
 		if _, err := db.Exec(p); err != nil {
 			_ = db.Close()
-			return nil, fmt.Errorf("pragma %q: %w", p, err)
+			return nil, IntegrityResult{}, fmt.Errorf("pragma %q: %w", p, err)
 		}
 	}
 
@@ -85,13 +98,20 @@ func InitDB(dbPath string) (*sql.DB, error) {
 	// and fully resets the WAL file to zero bytes (PASSIVE does not).
 	if _, err := db.Exec("PRAGMA wal_checkpoint(TRUNCATE)"); err != nil {
 		_ = db.Close()
-		return nil, fmt.Errorf("startup checkpoint: %w", err)
+		return nil, IntegrityResult{}, fmt.Errorf("startup checkpoint: %w", err)
 	}
+
+	// QA-CHS-195: bounded integrity probe. Runs AFTER the checkpoint (the WAL
+	// is folded, so quick_check sees the complete image) and BEFORE Migrate
+	// (the first write of the boot). A failure LOGS and carries on — see the
+	// IntegrityResult doc for the bounding policy.
+	integrity := ProbeDBIntegrity(context.Background(), db, dbPath, IntegrityProbePageBudgetPages)
+	logIntegrityResult(dbPath, integrity)
 
 	if err := Migrate(context.Background(), db); err != nil {
 		_ = db.Close()
-		return nil, fmt.Errorf("migrate: %w", err)
+		return nil, integrity, fmt.Errorf("migrate: %w", err)
 	}
 
-	return db, nil
+	return db, integrity, nil
 }

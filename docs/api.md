@@ -406,17 +406,19 @@ canonical "is the scheduler alive" probe.
 **Response 200:**
 
 ```json
-{"active_ticks":1,"clock":{"mode":"real","scale":1},"db":"connected","evaluation_age_seconds":185.1,
+{"active_ticks":1,"clock":{"mode":"real","scale":1},"db":"connected","db_integrity":"ok","evaluation_age_seconds":185.1,
  "last_evaluation":"2026-08-18T06:52:15Z","spawns_exec":0,"spawns_http":3,
  "status":"ok","uptime":"18m35.148135137s"}
 ```
 
 | Field | Type | Meaning |
 |-------|------|---------|
-| `status` | string | `"ok"` when the daemon is up |
+| `status` | string | `"ok"` when the daemon is up; `"degraded"` when the boot integrity probe FAILED (the daemon still serves) |
 | `clock` | object | The daemon's clock (SCHED-GAP-1632): `mode` is `"real"` (wall clock) or `"sim"` (virtual simulator, `--simulate`), `scale` the sim speed multiplier (1 on the real clock). Same `clock.Describe()` source the boot line prints (`TIME: clock sim (scale=…)`), so the API can never disagree with the boot log |
 | `uptime` | string | Go duration since daemon start (`"18m35s"`) |
 | `db` | string | `"connected"`, or `"error: <detail>"` when the SQLite ping fails |
+| `db_integrity` | string | QA-CHS-195: boot-time `PRAGMA quick_check(64)` probe verdict — `ok` (walk passed), `failed` (damaged page/tree; `status` then reads `degraded`), or `unknown` (not probed at boot, or the database exceeds the probe's page budget). Served from the boot stamp in process memory — never re-queried on the hot path |
+| `db_integrity_detail` | string | Verbatim probe detail: the failing page/tree, or the skip reason with the named page budget; empty on `ok` |
 | `active_ticks` | int | Ticks currently in `running` status |
 | `last_evaluation` | string | RFC3339 of the last evaluation cycle; `""` if never evaluated |
 | `evaluation_age_seconds` | float | Seconds since last evaluation (0 when never evaluated — compare against this, not the empty `last_evaluation`) |

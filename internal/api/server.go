@@ -159,6 +159,14 @@ type Server struct {
 	// stall census from here and issues NO cold SELECT on the hot path.
 	healthSnapshot atomic.Pointer[healthSnapshot]
 
+	// dbIntegrity (QA-CHS-195) is the boot-time quick_check probe outcome,
+	// installed from process memory by SetDBIntegrity (main.go wires the
+	// database.InitDBChecked result). The handler never RE-runs the probe —
+	// that would put a full b-tree walk on the serialized read path — it
+	// serves this boot stamp. Nil (every test Server without the setter) =
+	// integrity "unknown", i.e. unprobed, never a fake "ok".
+	dbIntegrity atomic.Pointer[dbIntegrityState]
+
 	// healthRefresherStarted makes StartHealthRefresher idempotent.
 	healthRefresherStarted atomic.Bool
 
@@ -211,6 +219,30 @@ func (s *Server) SetClock(c clock.Clock) {
 	}
 	s.clk.Set(c)
 	s.started = c.Now()
+}
+
+// dbIntegrityState is one immutable boot-integrity stamp: the probe status
+// (database.IntegrityStatusOK / FAILED / UNKNOWN) and the verbatim probe
+// detail. Replaced wholesale by SetDBIntegrity; never mutated in place.
+type dbIntegrityState struct {
+	status string
+	detail string
+}
+
+// SetDBIntegrity installs the boot-time database integrity probe outcome
+// (QA-CHS-195) that /api/v1/health serves as db_integrity. The value comes
+// from process memory (database.InitDBChecked), never from a live query: the
+// endpoint's DB budget is for the health computes only, and a full
+// quick_check walk must never queue behind (or block) the hot path. An
+// unknown status value is coerced to "unknown" — never a fabricated "ok".
+// detail is non-empty only for failed/unknown probes.
+func (s *Server) SetDBIntegrity(status, detail string) {
+	switch status {
+	case database.IntegrityStatusOK, database.IntegrityStatusFailed, database.IntegrityStatusUnknown:
+	default:
+		status = database.IntegrityStatusUnknown
+	}
+	s.dbIntegrity.Store(&dbIntegrityState{status: status, detail: detail})
 }
 
 // SetObservatorySnapshot wires the dashboard-side collector behind
@@ -461,9 +493,24 @@ func (s *Server) health(w http.ResponseWriter, r *http.Request) {
 		lastEvalStr = lastEval.UTC().Format(time.RFC3339)
 		evalAge = s.clock().Since(lastEval).Seconds()
 	}
+	// QA-CHS-195: the boot integrity probe stamp. Served from process memory
+	// (see SetDBIntegrity) so the hot path never pays for it. "unknown" is the
+	// honest no-probe value — `db: connected` alone must never be the only db
+	// signal. When the probe FAILED the overall status degrades, so a watcher
+	// keying on "status" also sees the damage.
+	integrityStatus := database.IntegrityStatusUnknown
+	integrityDetail := ""
+	overallStatus := "ok"
+	if st := s.dbIntegrity.Load(); st != nil {
+		integrityStatus = st.status
+		integrityDetail = st.detail
+		if integrityStatus == database.IntegrityStatusFailed {
+			overallStatus = "degraded"
+		}
+	}
 	httpCount, execCount := s.loop.SpawnMethodCounts()
-	writeJSON(w, 200, map[string]interface{}{
-		"status": "ok",
+	payload := map[string]interface{}{
+		"status": overallStatus,
 		// SCHED-GAP-1738: the scheduler's own identity — the same id the
 		// federation envelope carries as "peer". Without this, an operator
 		// probing /api/v1/health cannot tell WHICH scheduler answered.
@@ -498,7 +545,15 @@ func (s *Server) health(w http.ResponseWriter, r *http.Request) {
 		// a fresh/dry fleet carries the empty map. PERF-001-R3-R3: served
 		// from the warm snapshot when one exists.
 		"stall_census": stall,
-	})
+		// QA-CHS-195: boot integrity probe verdict (ok|failed|unknown) plus
+		// the verbatim probe detail — the failing page/tree and the probe
+		// policy (page budget) live HERE, next to the corrupted thing, on
+		// the surface the ops watchdog already watches. Present on every
+		// response; "unknown" means the boot probe did not issue a verdict.
+		"db_integrity":        integrityStatus,
+		"db_integrity_detail": integrityDetail,
+	}
+	writeJSON(w, 200, payload)
 }
 
 // live is the DB-free liveness probe (SCHED-GAP-204-A). The daemon opens ONE
