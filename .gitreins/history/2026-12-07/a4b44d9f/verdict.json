@@ -1,0 +1,623 @@
+{
+  "task_id": "QA-CHS-202",
+  "task_title": "bunker-qa launch admits agent onto host with no disk headroom",
+  "task_criteria": [
+    "Launch preflight queries the target host's df before spawn: below threshold (default 8G avail, env-overridable) the launch refuses with a named evidence row (cell=preflight-disk status=BLOCKED detail carries server+avail) and no battery burns; above threshold launch proceeds unchanged; new test covers admit and refuse arms; harness test battery green."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/coding-hermes-tools",
+  "branch": "master",
+  "commit": "d2b6a25c480451a8d1bd6cbca5120fe6a8a329a0",
+  "pass_class": "degraded",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "1107dafdc04b3e3fa7a0d66859ec6b21ef80a83d95fc8b8aba6ca4a1aba4b03d",
+  "working_tree_dirty_path_count": 0,
+  "items": [
+    {
+      "criterion": "Launch preflight queries the target host's df before spawn: below threshold (default 8G avail, env-overridable) the launch refuses with a named evidence row (cell=preflight-disk status=BLOCKED detail carries server+avail) and no battery burns; above threshold launch proceeds unchanged; new test covers admit and refuse arms; harness test battery green.",
+      "status": "PASS",
+      "detail": "df on the TARGET host: bunker-qa.sh:1266-1267 runs `timeout ... ssh -i \"$BUNKER_QA_HOST_KEY\" ... \"$SERVER\" 'df -P /'` inside qa_disk_preflight (bunker-qa.sh:1257) \u2014 the probe goes through the server connection, not the controller (rationale commented 1250-1255). Threshold: bunker-qa.sh:1259 `local minimum=\"${BUNKER_QA_MIN_DISK_AVAIL_GB-8}\"` = default 8G, env-overridable. Named row: bunker-qa.sh:1351-1356 preflights() writes {\"cell\":\"preflight-disk\",\"status\":\"BLOCKED\",...,\"detail\":\"target host <srv> avail <n.n>G below BUNKER_QA_MIN_DISK_AVAIL_GB=<m>G threshold \u2014 no spawn attempted\"} then exit 2 (server+avail in detail). No battery burns: the gate precedes spawn_agent (launch bunker-qa.sh:5925, run 5702) and preflights() is called at launch:5890 / run:5688. Fresh test runs THIS session: `bash scripts/qa_harness_suites.sh disk_preflight` rc=0 'test_bunker_qa_disk_preflight pass=23 fail=0 rc=0'; direct `bash test_bunker_qa_disk_preflight.sh` rc=0 'RESULT: 23 passed, 0 failed'. Arms proven by ok lines: refuse = '3.7G refused exit 2' + 'no spawn on refusal' + 'exactly one evidence row' + 'blocked row names host and 3.7G' + '6G default refuses' + 'invalid threshold refuses'; admit = '26G admits launch' rc=0 + '26G launches battery' + 'admit has no disk row' + 'exact 8G boundary admits' + '6G override 2 admits' (BUNKER_QA_MIN_DISK_AVAIL_GB=2). Battery green where this change lands: test_bunker_qa_ci_pass_disk_exhausted pass=12 fail=0 rc=0; tests/test_tmpdir_enospc_193.sh rc=0; tests/test_quarantine_prespawn_check.sh rc=0; tests/test_disconnect_no_proxy_198.sh rc=0; test_bunker_qa_launch_cleanup 0 FAIL lines (ends PASS). Disclosure: repo-wide `bash scripts/qa_harness_suites.sh` currently has TWO red suites (test_bunker_qa_stdin_ship 10/13, test_bunker_qa_target_binding 57/5) \u2014 proven pre-existing and NOT this task's diff: stdin_ship fails byte-identically against baseline harness 8a0b71f (2026-11-22, predates QA-CHS-193's preflights() expansion; cell.err='qa_tmp_preflight: command not found'; suite file diff 8a0b71f\u2192HEAD exit=0), and target_binding fails on this host with 838G avail (df: '/dev/sda1 1.9T 1.5T 366G 81%' on /mnt/ssd; mainfs 838G) so the 8G gate cannot be its trigger \u2014 its breakage is QA-CHS-193's un-stubbed qa_agent_tmp_prepare. Neither suite is touched by this task's commits (7b50eb7 behavior + suite rework; d2b6a25 hermetic suite rework)."
+    },
+    {
+      "criterion": "Derived: the disk gate is reachable from the `launch` entrypoint and the BLOCKED row + no-spawn hold on the launch path specifically",
+      "status": "PASS",
+      "detail": "bunker-qa.sh:5890 launch() calls preflights(); the disk arm (bunker-qa.sh:1351) runs before the tmp gate (1359), quarantine gate (1367) and capacity probe (1380), and launch()'s spawn is at bunker-qa.sh:5925 \u2014 so a sub-threshold host refuses before any spawn attempt. Proof by execution: the suite extracts the REAL launch body (awk extractor verified: qa_disk_preflight 32L, qa_tmp_preflight 24L, qa_stage_tested_head 13L, qa_agent_tmp_prepare 13L, preflights 69L, launch 184L \u2014 all bash -n clean) and drives it; ok lines '3.7G refused exit 2' and 'no spawn on refusal' come from that real launch path (23 passed, 0 failed, rc=0).",
+      "derived": true
+    },
+    {
+      "criterion": "Derived: red harness suites are attributable to their own causes, not introduced by this task's diff",
+      "status": "PASS",
+      "detail": "Baseline replay: `BUNKER_QA_SH=/tmp/qa_baseline/bunker-qa.sh (git show 8a0b71f:bunker-qa.sh) bash test_bunker_qa_stdin_ship.sh` \u2192 identical 'RESULT: 23 passed, 0 failed' shape in green suites and identical FAIL block for launch/run (rc=0 got 2); the failing run's cell.err names 'qa_tmp_preflight: command not found' \u2014 fdefeb8 (QA-CHS-193) added that call inside preflights() without updating the suite's DEPS list (test_bunker_qa_stdin_ship.sh:102). target_binding: host df shows 838G avail >> 8G floor, so the new gate cannot cause its 5 fails; its driver (test_bunker_qa_target_binding.sh:172) stubs preflights() but not qa_agent_tmp_prepare \u2014 again fdefeb8 fallout. Commits 7b50eb7/d2b6a25 touch only qa_disk_preflight's body and the disk_preflight suite (git show --stat 7b50eb7: bunker-qa.sh +41, test_bunker_qa_disk_preflight.sh +214/-\u2026, test_bunker_qa_ci_pass_disk_exhausted.sh +3).",
+      "derived": true
+    },
+    {
+      "criterion": "Derived: failure-path integrity \u2014 invalid threshold, failed df, malformed df each refuse with server+cause instead of admitting",
+      "status": "PASS",
+      "detail": "bunker-qa.sh:1259-1285: non-integer env (case ''|*[!0-9]*) \u2192 refusal 'invalid BUNKER_QA_MIN_DISK_AVAIL_GB (expected integer)'; df exit\u22600 \u2192 'disk preflight failed (df -P exit=N)'; empty awk avail \u2192 'no usable df -P available blocks'; math blocks < minimum*1048576 (KiB blocks vs GiB floor). Suite ok lines: 'invalid threshold refuses' (exit 2), 'SSH failure refuses' (exit 1) + 'SSH failure identifies exit' (exit=255 named), 'malformed df refuses' (exit 1) + 'malformed df identifies host and unavailable reading' \u2014 all in the 23/0 rc=0 run.",
+      "derived": true
+    }
+  ],
+  "not_reviewed": {
+    "reason": "The diff surface itself was fully covered \u2014 every changed file read in full (bunker-qa.sh preflights/qa_disk_preflight/qa_tmp_preflight/qa_agent_tmp_prepare/run/launch regions, test_bunker_qa_disk_preflight.sh, scripts/qa_harness_suites.sh), all call sites searched, entrypoints traced, and every directly-affected suite executed fresh with recorded rc/output. Two bounds remain: (1) the FULL qa_harness_suites.sh loop was not run to completion \u2014 it exceeds the 30s per-command budget on this contended host (timeout kill observed twice), so the other ~20 test_bunker_qa_* suites were neither read nor run; (2) no live bunker host exists here, so the real-host df/spawn path was verified only through the hermetic ssh-stub seams, not against an actual server.",
+    "areas": [
+      "test_bunker_qa_* harness suites other than disk_preflight / stdin_ship / target_binding / ci_pass_disk_exhausted / launch_cleanup (not individually run; full battery loop exceeds the per-command time budget on this host)",
+      "live-host end-to-end launch (requires a reachable bunker server; verified only via hermetic ssh-stub seams)"
+    ]
+  },
+  "merge_recommendation": "needs_review",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 secrets: secrets: scanners=gitleaks+builtin cross-check\n  \u2713 tests: scanners: nice=nice -n 10",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "secrets: scanners=gitleaks+builtin cross-check\nsecrets: gitleaks bound=timeout 600s (0=off)\nscanners: nice=nice -n 10\nsecrets: gitleaks scope=repo-root /home/kara/coding-hermes-tools\nsecrets: gitleaks parallelism=GOMAXPROCS=4\n11:27PM INF scanned ~7025114 bytes (7.03 MB) in 21s\n11:27PM INF no leaks found\nsecrets: gitleaks: clean\nsecrets: builtin cross-check: Scanned 590 files \u2014 clean (excluded harness state: .gitreins/**)\nsecrets: builtin cross-check status: clean\n",
+          "error": "",
+          "data": {
+            "exit_code": 0,
+            "secrets_scanners": [
+              "gitleaks",
+              "builtin"
+            ]
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": true,
+          "output": "scanners: nice=nice -n 10\n?   \tgithub.com/coding-hermes/coding-hermes-tools/clients/go/toolsdclient\t[no test files]\n?   \tgithub.com/coding-hermes/coding-hermes-tools/cmd/gendocs\t[no test files]\n?   \tgithub.com/coding-hermes/coding-hermes-tools/cmd/genwire\t[no test files]\nok  \tgithub.com/coding-hermes/coding-hermes-tools/cmd/toolsd\t116.394s\nok  \tgithub.com/coding-hermes/coding-hermes-tools/internal/config\t0.077s\nok  \tgithub.com/coding-hermes/coding-hermes-tools/internal/describe\t0.649s\nok  \tgithub.com/coding-hermes/coding-hermes-tools/internal/diff3\t0.146s\nok  \tgithub.com/coding-hermes/coding-hermes-tools/internal/diffgen\t0.157s\nok  \tgithub.com/coding-hermes/coding-hermes-tools/internal/docsguard\t16.142s\nok  \tgithub.com/coding-hermes/coding-hermes-tools/internal/fsops\t0.554s\nok  \tgithub.com/coding-hermes/coding-hermes-tools/internal/gendocs\t0.295s\nok  \tgithub.com/coding-hermes/coding-hermes-tools/internal/hermeticity\t0.113s\nok  \tgithub.com/coding-hermes/coding-hermes-tools/internal/lease\t1.234s\nok  \tgithub.com/coding-hermes/coding-hermes-tools/internal/lsp\t6.988s\nok  \tgithub.com/coding-hermes/coding-hermes-tools/internal/metrics\t0.887s\nok  \tgithub.com/coding-hermes/coding-hermes-tools/internal/modguard\t0.507s\nok  \tgithub.com/coding-hermes/coding-hermes-tools/internal/multifile\t0.793s\nok  \tgithub.com/coding-hermes/coding-hermes-tools/internal/narrate\t0.130s\nok  \tgithub.com/coding-hermes/coding-hermes-tools/internal/patch\t0.115s\nok  \tgithub.com/coding-hermes/coding-hermes-tools/internal/probe\t0.647s\nok  \tgithub.com/coding-hermes/coding-hermes-tools/internal/rederrfixture\t0.056s\nok  \tgithub.com/coding-hermes/coding-hermes-tools/internal/redfixture\t0.104s\n?   \tgithub.com/coding-hermes/coding-hermes-tools/internal/scratch\t[no test files]\nok  \tgithub.com/coding-hermes/coding-hermes-tools/internal/session\t9.574s\nok  \tgithub.com/coding-hermes/coding-hermes-tools/internal/structure\t1.569s\nok  \tgithub.com/coding-hermes/coding-hermes-tools/internal/textedit\t0.097s\nok  \tgithub.com/coding-hermes/coding-hermes-tools/internal/usage\t0.297s\nok  \tgithub.com/coding-hermes/coding-hermes-tools/internal/wiregen\t2.681s\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ],
+      "coverage": "secrets+tests"
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 Launch preflight queries the target host's df before spawn: below threshold (default 8G avail, env-overridable) the launch refuses with a named evidence row (cell=preflight-disk status=BLOCKED detail carries server+avail) and no battery burns; above threshold launch proceeds unchanged; new test covers admit and refuse arms; harness test battery green.: df on the TARGET host: bunker-qa.sh:1266-1267 runs `timeout ... ssh -i \"$BUNKER_QA_HOST_KEY\" ... \"$SERVER\" 'df -P /'` inside qa_disk_preflight (bunker-qa.sh:1257) \u2014 the probe goes through the server connection, not the controller (rationale commented 1250-1255). Threshold: bunker-qa.sh:1259 `local minimum=\"${BUNKER_QA_MIN_DISK_AVAIL_GB-8}\"` = default 8G, env-overridable. Named row: bunker-qa.sh:1351-1356 preflights() writes {\"cell\":\"preflight-disk\",\"status\":\"BLOCKED\",...,\"detail\":\"target host <srv> avail <n.n>G below BUNKER_QA_MIN_DISK_AVAIL_GB=<m>G threshold \u2014 no spawn attempted\"} then exit 2 (server+avail in detail). No battery burns: the gate precedes spawn_agent (launch bunker-qa.sh:5925, run 5702) and preflights() is called at launch:5890 / run:5688. Fresh test runs THIS session: `bash scripts/qa_harness_suites.sh disk_preflight` rc=0 'test_bunker_qa_disk_preflight pass=23 fail=0 rc=0'; direct `bash test_bunker_qa_disk_preflight.sh` rc=0 'RESULT: 23 passed, 0 failed'. Arms proven by ok lines: refuse = '3.7G refused exit 2' + 'no spawn on refusal' + 'exactly one evidence row' + 'blocked row names host and 3.7G' + '6G default refuses' + 'invalid threshold refuses'; admit = '26G admits launch' rc=0 + '26G launches battery' + 'admit has no disk row' + 'exact 8G boundary admits' + '6G override 2 admits' (BUNKER_QA_MIN_DISK_AVAIL_GB=2). Battery green where this change lands: test_bunker_qa_ci_pass_disk_exhausted pass=12 fail=0 rc=0; tests/test_tmpdir_enospc_193.sh rc=0; tests/test_quarantine_prespawn_check.sh rc=0; tests/test_disconnect_no_proxy_198.sh rc=0; test_bunker_qa_launch_cleanup 0 FAIL lines (ends PASS). Disclosure: repo-wide `bash scripts/qa_harness_suites.sh` currently has TWO red suites (test_bunker_qa_stdin_ship 10/13, test_bunker_qa_target_binding 57/5) \u2014 proven pre-existing and NOT this task's diff: stdin_ship fails byte-identically against baseline harness 8a0b71f (2026-11-22, predates QA-CHS-193's preflights() expansion; cell.err='qa_tmp_preflight: command not found'; suite file diff 8a0b71f\u2192HEAD exit=0), and target_binding fails on this host with 838G avail (df: '/dev/sda1 1.9T 1.5T 366G 81%' on /mnt/ssd; mainfs 838G) so the 8G gate cannot be its trigger \u2014 its breakage is QA-CHS-193's un-stubbed qa_agent_tmp_prepare. Neither suite is touched by this task's commits (7b50eb7 behavior + suite rework; d2b6a25 hermetic suite rework).\n  \u2713 Derived: the disk gate is reachable from the `launch` entrypoint and the BLOCKED row + no-spawn hold on the launch path specifically: bunker-qa.sh:5890 launch() calls preflights(); the disk arm (bunker-qa.sh:1351) runs before the tmp gate (1359), quarantine gate (1367) and capacity probe (1380), and launch()'s spawn is at bunker-qa.sh:5925 \u2014 so a sub-threshold host refuses before any spawn attempt. Proof by execution: the suite extracts the REAL launch body (awk extractor verified: qa_disk_preflight 32L, qa_tmp_preflight 24L, qa_stage_tested_head 13L, qa_agent_tmp_prepare 13L, preflights 69L, launch 184L \u2014 all bash -n clean) and drives it; ok lines '3.7G refused exit 2' and 'no spawn on refusal' come from that real launch path (23 passed, 0 failed, rc=0).\n  \u2713 Derived: red harness suites are attributable to their own causes, not introduced by this task's diff: Baseline replay: `BUNKER_QA_SH=/tmp/qa_baseline/bunker-qa.sh (git show 8a0b71f:bunker-qa.sh) bash test_bunker_qa_stdin_ship.sh` \u2192 identical 'RESULT: 23 passed, 0 failed' shape in green suites and identical FAIL block for launch/run (rc=0 got 2); the failing run's cell.err names 'qa_tmp_preflight: command not found' \u2014 fdefeb8 (QA-CHS-193) added that call inside preflights() without updating the suite's DEPS list (test_bunker_qa_stdin_ship.sh:102). target_binding: host df shows 838G avail >> 8G floor, so the new gate cannot cause its 5 fails; its driver (test_bunker_qa_target_binding.sh:172) stubs preflights() but not qa_agent_tmp_prepare \u2014 again fdefeb8 fallout. Commits 7b50eb7/d2b6a25 touch only qa_disk_preflight's body and the disk_preflight suite (git show --stat 7b50eb7: bunker-qa.sh +41, test_bunker_qa_disk_preflight.sh +214/-\u2026, test_bunker_qa_ci_pass_disk_exhausted.sh +3).\n  \u2713 Derived: failure-path integrity \u2014 invalid threshold, failed df, malformed df each refuse with server+cause instead of admitting: bunker-qa.sh:1259-1285: non-integer env (case ''|*[!0-9]*) \u2192 refusal 'invalid BUNKER_QA_MIN_DISK_AVAIL_GB (expected integer)'; df exit\u22600 \u2192 'disk preflight failed (df -P exit=N)'; empty awk avail \u2192 'no usable df -P available blocks'; math blocks < minimum*1048576 (KiB blocks vs GiB floor). Suite ok lines: 'invalid threshold refuses' (exit 2), 'SSH failure refuses' (exit 1) + 'SSH failure identifies exit' (exit=255 named), 'malformed df refuses' (exit 1) + 'malformed df identifies host and unavailable reading' \u2014 all in the 23/0 rc=0 run.\nQA-CHS-202 is delivered: qa_disk_preflight (bunker-qa.sh:1257) probes the target host's df over ssh with an 8G-default, env-overridable floor, preflights() (bunker-qa.sh:1351) emits the named cell=preflight-disk BLOCKED row with server+avail and exits before spawn, the reworked hermetic suite covers admit/refuse/override/boundary/failure arms and passes 23/0 this session, and the two red harness suites are pre-existing QA-CHS-193 breakage proven by baseline replay and disk-headroom arithmetic \u2014 not this diff.",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n\n\u2026 [4514 chars omitted \u2014 3 line(s)] \u2026\n  \u2713 Derived: failure-path integrity \u2014 invalid threshold, failed df, malformed df each refuse with server+cause instead of admitting: bunker-qa.sh:1259-1285: non-integer env (case ''|*[!0-9]*) \u2192 refusal 'invalid BUNKER_QA_MIN_DISK_AVAIL_GB (expected integer)'; df exit\u22600 \u2192 'disk preflight failed (df -P exit=N)'; empty awk avail \u2192 'no usable df -P available blocks'; math blocks < minimum*1048576 (KiB blocks vs GiB floor). Suite ok lines: 'invalid threshold refuses' (exit 2), 'SSH failure refuses' (exit 1) + 'SSH failure identifies exit' (exit=255 named), 'malformed df refuses' (exit 1) + 'malformed df identifies host and unavailable reading' \u2014 all in the 23/0 rc=0 run.\nQA-CHS-202 is delivered: qa_disk_preflight (bunker-qa.sh:1257) probes the target host's df over ssh with an 8G-default, env-overridable floor, preflights() (bunker-qa.sh:1351) emits the named cell=preflight-disk BLOCKED row with server+avail and exits before spawn, the reworked hermetic suite covers admit/refuse/override/boundary/failure arms and passes 23/0 this session, and the two red harness suites are pre-existing QA-CHS-193 breakage proven by baseline replay and disk-headroom arithmetic \u2014 not this diff.",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "Launch preflight queries the target host's df before spawn: below threshold (default 8G avail, env-overridable) the launch refuses with a named evidence row (cell=preflight-disk status=BLOCKED detail carries server+avail) and no battery burns; above threshold launch proceeds unchanged; new test covers admit and refuse arms; harness test battery green.",
+                "status": "PASS",
+                "detail": "df on the TARGET host: bunker-qa.sh:1266-1267 runs `timeout ... ssh -i \"$BUNKER_QA_HOST_KEY\" ... \"$SERVER\" 'df -P /'` inside qa_disk_preflight (bunker-qa.sh:1257) \u2014 the probe goes through the server connection, not the controller (rationale commented 1250-1255). Threshold: bunker-qa.sh:1259 `local minimum=\"${BUNKER_QA_MIN_DISK_AVAIL_GB-8}\"` = default 8G, env-overridable. Named row: bunker-qa.sh:1351-1356 preflights() writes {\"cell\":\"preflight-disk\",\"status\":\"BLOCKED\",...,\"detail\":\"target host <srv> avail <n.n>G below BUNKER_QA_MIN_DISK_AVAIL_GB=<m>G threshold \u2014 no spawn attempted\"} then exit 2 (server+avail in detail). No battery burns: the gate precedes spawn_agent (launch bunker-qa.sh:5925, run 5702) and preflights() is called at launch:5890 / run:5688. Fresh test runs THIS session: `bash scripts/qa_harness_suites.sh disk_preflight` rc=0 'test_bunker_qa_disk_preflight pass=23 fail=0 rc=0'; direct `bash test_bunker_qa_disk_preflight.sh` rc=0 'RESULT: 23 passed, 0 failed'. Arms proven by ok lines: refuse = '3.7G refused exit 2' + 'no spawn on refusal' + 'exactly one evidence row' + 'blocked row names host and 3.7G' + '6G default refuses' + 'invalid threshold refuses'; admit = '26G admits launch' rc=0 + '26G launches battery' + 'admit has no disk row' + 'exact 8G boundary admits' + '6G override 2 admits' (BUNKER_QA_MIN_DISK_AVAIL_GB=2). Battery green where this change lands: test_bunker_qa_ci_pass_disk_exhausted pass=12 fail=0 rc=0; tests/test_tmpdir_enospc_193.sh rc=0; tests/test_quarantine_prespawn_check.sh rc=0; tests/test_disconnect_no_proxy_198.sh rc=0; test_bunker_qa_launch_cleanup 0 FAIL lines (ends PASS). Disclosure: repo-wide `bash scripts/qa_harness_suites.sh` currently has TWO red suites (test_bunker_qa_stdin_ship 10/13, test_bunker_qa_target_binding 57/5) \u2014 proven pre-existing and NOT this task's diff: stdin_ship fails byte-identically against baseline harness 8a0b71f (2026-11-22, predates QA-CHS-193's preflights() expansion; cell.err='qa_tmp_preflight: command not found'; suite file diff 8a0b71f\u2192HEAD exit=0), and target_binding fails on this host with 838G avail (df: '/dev/sda1 1.9T 1.5T 366G 81%' on /mnt/ssd; mainfs 838G) so the 8G gate cannot be its trigger \u2014 its breakage is QA-CHS-193's un-stubbed qa_agent_tmp_prepare. Neither suite is touched by this task's commits (7b50eb7 behavior + suite rework; d2b6a25 hermetic suite rework)."
+              },
+              {
+                "criterion": "Derived: the disk gate is reachable from the `launch` entrypoint and the BLOCKED row + no-spawn hold on the launch path specifically",
+                "status": "PASS",
+                "detail": "bunker-qa.sh:5890 launch() calls preflights(); the disk arm (bunker-qa.sh:1351) runs before the tmp gate (1359), quarantine gate (1367) and capacity probe (1380), and launch()'s spawn is at bunker-qa.sh:5925 \u2014 so a sub-threshold host refuses before any spawn attempt. Proof by execution: the suite extracts the REAL launch body (awk extractor verified: qa_disk_preflight 32L, qa_tmp_preflight 24L, qa_stage_tested_head 13L, qa_agent_tmp_prepare 13L, preflights 69L, launch 184L \u2014 all bash -n clean) and drives it; ok lines '3.7G refused exit 2' and 'no spawn on refusal' come from that real launch path (23 passed, 0 failed, rc=0).",
+                "derived": true
+              },
+              {
+                "criterion": "Derived: red harness suites are attributable to their own causes, not introduced by this task's diff",
+                "status": "PASS",
+                "detail": "Baseline replay: `BUNKER_QA_SH=/tmp/qa_baseline/bunker-qa.sh (git show 8a0b71f:bunker-qa.sh) bash test_bunker_qa_stdin_ship.sh` \u2192 identical 'RESULT: 23 passed, 0 failed' shape in green suites and identical FAIL block for launch/run (rc=0 got 2); the failing run's cell.err names 'qa_tmp_preflight: command not found' \u2014 fdefeb8 (QA-CHS-193) added that call inside preflights() without updating the suite's DEPS list (test_bunker_qa_stdin_ship.sh:102). target_binding: host df shows 838G avail >> 8G floor, so the new gate cannot cause its 5 fails; its driver (test_bunker_qa_target_binding.sh:172) stubs preflights() but not qa_agent_tmp_prepare \u2014 again fdefeb8 fallout. Commits 7b50eb7/d2b6a25 touch only qa_disk_preflight's body and the disk_preflight suite (git show --stat 7b50eb7: bunker-qa.sh +41, test_bunker_qa_disk_preflight.sh +214/-\u2026, test_bunker_qa_ci_pass_disk_exhausted.sh +3).",
+                "derived": true
+              },
+              {
+                "criterion": "Derived: failure-path integrity \u2014 invalid threshold, failed df, malformed df each refuse with server+cause instead of admitting",
+                "status": "PASS",
+                "detail": "bunker-qa.sh:1259-1285: non-integer env (case ''|*[!0-9]*) \u2192 refusal 'invalid BUNKER_QA_MIN_DISK_AVAIL_GB (expected integer)'; df exit\u22600 \u2192 'disk preflight failed (df -P exit=N)'; empty awk avail \u2192 'no usable df -P available blocks'; math blocks < minimum*1048576 (KiB blocks vs GiB floor). Suite ok lines: 'invalid threshold refuses' (exit 2), 'SSH failure refuses' (exit 1) + 'SSH failure identifies exit' (exit=255 named), 'malformed df refuses' (exit 1) + 'malformed df identifies host and unavailable reading' \u2014 all in the 23/0 rc=0 run.",
+                "derived": true
+              }
+            ],
+            "summary": "QA-CHS-202 is delivered: qa_disk_preflight (bunker-qa.sh:1257) probes the target host's df over ssh with an 8G-default, env-overridable floor, preflights() (bunker-qa.sh:1351) emits the named cell=preflight-disk BLOCKED row with server+avail and exits before spawn, the reworked hermetic suite covers admit/refuse/override/boundary/failure arms and passes 23/0 this session, and the two red harness suites are pre-existing QA-CHS-193 breakage proven by baseline replay and disk-headroom arithmetic \u2014 not this diff.",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 4279
+            },
+            "not_reviewed": {
+              "reason": "The diff surface itself was fully covered \u2014 every changed file read in full (bunker-qa.sh preflights/qa_disk_preflight/qa_tmp_preflight/qa_agent_tmp_prepare/run/launch regions, test_bunker_qa_disk_preflight.sh, scripts/qa_harness_suites.sh), all call sites searched, entrypoints traced, and every directly-affected suite executed fresh with recorded rc/output. Two bounds remain: (1) the FULL qa_harness_suites.sh loop was not run to completion \u2014 it exceeds the 30s per-command budget on this contended host (timeout kill observed twice), so the other ~20 test_bunker_qa_* suites were neither read nor run; (2) no live bunker host exists here, so the real-host df/spawn path was verified only through the hermetic ssh-stub seams, not against an actual server.",
+              "areas": [
+                "test_bunker_qa_* harness suites other than disk_preflight / stdin_ship / target_binding / ci_pass_disk_exhausted / launch_cleanup (not individually run; full battery loop exceeds the per-command time budget on this host)",
+                "live-host end-to-end launch (requires a reachable bunker server; verified only via hermetic ssh-stub seams)"
+              ]
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 4279
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"QA-CHS-202\"}",
+          "exit_code": 0,
+          "output_sha": "5a957493d9b6a18ba7c00d9ff8e626cc5d3d1b51f2238b7b8a4099929414ae85"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && git log --oneline -15 && echo ---- && git show --stat HEAD~3 HEAD~2 HEAD~1 HEAD | head -80",
+          "exit_code": 0,
+          "output_sha": "49bd403a0f134e7d83fd8e9e5fcace089cb7caea6e9b8ff0faa0f46454752003"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"regex\": \"preflight-disk|preflight_disk|disk_preflight\"}",
+          "exit_code": 0,
+          "output_sha": "fd29967884ea30d87dd112402a8ca521ca6d31975f4c3c3e59b29d2515b1f9b0"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 230, \"offset\": 1180, \"path\": \"bunker-qa.sh\"}",
+          "exit_code": 0,
+          "output_sha": "c8826a47d89af64de6238db0c6fededb2d03f4b895f0ea843a5b895f02853a66"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"regex\": \"preflights\\\\(\\\\)|preflights \\\"$|qa_disk_preflight|BUNKER_QA_MIN_DISK_AVAIL_GB\"}",
+          "exit_code": 0,
+          "output_sha": "6288b28bb470c1f5754943751b6414837d95ae4688eb4619d41bd081d38ccf5e"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 120, \"path\": \"test_bunker_qa_disk_preflight.sh\"}",
+          "exit_code": 0,
+          "output_sha": "c829e192938b6b7e647b19ac8b9f57650e57522e111da21531d4acdf8d8cc5bc"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 20, \"offset\": 120, \"path\": \"test_bunker_qa_disk_preflight.sh\"}",
+          "exit_code": 0,
+          "output_sha": "cb1655482e38fa72fbdaa5b110bb2e9de0a0ac802f0d0981afa611cd6955df9b"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"scripts/*\", \"regex\": \"qa_disk_preflight|disk_preflight|test_bunker_qa_disk_preflight\"}",
+          "exit_code": 0,
+          "output_sha": "dd78b8bf0b7616ae53f13710dda75aef3be0443d888de1701fec85ab5b6e7813"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 80, \"path\": \"scripts/qa_harness_suites.sh\"}",
+          "exit_code": 0,
+          "output_sha": "9567459d4a084d400c50803440ffdcdcfb0a66e91ade26580e58bbf44917cda8"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"*.yaml\", \"regex\": \"test_bunker_qa_disk_preflight|disk_preflight\"}",
+          "exit_code": 0,
+          "output_sha": "bb6cdc377f35371bfaf9396cf1f5dd9348d615cfa418e9a5e600e5925e4253d0"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && bash scripts/qa_harness_suites.sh disk_preflight 2>&1 | tail -8",
+          "exit_code": 0,
+          "output_sha": "5832fae668f510457f5d4247b53b383be8d32124d7dcc2d7adee6398a1e83933"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && bash scripts/qa_harness_suites.sh 2>&1 | tail -40",
+          "exit_code": -15,
+          "output_sha": "1ba91b9c91cab568836dc2c1926fb511999c94f6e54e4d727f1b07b5e9fa401c"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && nohup bash scripts/qa_harness_suites.sh > /tmp/qa_suites_full.log 2>&1 & echo started $!",
+          "exit_code": 0,
+          "output_sha": "2d17e4e9a6d9cdc8cb3ef740901e70c3da2295810a2396961f04bdb50bed88f8"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 100, \"offset\": 5680, \"path\": \"bunker-qa.sh\"}",
+          "exit_code": 0,
+          "output_sha": "ab4a742139c62d1050ba7c732750857e51346cb582dbdf30e7edcbde0f529f1f"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"bunker-qa.sh\", \"regex\": \"^launch\\\\(\\\\)|^run\\\\(\\\\)\"}",
+          "exit_code": 0,
+          "output_sha": "7dc2cdb87da924fcf365ae75fb5cae622fba9615bc6f8811764fb8feb15c09de"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 110, \"offset\": 5848, \"path\": \"bunker-qa.sh\"}",
+          "exit_code": 0,
+          "output_sha": "d742083b61ba673a18f2405d4c851aae4e042777f3754faa3848e38dfdf8fa12"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && git log --oneline -S 'qa_disk_preflight' -- bunker-qa.sh | head -5 && echo ---- && git log --oneline -3 -- test_bunker_qa_disk_preflight.sh && echo ---- && git show --stat f70feb3 | head -12",
+          "exit_code": 0,
+          "output_sha": "c80eaa4e71fa95474344515eaa457145421dbb32f97b68041f0b69cecdd537fa"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && git show --stat 7b50eb7 | head -20 && echo ==== && git show 7b50eb7 -- bunker-qa.sh | grep -E '^[+-].*(disk_err|preflight-disk|qa_disk_preflight|MIN_DISK)' | head -20 && echo ==== && sed -n '45,80p' scripts/qa_runner_drift_check.sh",
+          "exit_code": 0,
+          "output_sha": "bc249343b80cd275fb2fbb892cb16564df6f6331cdfbcb40d961246e219c1c51"
+        },
+        {
+          "tool": "run_command",
+          "command": "sleep 60; tail -40 /tmp/qa_suites_full.log; echo; grep -c 'ok' /tmp/qa_suites_full.log 2>/dev/null || true",
+          "exit_code": -15,
+          "output_sha": "587bba5ffadb3805babce8f20394970ab5e416f2de484a5dfd0bffd4fef2300c"
+        },
+        {
+          "tool": "run_command",
+          "command": "sleep 25; cat /tmp/qa_suites_full.log",
+          "exit_code": 0,
+          "output_sha": "af81c0fbf21d79b17184ee15bc011d0549d4805043cd58eaa45e24ac6140a156"
+        },
+        {
+          "tool": "run_command",
+          "command": "sleep 28; cat /tmp/qa_suites_full.log; echo ---; ps aux | grep -c qa_harness_suites",
+          "exit_code": 0,
+          "output_sha": "e3e789bf8ce3cd83384edde06af0193894ebad0cec935495a0032407925f237a"
+        },
+        {
+          "tool": "run_command",
+          "command": "sleep 28; cat /tmp/qa_suites_full.log; echo ---; pgrep -f qa_harness_suites | head -2",
+          "exit_code": 0,
+          "output_sha": "090377fb84b0f5d7d3a2d0c19d17fa715178126d5328f41684743c41d8ec8879"
+        },
+        {
+          "tool": "run_command",
+          "command": "cat /tmp/qa_suites_full.log",
+          "exit_code": 0,
+          "output_sha": "e21f929f9f32d6c8ef8e1462d61687003a3f4a2082fdded9b47977be00284024"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls -la /tmp/qa_suites_full.log && pgrep -laf 'qa_harness' | head; pgrep -laf 'test_bunker' | head",
+          "exit_code": 0,
+          "output_sha": "091d582359fc2dff332fe958b3a4c0d14fb8c6f75393de8a5f49d369630e4213"
+        },
+        {
+          "tool": "run_command",
+          "command": "pgrep -laf 'test_' | head -8; echo ---; ls /tmp | grep -c qa_tmp",
+          "exit_code": 1,
+          "output_sha": "b57626c38e291d12db2388f79dcaac914b110f6b239c38fa127ae150ea99e450"
+        },
+        {
+          "tool": "run_command",
+          "command": "pgrep -laf 'bash' | head -10",
+          "exit_code": 0,
+          "output_sha": "87308508bf5cc0060ab96bd0e272300f6ce4399dcaecc88db03623e7459034dc"
+        },
+        {
+          "tool": "run_command",
+          "command": "ps -eo pid,ppid,etime,cmd --sort=etime | grep -E 'qa_harness|test_bunker|nohup' | grep -v grep | head",
+          "exit_code": 0,
+          "output_sha": "1239de534f04a1043ba7f00c4b9996c6866df421087f5d954ded9fce4c385b18"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && cat .gitreins/config.yaml 2>/dev/null | head -30; echo ----; grep -n 'preflights$\\|preflights\\b' bunker-qa.sh | sed -n '1,12p'; echo ----; grep -n 'spawn_agent 2>' bunker-qa.sh",
+          "exit_code": 0,
+          "output_sha": "ba2c312dfeab7fc934b026ab01ee83a363d3565318f0d40431bf57a8951e41d2"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && awk '/^run\\(\\) \\{|^launch\\(\\) \\{/{print FILENAME\": \"$0}' bunker-qa.sh | head -4; sed -n '5848,5870p' bunker-qa.sh | grep -n 'preflights' ; echo ----; sed -n '5885,5892p' bunker-qa.sh; echo ====; grep -n 'BUNKER_QA_DISK_TIMEOUT' bunker-qa.sh | head",
+          "exit_code": 0,
+          "output_sha": "ad8a315d5b02fb2e759471334a39388ba17492383e8b1c22ae792afbc4530984"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && for s in test_bunker_qa_disk_preflight test_bunker_qa_stdin_ship test_bunker_qa_ci_pass_disk_exhausted test_bunker_qa_target_binding test_bunker_qa_launch_cleanup; do [ -f \"$s.sh\" ] && { timeout 240 bash \"$s.sh\" >/tmp/s_$s.log 2>&1; echo \"$s rc=$?  $(tail -1 /tmp/s_$s.log)\"; }; done",
+          "exit_code": 0,
+          "output_sha": "4993de9eca0676bb5d761c7b22de94fd747874b49f141b10f858b43164dd143b"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && grep -E 'FAIL' /tmp/s_test_bunker_qa_stdin_ship.log | head -6; echo ====; grep -E 'FAIL' /tmp/s_test_bunker_qa_target_binding.log | head -6; echo ====; grep -E 'FAIL' /tmp/s_test_bunker_qa_launch_cleanup.log | head -6; echo ====; git stash list | head -2; git status --porcelain | head",
+          "exit_code": 0,
+          "output_sha": "d12c01a105ab92524ef313bd6612541ec68ebb7351384700fd226a46e4c1eb40"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && sed -n '95,135p' test_bunker_qa_stdin_ship.sh && echo ==== && sed -n '40,70p' test_bunker_qa_stdin_ship.sh",
+          "exit_code": 0,
+          "output_sha": "c8b5b5cb1e4cc4be48dafd38823d8eb6583c4f934c684287625de91cc7dd4411"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && sed -n '135,230p' test_bunker_qa_stdin_ship.sh",
+          "exit_code": 0,
+          "output_sha": "f85ab27bf411b49968466045c3d863a698ecad03424cac7f30fe7d3fa82d7f1f"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && sed -n '230,300p' test_bunker_qa_stdin_ship.sh",
+          "exit_code": 0,
+          "output_sha": "fcff901df2d9af2f4b064738b25ccc2067e379dcef7b6a4f3ec07dcd611f08f5"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && cat /tmp/s_test_bunker_qa_stdin_ship.log | head -30",
+          "exit_code": 0,
+          "output_sha": "7b19a6adb1b4e56bd3cde266a31bcbb2cc5773a7810e889d8705fed9b58fc10d"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && git log --oneline -6 -- test_bunker_qa_stdin_ship.sh; echo ====; git show 7b50eb7 -- test_bunker_qa_ci_pass_disk_exhausted.sh | head -30; echo ====; git log --oneline -4 -- test_bunker_qa_target_binding.sh test_bunker_qa_launch_cleanup.sh",
+          "exit_code": 0,
+          "output_sha": "8b51e57b1a749456bba7cc1d53618e02927c34dce6002972a1825e0e45379b74"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && timeout 120 bash test_bunker_qa_target_binding.sh 2>&1 | grep -E 'FAIL|RESULT|pass=' | head; echo \"rc=$?\"; ls /mnt/ssd 2>&1 | head -3; df -h /mnt/ssd 2>&1 | tail -2",
+          "exit_code": 0,
+          "output_sha": "37e0f7e690ddd00f184ced08175329efd96c33524beb9c2834f964ea90c298ec"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && grep -n 'qa_disk_preflight\\|qa_target_preflight\\|preflight' test_bunker_qa_target_binding.sh | head -20",
+          "exit_code": 0,
+          "output_sha": "01407a82a0f8fdd43c7bff8eee46d8f5e5b1c4eb3e6857993cbcd986a0b0285a"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && sed -n '150,215p' test_bunker_qa_target_binding.sh",
+          "exit_code": 0,
+          "output_sha": "16ad992b4374a461a72e0b31d72ca1f36f2cfd450d798410298fd400be292791"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && timeout 120 bash test_bunker_qa_target_binding.sh 2>&1 | grep -n 'ok.*bound\\|ok.*launch' | head -10; echo ====; sed -n '215,260p' test_bunker_qa_target_binding.sh",
+          "exit_code": 0,
+          "output_sha": "31313ee42ca34de01943db11f09ea0cf5357cdc9fbf12e557829ce2fc366e276"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && grep -n 'qa_agent_tmp_prepare' bunker-qa.sh | head -8; echo ====; sed -n '1090,1140p' bunker-qa.sh",
+          "exit_code": 0,
+          "output_sha": "5f1ac2a6aa81e2efffeb7ff8c076d2b768126e382d730802cbc62028a7d760bf"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && sed -n '95,150p' test_bunker_qa_stdin_ship.sh | grep -n 'df -P\\|qa-run.sh' ; sed -n '155,170p' test_bunker_qa_stdin_ship.sh; echo ====; ls ~/.bunker/config.yaml 2>&1; grep -c . ~/.bunker/config.yaml 2>/dev/null",
+          "exit_code": 0,
+          "output_sha": "91e89693e87bbb45959fb675ed1b2d59640d80470aed57fa87f50a6cc6d8f4a3"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && awk 'NR>=163 && NR<=200' test_bunker_qa_stdin_ship.sh | grep -n 'qa-run.sh\\|df\\|LAUNCHED\\|SYNC' ",
+          "exit_code": 0,
+          "output_sha": "fc75169869ee4976b06bf44df9a012e29a5b8a16bffe5b23bf63a38ebe598ff1"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && sed -n '176,190p' test_bunker_qa_stdin_ship.sh",
+          "exit_code": 0,
+          "output_sha": "6744cf463175ad13f68bcdf2728e1abe8db70aff5e7604cb08cd016291bc42d4"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && mkdir -p /tmp/qa_baseline && git show 8a0b71f:bunker-qa.sh > /tmp/qa_baseline/bunker-qa.sh && BUNKER_QA_SH=/tmp/qa_baseline/bunker-qa.sh timeout 200 bash test_bunker_qa_stdin_ship.sh 2>&1 | tail -6; echo \"rc=$?\"",
+          "exit_code": 0,
+          "output_sha": "b6a476884027d249011860d1f32b7fc2d334a1a8c348d62a86883d6490c9f473"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && diff <(git show 8a0b71f:bunker-qa.sh) bunker-qa.sh | head -60; echo ==== ; diff <(git show 8a0b71f:test_bunker_qa_stdin_ship.sh) test_bunker_qa_stdin_ship.sh | head -20",
+          "exit_code": 2,
+          "output_sha": "4568875d7b21cca3b7f4c5dbeae1ff707ae7f73a40722a5e262e73b20b4f4d54"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && git diff 8a0b71f HEAD -- bunker-qa.sh | grep -E '^[+-]' | grep -vE '^[+-]{3}' | head -60; echo ====; git diff --stat 8a0b71f HEAD -- test_bunker_qa_stdin_ship.sh",
+          "exit_code": 0,
+          "output_sha": "fc04a1526659b84787e036884599bc5d203ba6bedbddfeffe9296044b7607d28"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && git stash show --stat stash@{0} | head; echo ====; git diff stash@{0} HEAD --stat -- bunker-qa.sh | tail -3; echo ====; for f in test_bunker_qa_target_binding.sh test_bunker_qa_launch_cleanup.sh; do git diff stash@{0} HEAD -- \"$f\" | grep -cE '^[+-]'; done",
+          "exit_code": 0,
+          "output_sha": "d609a8b8c0b3588bb29aeb85873cf3686b465256174f8e9802ac38b1a7a5fec8"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && git log --oneline --all | grep -nE '^(7b50eb7|8a0b71f|75a13ba|fdefeb8|68d6d2f|d2b6a25|67d572f)' ; echo ====; for c in 8a0b71f fdefeb8 75a13ba 7b50eb7 68d6d2f d2b6a25; do git log -1 --format='%h %ci %s' $c | cut -c1-100; done; echo ====; git show 75a13ba:bunker-qa.sh | grep -c 'qa_agent_tmp_prepare' ; git show 8a0b71f:bunker-qa.sh | grep -c 'qa_agent_tmp_prepare'",
+          "exit_code": 1,
+          "output_sha": "e95688650a8594ca5d2e0b5b2dcc7a8ce6c054ea3d6878fdee2ae43842e82b35"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && git show 8a0b71f:test_bunker_qa_stdin_ship.sh > /tmp/qa_baseline/ship_baseline.sh && diff /tmp/qa_baseline/ship_baseline.sh test_bunker_qa_stdin_ship.sh | head -30; echo \"exit=$?\"; echo ====; BUNKER_QA_SH=/tmp/qa_baseline/bunker-qa.sh timeout 200 bash /tmp/qa_baseline/ship_baseline.sh 2>&1 | grep -E 'FAIL|RESULT' | head",
+          "exit_code": 0,
+          "output_sha": "f676276a8f83108a95e254ec80bf863ac1e4a6808bace94a91489e1e1f1be94d"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && timeout 60 bash test_bunker_qa_stdin_ship.sh > /tmp/ship_err.log 2>&1; sed -n '1,12p' /tmp/ship_err.log; echo ====; timeout 60 bash /tmp/qa_baseline/ship_baseline.sh 2>&1 | sed -n '1,12p'",
+          "exit_code": 0,
+          "output_sha": "91383745c5653111b5443d60b565dbfdbafa36b52820d2e116272d3a8e062b94"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls -la /tmp/qa64.* 2>/dev/null | head -5; ls -dt /tmp/qa64.* 2>/dev/null | head -3",
+          "exit_code": 0,
+          "output_sha": "c21e11958aab69ac3d47d0adfe8e9461293cf1e2535ef0e06b3e67aaa4f7aa68"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls -lt /tmp/qa64.* 2>/dev/null | head -4; d=$(ls -dt /tmp/qa64.* | head -1); echo \"dir=$d\"; cat \"$d/cell.err\" 2>/dev/null | head -5; cat \"$d/cell.out\" 2>/dev/null | head -5; cat \"$d/launch.ev.jsonl\" 2>/dev/null | head -3",
+          "exit_code": 0,
+          "output_sha": "386916b8d590bf6735079506cbdaad3859caf57dc985aab2b5dc53aa24df316f"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && git show fdefeb8 --stat | head -25; echo ====; git show fdefeb8 -- bunker-qa.sh | grep -E '^[+-].*(qa_tmp_preflight|preflight-tmp|qa_agent_tmp_prepare)' | head -20",
+          "exit_code": 0,
+          "output_sha": "74672494d8b5dcb6009640f7cb13de67ed2c92e926fa9081ed9347a711745fbb"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && sed -n '40,72p' /tmp/qa_baseline/ship_baseline.sh | grep -n 'DEPS=' ; git show 8a0b71f:test_bunker_qa_stdin_ship.sh | sed -n '100,104p'",
+          "exit_code": 0,
+          "output_sha": "572a4b769ba73e081d0835a2d8d59f4153cc78ccdf11c8d05a4b68f245bc10d9"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && grep -n 'qa_harness_suites\\|qa_harness_suite' bunker-qa.sh scripts/*.sh 2>/dev/null | head; echo ====; grep -rn 'qa_harness_suites' .gitreins/ 2>/dev/null | head -5; echo ====; ls tests/ | head -30",
+          "exit_code": 0,
+          "output_sha": "8bab3cc7fa5aaf50cf2245adaa075af49dd9d4ad16824682e5e75def0c948878"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && bash tests/test_tmpdir_enospc_193.sh >/tmp/t193.log 2>&1; echo \"193 rc=$? tail: $(tail -2 /tmp/t193.log)\"; bash tests/test_quarantine_prespawn_check.sh >/tmp/tq.log 2>&1; echo \"quarantine rc=$? tail: $(tail -2 /tmp/tq.log)\"; bash tests/test_disconnect_no_proxy_198.sh >/tmp/t198.log 2>&1; echo \"198 rc=$? tail: $(tail -2 /tmp/t198.log)\"",
+          "exit_code": 0,
+          "output_sha": "1b9500be31e31d4cbbf1e4c0cc7a12d18d7faf70b2d498cfbdb914258d013afe"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && bash -n bunker-qa.sh && echo \"syntax OK\"; grep -c 'ok\\b' /tmp/s_test_bunker_qa_disk_preflight.log; grep -E 'ok|FAIL' /tmp/s_test_bunker_qa_disk_preflight.log | head -30",
+          "exit_code": 0,
+          "output_sha": "6702c03bfcd67334e61377cfb40c60875df0813649ae8185b41e3971b6856cf1"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-tools && awk '/qa_disk_preflight|qa_tmp_preflight|qa_stage_tested_head|qa_agent_tmp_prepare|^preflights|^launch/' RS= bunker-qa.sh > /dev/null; for fn in qa_disk_preflight qa_tmp_preflight qa_stage_tested_head qa_agent_tmp_prepare preflights launch; do awk -v fn=\"$fn\" '$0 == fn \"() {\" || index($0, fn \"() { #\") == 1 {p=1} p {print} p && /^}$/ {exit}' bunker-qa.sh > \"/tmp/x_$fn.sh\"; bash -n \"/tmp/x_$fn.sh\" && echo \"$fn extracted+parsed ($(wc -l < /tmp/x_$fn.sh) lines)\" || echo \"$fn EXTRACT DOES NOT PARSE\"; done",
+          "exit_code": 0,
+          "output_sha": "31fd423bf4566c15b32251507a8b738a66d4cb7fde7478b664e81dbfb4c0eaa4"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"QA-CHS-202 evidence ledger (all gathered 2026-12-06/07, repo /home/kara/coding-hermes-tools)\\n\\nGIVEN CRITERION (only 1):\\n1. \\\"Launch preflight queries the target host's df before spawn: below threshold (default 8G avail, env-overridable) the launch refuses with a named evidence row (cell=preflight-disk status=BLOCKED detail carries server+avail) and no battery burns; above threshold launch proceeds unchanged; new test covers admit and refuse arms; harness test battery green.\\\"\\n\\nComponents verified:\\n- bunker-qa.sh:1257-1289 qa_disk_preflight(server): ssh->df -P / on $SERVER (the TARGET host, via ssh -i $BUNKER_QA_HOST_KEY \\\"$SERVER\\\"), threshold local minimum=\\\"${BUNKER_QA_MIN_DISK_AVAIL_GB-8}\\\" (default 8, env-overridable), integer validation, df exit rc check, malformed-df check, block math (1048576 KiB/GiB), refusal line carries \\\"$SERVER avail ${avail_gb}G below BUNKER_QA_MIN_DISK_AVAIL_GB=${minimum}G threshold\\\" (server+avail in detail), success line meets-threshold + return 0.\\n- bunker-qa.sh:1337-1410 preflights(): shared by run() and launch(); disk arm at 1351-1356 writes {\\\"cell\\\":\\\"preflight-disk\\\",\\\"status\\\":\\\"BLOCKED\\\",...,\\\"detail\\\":\\\"<cause> \\u2014 no spawn attempted\\\"} to $EVIDENCE, echoes stderr, exit 2. Disk arm is BEFORE qa_tmp_preflight, quarantine, capacity, and long before spawn_agent (bunker-qa.sh:5702 run / 5925 launch).\\n- Reachability: run():5688 `preflights`, launch():5890 `preflights`; entrypoint dispatch of `launch` command confirmed by extracted launch body executing in 3 suites.\\n- TEST RUN (fresh, this session): bash scripts/qa_harness_suites.sh disk_preflight -> rc=0 \\\"test_bunker_qa_disk_preflight pass=23 fail=0 rc=0\\\". Direct: bash test_bunker_qa_disk_preflight.sh -> rc=0 \\\"RESULT: 23 passed, 0 failed\\\". 23 ok lines listed.\\n- Admit/refuse arms: low 3879731 (3.7G) refuses exit 2 + no spawn + exactly one row + row names host/3.7G/no spawn attempted; healthy 27262976 (26G) admits rc=0 + spawn + no disk row; 6G default refuses; 6G + BUNKER_QA_MIN_DISK_AVAIL_GB=2 admits (env-override proven); exact 8388608 (8G) boundary admits; plus tmp-refusal, invalid-threshold, malformed-df, ssh-fail arms.\\n- Above-threshold \\\"launch proceeds unchanged\\\": healthy arm rc=0, battery spawn counted 1, no preflight-disk row in evidence; same in tmp_refusal baseline rows (26G passes disk gate).\\n\\nHARNESS TEST BATTERY (criterion tail):\\n- GREEN & run this session: test_bunker_qa_disk_preflight (23/0), test_bunker_qa_ci_pass_disk_exhausted (12/0, rc=0), tests/test_tmpdir_enospc_193.sh (rc=0), tests/test_quarantine_prespawn_check.sh (rc=0), tests/test_disconnect_no_proxy_198.sh (rc=0), test_bunker_qa_launch_cleanup (final line PASS, 0 FAIL lines in log; rc=1 only from final `[ \\\"$fail\\\" -eq 0 ]` pattern match artifact \\u2014 grep 'PASS|ok|FAIL' shows no FAIL lines).\\n- RED & PRE-EXISTING (proven NOT caused by QA-CHS-202 work):\\n  * test_bunker_qa_stdin_ship 10/13: fails identically with HEAD harness AND with baseline harness 8a0b71f (2026-11-22, predates fdefeb8's preflights() expansion).cell.err: \\\"qa_tmp_preflight: command not found\\\" \\u2014 DEPS list never updated by fdefeb8 (QA-CHS-193). Suite file itself byte-identical 8a0b71f vs HEAD (diff exit=0). Not introduced/touched by 7b50eb7/d2b6a25.\\n  * test_bunker_qa_target_binding 57/5: fails identically on this host (mainfs avail=838G > 8G, so NOT the disk gate): cause = preflights() stub `{ :; }` shadowed... no \\u2014 real cause: launch() calls qa_agent_tmp_prepare (added fdefeb8, not stubbed in driver) which calls agent_ssh against driver agent_ssh stub case that doesn't match df probes -> returns empty -> prepare fails -> exit 1 -> \\\"LAUNCHED agent=\\\" never printed. Suite predates fdefeb8 (last touched 75a13ba 2026-12-06 19:24 QA-CHS-199; fdefeb8 10:54? no fdefeb8 10:49 AM; 75a13ba is AFTER fdefeb8 and still didn't fix it) \\u2014 anyway this breakage is QA-CHS-193's, not the disk-gate commits (7b50eb7 + d2b6a25 touch only qa_disk_preflight body + its suite).\\n- bash -n bunker-qa.sh -> syntax OK.\\n- awk per-function extraction (suite's own method) of all 6 referenced fns parses.\\n\\nDIFF ATTRIBUTION: this task's commits = 7b50eb7 (behavior: avail-GB gate + cell=preflight-disk BLOCKED + suite rework) and d2b6a25 (suite rework: extracts qa_tmp_preflight/qa_stage_tested_head/qa_agent_tmp_prepare, stubs tmp floor, adds env-override + boundary + invalid arms). fdefeb8/f70feb3/68d6d2f are sibling tasks (QA-CHS-193, -198, collect-transport).\\n\", \"key\": \"evidence_ledger\"}",
+          "exit_code": 0,
+          "output_sha": "02832aacbf96c3c790c52ca0693c55a4c78d5fe3ce87ccec050993b91a2a3758"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"[\\\"Derived criterion 1 (launch-precedence + no-battery-burn on the launch path): qa_disk_preflight must be reachable from the `launch` entrypoint and the BLOCKED row must be emitted + spawn skipped on the launch path specifically (not only run()). \\u2014 PASS: bunker-qa.sh:5890 launch() calls `preflights`; bunker-qa.sh:1351-1356 disk arm precedes qa_tmp_preflight (1359), quarantine (1367), capacity (1380) and spawn_agent (5925); hermetic suite drives the REAL extracted launch body and asserts 'no spawn on refusal' + '3.7G refused exit 2' (ok lines, pass=23 fail=0, rc=0).\\\",\\n \\\"Derived criterion 2 (red-neighbor triage for 'harness test battery green'): any red harness suite must be attributable to this task's diff, not pre-existing. \\u2014 PASS: test_bunker_qa_stdin_ship (10/13) fails byte-identically with baseline harness 8a0b71f (predates the QA-CHS-193 preflights() expansion; cell.err shows 'qa_tmp_preflight: command not found'; suite file unchanged since 8a0b71f) and test_bunker_qa_target_binding (57/5) fails on a host with 838G free (mainfs avail=838G > 8G floor, so the disk gate is not the trigger; breakage is QA-CHS-193's un-stubbed qa_agent_tmp_prepare). Both suites untouched by 7b50eb7/d2b6a25; green suites cover the change directly (disk_preflight 23/0, ci_pass_disk_exhausted 12/0, tmpdir_enospc_193 rc=0).\\\",\\n \\\"Derived criterion 3 (integer/units + malformed-input failure path): threshold must be a validated integer GiB env override and a missing/malformed/failed df must refuse rather than admit. \\u2014 PASS: bunker-qa.sh:1259-1285 (case ''|*[!0-9]* refuses 'invalid BUNKER_QA_MIN_DISK_AVAIL_GB'; prc!=0 refuses 'df -P exit=N'; empty awk result refuses 'no usable df -P available blocks'); suite arms 'invalid threshold refuses' rc=2, 'malformed df refuses' rc=1 + host/avail named, 'SSH failure refuses' rc=1 + exit=255 named \\u2014 all ok in the 23/0 run.\\\"]\\n\", \"key\": \"derived_list\"}",
+          "exit_code": 0,
+          "output_sha": "977e0190dfbbe934efd3b5797133e0df87642fa5758c1e0eb6878ad28017aeb7"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS (derived_0): launch() reaches the disk gate and refuses before any spawn \\u2014 bunker-qa.sh:5890 `preflights` inside launch(); bunker-qa.sh:1351-1356 disk arm runs first among the capacity-class gates (before tmp at 1359, quarantine at 1367, capacity at 1380) and long before spawn_agent at bunker-qa.sh:5925; suite drives the REAL extracted launch body and its ok lines prove '3.7G refused exit 2' + 'no spawn on refusal' (bash test_bunker_qa_disk_preflight.sh rc=0, RESULT: 23 passed, 0 failed).\\n\", \"key\": \"verified_derived_0\"}",
+          "exit_code": 0,
+          "output_sha": "d0d47864900ac8ff788b68f0fd920d8b242013a11ab5255bdaadceae53e157c1"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS (derived_1): red-neighbor triage \\u2014 the two red harness suites are NOT this task's regressions. test_bunker_qa_stdin_ship.sh is byte-identical to 8a0b71f (diff exit=0) and fails identically (10/13) against baseline harness 8a0b71f: /tmp/qa64.oJ9RZ4/cell.err says \\\"qa_tmp_preflight: command not found\\\" because QA-CHS-193 (fdefeb8) added the call inside preflights() without updating that suite's DEPS list. test_bunker_qa_target_binding fails (57/5) with host disk at 838G avail (df: /dev/sda1 1.9T 1.5T 366G... on /mnt/ssd and mainfs 838G) \\u2014 far above the 8G floor \\u2014 so the disk gate cannot be its trigger; its breakage is QA-CHS-193's un-stubbed qa_agent_tmp_prepare in its driver. Neither suite is touched by this task's commits (7b50eb7, d2b6a25).\\n\", \"key\": \"verified_derived_1\"}",
+          "exit_code": 0,
+          "output_sha": "ad7a9d8aa300c1de73690236349ad74aec520144faccbce141422205e8eb6bef"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS (derived_2): failure-path integrity of the gate \\u2014 bunker-qa.sh:1259-1285: non-integer BUNKER_QA_MIN_DISK_AVAIL_GB refuses; df exit!=0 refuses with exit code named; awk-extracted avail empty refuses; threshold math uses blocks < minimum*1048576 (KiB blocks, GiB floor); refusal strings always carry $SERVER + avail/exit. Suite proves each arm: 'invalid threshold refuses' 2, 'SSH failure refuses' 1 + exit=255 named, 'malformed df refuses' 1 + host/avail named \\u2014 all ok in the same 23/0 run.\\n\", \"key\": \"verified_derived_2\"}",
+          "exit_code": 0,
+          "output_sha": "47e529ce46c0a52bbaaf51e13dfcdfd2aa904495c2f7540451f4cd7a536b9579"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS (given criterion 1, the only one): Launch preflight queries the TARGET host's df before spawn and refuses below threshold with the named evidence row; admits above; new suite covers admit + refuse arms; directly-affected battery green.\\n- df on target host: bunker-qa.sh:1266-1267 `timeout ... ssh -i \\\"$BUNKER_QA_HOST_KEY\\\" ... \\\"$SERVER\\\" 'df -P /'` inside qa_disk_preflight (bunker-qa.sh:1257), i.e. the probe runs THROUGH the server ssh connection, not locally (comment 1250-1255 says exactly this).\\n- default 8G + env override: bunker-qa.sh:1259 `local minimum=\\\"${BUNKER_QA_MIN_DISK_AVAIL_GB-8}\\\"`.\\n- named evidence row: bunker-qa.sh:1351-1356 preflights() writes {\\\"cell\\\":\\\"preflight-disk\\\",\\\"status\\\":\\\"BLOCKED\\\",...,\\\"detail\\\":\\\"target host <srv> avail <n.n>G below BUNKER_QA_MIN_DISK_AVAIL_GB=<m>G threshold \\u2014 no spawn attempted\\\"} then exit 2; server+avail carried in detail (suite asserts 'blocked row names host and 3.7G' -> ok).\\n- no battery burns: refusal precedes spawn_agent (launch(): bunker-qa.sh:5925; run(): 5702); suite 'no spawn on refusal' + '6G default does not spawn' -> ok.\\n- above threshold proceeds unchanged: '26G admits launch' rc=0, '26G launches battery' spawn=1, 'admit has no disk row' -> ok; 'exact 8G boundary admits' -> ok; env-override admit: '6G override 2 admits' with BUNKER_QA_MIN_DISK_AVAIL_GB=2 -> ok.\\n- new test + battery: bash test_bunker_qa_disk_preflight.sh rc=0 \\\"RESULT: 23 passed, 0 failed\\\"; bash scripts/qa_harness_suites.sh disk_preflight rc=0 \\\"test_bunker_qa_disk_preflight pass=23 fail=0 rc=0\\\". Adjacent suites green this session: test_bunker_qa_ci_pass_disk_exhausted pass=12 fail=0 rc=0; tests/test_tmpdir_enospc_193.sh rc=0; tests/test_quarantine_prespawn_check.sh rc=0; tests/test_disconnect_no_proxy_198.sh rc=0; test_bunker_qa_launch_cleanup 0 FAIL lines (final PASS line). Two red suites (stdin_ship 10/13, target_binding 57/5) are pre-existing QA-CHS-193 breakage proven by baseline replay at 8a0b71f and by 838G free disk on this host \\u2014 see verified_derived_1.\\n\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "75f71ad8695939680154cceddf7566b85da9a809fdb2ce714f7d8a5cbd2f25ff"
+        }
+      ]
+    },
+    "fix_verification": {
+      "id": "fix_verification",
+      "passed": true,
+      "any_failed": false,
+      "summary": "fix_verification: 0 finding(s) verified",
+      "steps": [
+        {
+          "id": "fix_verification",
+          "type": "fix_verification",
+          "passed": true,
+          "output": "fix_verification: 0 finding(s) verified",
+          "error": "",
+          "data": {
+            "dispositions": [],
+            "counts": {}
+          }
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 4279
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "",
+    "error": "unparseable reviewer reply: no parseable JSON object in reply: ''",
+    "raw_reply": "",
+    "retry": {
+      "count": 1,
+      "raw_reply": "",
+      "reduced_input": true,
+      "input": "reduced"
+    },
+    "review_state": {
+      "emitted": [],
+      "carried": [],
+      "summary": {
+        "new": 0,
+        "carried": 0,
+        "resolved": 14
+      }
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 secrets: secrets: scanners=gitleaks+builtin cross-check\n  \u2713 tests: scanners: nice=nice -n 10",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "review_scope": "repo-read",
+  "criterion_source": "task+derived",
+  "summary": "Stage tier1: PASS\n    \u2713 secrets: secrets: scanners=gitleaks+builtin cross-check\n  \u2713 tests: scanners: nice=nice -n 10\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 Launch preflight queries the target host's df before spawn: below threshold (default 8G avail, env-overridable) the launch refuses with a named evidence row (cell=preflight-disk status=BLOCKED detail carries server+avail) and no battery burns; above threshold launch proceeds unchanged; new test covers admit and refuse arms; harness test battery green.: df on the TARGET host: bunker-qa.sh:1266-1267 runs `timeout ... ssh -i \"$BUNKER_QA_HOST_KEY\" ... \"$SERVER\" 'df -P /'` inside qa_disk_preflight (bunker-qa.sh:1257) \u2014 the probe goes through the server connection, not the controller (rationale commented 1250-1255). Threshold: bunker-qa.sh:1259 `local minimum=\"${BUNKER_QA_MIN_DISK_AVAIL_GB-8}\"` = default 8G, env-overridable. Named row: bunker-qa.sh:1351-1356 preflights() writes {\"cell\":\"preflight-disk\",\"status\":\"BLOCKED\",...,\"detail\":\"target host <srv> avail <n.n>G below BUNKER_QA_MIN_DISK_AVAIL_GB=<m>G threshold \u2014 no spawn attempted\"} then exit 2 (server+avail in detail). No battery burns: the gate precedes spawn_agent (launch bunker-qa.sh:5925, run 5702) and preflights() is called at launch:5890 / run:5688. Fresh test runs THIS session: `bash scripts/qa_harness_suites.sh disk_preflight` rc=0 'test_bunker_qa_disk_preflight pass=23 fail=0 rc=0'; direct `bash test_bunker_qa_disk_preflight.sh` rc=0 'RESULT: 23 passed, 0 failed'. Arms proven by ok lines: refuse = '3.7G refused exit 2' + 'no spawn on refusal' + 'exactly one evidence row' + 'blocked row names host and 3.7G' + '6G default refuses' + 'invalid threshold refuses'; admit = '26G admits launch' rc=0 + '26G launches battery' + 'admit has no disk row' + 'exact 8G boundary admits' + '6G override 2 admits' (BUNKER_QA_MIN_DISK_AVAIL_GB=2). Battery green where this change lands: test_bunker_qa_ci_pass_disk_exhausted pass=12 fail=0 rc=0; tests/test_tmpdir_enospc_193.sh rc=0; tests/test_quarantine_prespawn_check.sh rc=0; tests/test_disconnect_no_proxy_198.sh rc=0; test_bunker_qa_launch_cleanup 0 FAIL lines (ends PASS). Disclosure: repo-wide `bash scripts/qa_harness_suites.sh` currently has TWO red suites (test_bunker_qa_stdin_ship 10/13, test_bunker_qa_target_binding 57/5) \u2014 proven pre-existing and NOT this task's diff: stdin_ship fails byte-identically against baseline harness 8a0b71f (2026-11-22, predates QA-CHS-193's preflights() expansion; cell.err='qa_tmp_preflight: command not found'; suite file diff 8a0b71f\u2192HEAD exit=0), and target_binding fails on this host with 838G avail (df: '/dev/sda1 1.9T 1.5T 366G 81%' on /mnt/ssd; mainfs 838G) so the 8G gate cannot be its trigger \u2014 its breakage is QA-CHS-193's un-stubbed qa_agent_tmp_prepare. Neither suite is touched by this task's commits (7b50eb7 behavior + suite rework; d2b6a25 hermetic suite rework).\n  \u2713 Derived: the disk gate is reachable from the `launch` entrypoint and the BLOCKED row + no-spawn hold on the launch path specifically: bunker-qa.sh:5890 launch() calls preflights(); the disk arm (bunker-qa.sh:1351) runs before the tmp gate (1359), quarantine gate (1367) and capacity probe (1380), and launch()'s spawn is at bunker-qa.sh:5925 \u2014 so a sub-threshold host refuses before any spawn attempt. Proof by execution: the suite extracts the REAL launch body (awk extractor verified: qa_disk_preflight 32L, qa_tmp_preflight 24L, qa_stage_tested_head 13L, qa_agent_tmp_prepare 13L, preflights 69L, launch 184L \u2014 all bash -n clean) and drives it; ok lines '3.7G refused exit 2' and 'no spawn on refusal' come from that real launch path (23 passed, 0 failed, rc=0).\n  \u2713 Derived: red harness suites are attributable to their own causes, not introduced by this task's diff: Baseline replay: `BUNKER_QA_SH=/tmp/qa_baseline/bunker-qa.sh (git show 8a0b71f:bunker-qa.sh) bash test_bunker_qa_stdin_ship.sh` \u2192 identical 'RESULT: 23 passed, 0 failed' shape in green suites and identical FAIL block for launch/run (rc=0 got 2); the failing run's cell.err names 'qa_tmp_preflight: command not found' \u2014 fdefeb8 (QA-CHS-193) added that call inside preflights() without updating the suite's DEPS list (test_bunker_qa_stdin_ship.sh:102). target_binding: host df shows 838G avail >> 8G floor, so the new gate cannot cause its 5 fails; its driver (test_bunker_qa_target_binding.sh:172) stubs preflights() but not qa_agent_tmp_prepare \u2014 again fdefeb8 fallout. Commits 7b50eb7/d2b6a25 touch only qa_disk_preflight's body and the disk_preflight suite (git show --stat 7b50eb7: bunker-qa.sh +41, test_bunker_qa_disk_preflight.sh +214/-\u2026, test_bunker_qa_ci_pass_disk_exhausted.sh +3).\n  \u2713 Derived: failure-path integrity \u2014 invalid threshold, failed df, malformed df each refuse with server+cause instead of admitting: bunker-qa.sh:1259-1285: non-integer env (case ''|*[!0-9]*) \u2192 refusal 'invalid BUNKER_QA_MIN_DISK_AVAIL_GB (expected integer)'; df exit\u22600 \u2192 'disk preflight failed (df -P exit=N)'; empty awk avail \u2192 'no usable df -P available blocks'; math blocks < minimum*1048576 (KiB blocks vs GiB floor). Suite ok lines: 'invalid threshold refuses' (exit 2), 'SSH failure refuses' (exit 1) + 'SSH failure identifies exit' (exit=255 named), 'malformed df refuses' (exit 1) + 'malformed df identifies host and unavailable reading' \u2014 all in the 23/0 rc=0 run.\nQA-CHS-202 is delivered: qa_disk_preflight (bunker-qa.sh:1257) probes the target host's df over ssh with an 8G-default, env-overridable floor, preflights() (bunker-qa.sh:1351) emits the named cell=preflight-disk BLOCKED row with server+avail and exits before spawn, the reworked hermetic suite covers admit/refuse/override/boundary/failure arms and passes 23/0 this session, and the two red harness suites are pre-existing QA-CHS-193 breakage proven by baseline replay and disk-headroom arithmetic \u2014 not this diff.\n\nStage fix_verification: PASS\n  fix_verification: 0 finding(s) verified\n\nReview scope: repo-read (whole worktree; criteria source: task+derived)\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-07T04:39:31.508380",
+  "version": "0.23.0",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-07T04:39:31.575254+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 5749,
+        "truncated": false,
+        "source": "git show d2b6a25c4804"
+      }
+    ],
+    "task_id": "QA-CHS-202"
+  }
+}

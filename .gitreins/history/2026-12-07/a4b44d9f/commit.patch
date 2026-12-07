@@ -1,0 +1,101 @@
+commit d2b6a25c480451a8d1bd6cbca5120fe6a8a329a0
+Author:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+AuthorDate: Sun Dec 6 23:09:36 2026 -0500
+Commit:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+CommitDate: Sun Dec 6 23:09:36 2026 -0500
+
+    test(qa): hermetic disk-preflight suite extracts qa_tmp_preflight/qa_stage_tested_head + stubs the tmp floor (QA-CHS-202 rework)
+    
+    Addresses QA-CHS-202.
+    
+    Co-authored-by: Alexis Okuwa <wojonstech@gmail.com>
+---
+ test_bunker_qa_disk_preflight.sh | 45 +++++++++++++++++++++++++++++++++++++---
+ 1 file changed, 42 insertions(+), 3 deletions(-)
+
+diff --git a/test_bunker_qa_disk_preflight.sh b/test_bunker_qa_disk_preflight.sh
+index 0e87ed5..4be42d1 100755
+--- a/test_bunker_qa_disk_preflight.sh
++++ b/test_bunker_qa_disk_preflight.sh
+@@ -12,13 +12,22 @@ printf '%s\n' "${QA_SSH_OUTPUT-}"
+ exit "${QA_SSH_RC:-0}"
+ STUB
+ chmod +x "$WORK/bin/ssh"
+-for fn in qa_disk_preflight preflights launch; do
++# QA-CHS-202 rework: qa_tmp_preflight (QA-CHS-193 /tmp gate, called from
++# preflights()) and qa_stage_tested_head (QA-CHS-199 stamping, called from
++# launch()) are also referenced by the extracted set and must be extracted
++# with it. qa_quarantine_prespawn_preflight stays driver-STUBBED (below) —
++# extracting it would be shadowed by the stub and would touch the real
++# quarantine root.
++for fn in qa_disk_preflight qa_tmp_preflight qa_stage_tested_head qa_agent_tmp_prepare preflights launch; do
+   awk -v fn="$fn" '$0 == fn "() {" || index($0, fn "() { #") == 1 {p=1} p {print} p && /^}$/ {exit}' "$HARNESS" > "$WORK/$fn.sh"
+   [ -s "$WORK/$fn.sh" ] || { echo "FAIL: missing $fn"; exit 1; }
+ done
+ cat > "$WORK/driver.sh" <<'DRIVER'
+ set -uo pipefail
+ . "$WORK/qa_disk_preflight.sh"
++. "$WORK/qa_tmp_preflight.sh"
++. "$WORK/qa_stage_tested_head.sh"
++. "$WORK/qa_agent_tmp_prepare.sh"
+ . "$WORK/preflights.sh"
+ . "$WORK/launch.sh"
+ SERVER=qa-test-host TTL=3600 HOME="$WORK/home" BUNKER_QA_HOST_KEY=/dev/null
+@@ -36,7 +45,23 @@ spawn_agent() { printf 'spawned\n' >> "$WORK/spawns"; printf 'agent-test\n'; }
+ qa_destroy_agent() { :; }
+ qa_remove_agent_lock() { :; }
+ detect_cmds() { DETECT_INSTALL=install; DETECT_CI=ci; DETECT_NATIVE=native; }
+-agent_ssh() { case "$*" in *'nohup setsid bash ~/qa-run.sh'*) printf 'SCRIPT_BYTES=12\nLAUNCHED\n';; esac; }
++# QA-CHS-202 rework: launch() now runs qa_agent_tmp_prepare (device-parity
++# tmp-dir probe) BEFORE spawning. Answer that probe with a df whose tmp row
++# and / row share one device and carry the same per-case avail ($blocks) the
++# disk gate sees — the probe's own floor is BUNKER_QA_MIN_DISK_AVAIL_GB, so
++# reusing $blocks keeps admit/refuse semantics identical across both gates.
++agent_ssh() {
++  case "$*" in
++    *'nohup setsid bash ~/qa-run.sh'*) printf 'SCRIPT_BYTES=12\nLAUNCHED\n';;
++    *'.bunker-qa/tmp'*)
++      printf 'path=%s/.bunker-qa/tmp\n' "$HOME"
++      printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\n'
++      printf '/dev/sda1 100000000 50000000 %s 50%% /tmp\n' "${QA_SSH_AVAIL-27262976}"
++      printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\n'
++      printf '/dev/sda1 100000000 50000000 %s 50%% /\n' "${QA_SSH_AVAIL-27262976}"
++      ;;
++  esac;
++}
+ sync_repo() { SYNC_ERR=; }
+ ship_prev_tag_tree() { :; }
+ build_remote_script() { printf 'echo run\n'; }
+@@ -47,10 +72,16 @@ export BUNKER_QA_SKIP_PREFLIGHT=1
+ pass=0 fail=0
+ check() { if [ "$2" = "$3" ]; then echo "  ok $1"; pass=$((pass+1)); else echo "  FAIL $1 expected=[$2] got=[$3]"; fail=$((fail+1)); fi; }
+ run_case() {
+-  local name=$1 blocks=$2 threshold=$3
++  # $4 = BUNKER_QA_MIN_TMP_AVAIL_GB (GiB) for the QA-CHS-193 /tmp gate that
++  # shares the same stubbed ssh 'df' reading. Default 1 GiB keeps the admit
++  # arms hermetic (fake df avail is always >= 1 GiB); pass a value ABOVE the
++  # arm's avail to prove the tmp refusal path itself.
++  local name=$1 blocks=$2 threshold=$3 tmpfloor=${4:-1}
+   export QA_SSH_OUTPUT="Filesystem 1024-blocks Used Available Capacity Mounted on
+ /dev/sda1 100000000 50000000 $blocks 50% /"
++  export QA_SSH_AVAIL="$blocks"
+   if [ "$threshold" = default ]; then unset BUNKER_QA_MIN_DISK_AVAIL_GB; else export BUNKER_QA_MIN_DISK_AVAIL_GB="$threshold"; fi
++  export BUNKER_QA_MIN_TMP_AVAIL_GB="$tmpfloor"
+   EVIDENCE="$WORK/$name.jsonl"
+   : > "$EVIDENCE"; : > "$WORK/spawns"
+   ( launch "$WORK/repo" --evidence "$EVIDENCE" ) >"$WORK/$name.out" 2>"$WORK/$name.err"
+@@ -74,6 +105,14 @@ check 'override launches battery' 1 "$(wc -l < "$WORK/spawns" | tr -d ' ')"
+ check 'override has no disk row' no "$(grep -q '"cell":"preflight-disk"' "$WORK/six_override.jsonl" && echo yes || echo no)"
+ run_case exact 8388608 default
+ check 'exact 8G boundary admits' 0 "$rc"
++# QA-CHS-193 /tmp gate refusal: disk gate passes (26G avail, default 8G floor)
++# but the tmp floor (30G) exceeds the same fake avail — preflight-tmp BLOCKED
++# row, exit 2, no spawn.
++run_case tmp_refusal 27262976 default 30
++check 'tmp floor above avail refuses exit 2' 2 "$rc"
++check 'tmp refusal does not spawn' 0 "$(wc -l < "$WORK/spawns" | tr -d ' ')"
++check 'tmp refusal exactly one evidence row' 1 "$(wc -l < "$WORK/tmp_refusal.jsonl" | tr -d ' ')"
++check 'tmp blocked row names preflight-tmp and host' yes "$(python3 -c 'import json,sys; x=json.load(open(sys.argv[1])); print("yes" if x["cell"] == "preflight-tmp" and x["status"] == "BLOCKED" and "qa-test-host" in x["detail"] and "TMP-PREFLIGHT-FAIL" in x["detail"] and "no spawn attempted" in x["detail"] else "no")' "$WORK/tmp_refusal.jsonl")"
+ run_case invalid 6291456 invalid
+ check 'invalid threshold refuses' 2 "$rc"
+ check 'invalid threshold does not spawn' 0 "$(wc -l < "$WORK/spawns" | tr -d ' ')"

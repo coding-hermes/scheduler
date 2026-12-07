@@ -17,7 +17,9 @@
       "seat": "morph-kimik31@morph",
       "brief": "/tmp/brief-QA-CHS-202-rework-fm-2026-12-07-03-51-56.txt",
       "scope": "Fix hermetic seams in test_bunker_qa_disk_preflight.sh (extraction list missing qa_tmp_preflight/qa_stage_tested_head added by fdefeb8/75a13ba; tmp-floor knob BUNKER_QA_MIN_TMP_AVAIL_GB unstubbed). Test-only; product code frozen.",
-      "status": "dispatched"
+      "status": "merged",
+      "commit": "d2b6a25c480451a8d1bd6cbca5120fe6a8a329a0",
+      "result": "CLOSED: suite 23/23 on worker tree and merged master; CI exact-head green on d2b6a25; judge a4b44d9f PASS pass_class=degraded; task complete stamped 2026-12-07T04:40:40 (its tier-2 re-grade interrupted at iteration 70, no artifact — disclosed, binding run a4b44d9f); scheduler row closed on evidence-run binding (cross-repo, completion-debt WARN; hash bound on tools mirror row)."
     }
   ],
   "deferred": [
@@ -40,5 +42,7 @@
     }
   ],
   "written_at": "2026-12-07T04:05:00Z",
-  "status": "open"
+  "status": "finished",
+  "finished_at": "2026-12-07T04:47:00Z",
+  "result": "OK — serial tick (slots=6, one dispatchable row): QA-CHS-202 rework landed (tools d2b6a25) and closed on judge a4b44d9f; QA-CHS-196 deferred to next tick with owner-plane note."
 }
