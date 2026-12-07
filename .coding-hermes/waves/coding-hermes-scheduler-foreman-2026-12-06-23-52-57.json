@@ -2,7 +2,8 @@
   "tick_id": "coding-hermes-scheduler-foreman-2026-12-06-23-52-57",
   "block": "QA-CHS-210",
   "created_at_utc": "2026-12-07T05:25:00Z",
-  "status": "running",
+  "status": "partially-landed",
+  "finished_at_utc": "2026-12-07T00:58:00Z",
   "slots_computed": "max(1, min(6, 16 - ceil(10.46))) = 5; WAVE_BUDGET=12 -> cap 5; wave_size=2 (seam constraint: all other ready block rows edit tools-repo bunker-qa.sh = same seam, serial; QA-CHS-202 DEFERRED cross-repo owner decision; QA-CHS-187-R2 rides the same bunker-qa.sh seam as QA-CHS-199 so excluded from this wave)",
   "rows": [
     {
@@ -13,8 +14,10 @@
       "base_sha": "1f261fa10f7f23a4e0eb926d4bb68b6431feee7c",
       "brief": "/tmp/brief-QA-CHS-195-fm20261206.txt",
       "seat": "morph-kimik31@morph",
-      "gitreins_task": "created at dispatch",
-      "status": "dispatched"
+      "status": "closed",
+      "commit": "d30db1824ea2b116e4904419ba2e22e48a3e39f2",
+      "judge": "4611798a + final d3820fb7 (tier1-only, disclosed)",
+      "note": "rebased onto main after board bookkeeping moved base; gates green on merged tree; all 4 ACs verified incl measured 553MB numbers"
     },
     {
       "id": "QA-CHS-199",
@@ -24,37 +27,42 @@
       "base_sha": "2156bc679927d021ec9dd8f4d94c863c303c4190",
       "brief": "/tmp/brief-QA-CHS-199-fm20261206.txt",
       "seat": "morph-kimik31@morph",
-      "gitreins_task": "created at dispatch",
-      "status": "dispatched"
+      "status": "closed",
+      "commit": "75a13ba18973da66ca363de93b20363d734317fb (tools master, board cd4c02a)",
+      "judge": "8a0acbec + final eaf285c0 (tier1-only, disclosed)",
+      "note": "cross-repo landing; scheduler row closed on copied final run; 31/31 foreman-verified checks"
     }
   ],
   "background_jobs": [
     {
-      "purpose": "QA-CHS-192 ARM B: full go test ./... -count=1 -p 1 -timeout 20m sweep (serialized per perf-oracle accommodation; judge b2c9eca7 timed out TestPerf010 at parallel load)",
+      "purpose": "QA-CHS-192 ARM B: full go test ./... -count=1 -p 1 -timeout 20m sweep (serialized per perf-oracle accommodation)",
       "cmd": "bash /home/kara/.hermes/cache/scratch/sched-fm-20261206-2353/gotest/run.sh",
-      "pid_session": "proc_7efd5eb5dfc2",
-      "log": "/home/kara/.hermes/cache/scratch/sched-fm-20261206-2353/gotest/full-sweep.log",
-      "head_at_start": "1f261fa1"
+      "head_at_start": "1f261fa1",
+      "result": "rc=0, 29 packages ok, 0 FAIL, wall 14m48s at load 11.3-15.5; log /home/kara/.hermes/cache/scratch/sched-fm-20261206-2353/gotest/full-sweep.log",
+      "status": "done"
     },
     {
-      "purpose": "QA-CHS-192 ARM C: clean-machine battery at named commit 1f261fa1 (chaos-corruption cell must grade via landed probe .qa/chaos-probes/corruption.sh, not N/A)",
+      "purpose": "QA-CHS-192 ARM C: clean-machine battery at named commit 1f261fa1",
       "cmd": "bunker-qa.sh launch /home/kara/coding-hermes-scheduler/coding-herms-scheduler (server bunker-mvp)",
-      "status": "launching",
-      "evidence_dir": "~/.hermes/qa/coding-hermes-scheduler-foreman-2026-12-06-23-52-57*"
+      "evidence_dir": "/tmp/bunker-qa-evidence-20261206T235938Z-95430.jsonl",
+      "evidence_sha256": "fcf2de58198f59c3a19d7d29b863c257ebd8a677ab59c56d6ba612fd73859535",
+      "result": "chaos-corruption cell graded INFO environment-gap (probe invoked bare, no built schedulerd artifact / runtime db = QA-CHS-187-R2 artifact-gap family); defect REPRODUCED at 1f261fa1; battery still draining at tick end",
+      "steward": "bash /home/kara/.hermes/qa/coding-hermes-scheduler-fm20261206-steward2.sh (collect every 180s until FINISHED)",
+      "status": "running (agent e7570153 @ bunker-mvp, ttl 4h)"
     }
   ],
   "foreman_direct": [
     {
       "id": "QA-CHS-208",
-      "class": "config row (live scheduler.db projects.prompt mutation) — foreman-direct per project foreman-ops skill, no worker, no gitreins close",
-      "status": "pending-this-tick"
+      "class": "config row (live scheduler.db projects.prompt) — foreman-direct, no worker, no gitreins product diff",
+      "status": "closed (verification-only, all 5 ACs live; runs 3b61eb22/832b26b1 tier1-only as evidence-of-record)"
     }
   ],
   "excluded": [
     {"id": "QA-CHS-202", "reason": "DEFER: cross-repo closeout gap, owner decision pending"},
-    {"id": "QA-CHS-187-R2", "reason": "fix rides bunker-qa.sh seam (same file as QA-CHS-199) — not independent, serial next tick"},
-    {"id": "QA-CHS-189/191/196/198/200/201/205/207", "reason": "all edit tools-repo bunker-qa.sh = one seam; serial queue after QA-CHS-199"}
+    {"id": "QA-CHS-187-R2", "reason": "same bunker-qa.sh/artifact-gap seam as landed QA-CHS-199 — fix together with QA-CHS-192 ARM C next tick"},
+    {"id": "QA-CHS-189/191/196/198/200/201/205/207", "reason": "all edit tools-repo bunker-qa.sh = one seam; serial queue after QA-CHS-199 (landed 75a13ba); next: QA-CHS-191 (P2)"}
   ],
-  "merge_order": ["QA-CHS-195 (scheduler main)", "QA-CHS-199 (tools master)"],
-  "resume_note": "Next tick: poll battery evidence dir + go test log; merge landed worker branches behind gates; close QA-CHS-192 on ARM B+C evidence; steward collect for battery if still RUNNING."
+  "merge_order": ["QA-CHS-195 -> scheduler main d30db182 (landed)", "QA-CHS-199 -> tools master 75a13ba (landed)"],
+  "resume_note": "QA-CHS-192 open: ARM B MET (sweep log archived), ARM C reproduced (cell INFO-skip, artifact gap) — next tick: corruption.sh artifact-aware slice (self-build schedulerd when absent, boot product per shared start command, keep TestChaosCorruptionProbe green), then battery cell verdict closes 192+187-R2. Steward2 collects /tmp/bunker-qa-evidence-20261206T235938Z-95430.jsonl until FINISHED. Verify hosted CI green on d30db182 (runs queued at tick end). Next serial tools-seam row: QA-CHS-191 (P2)."
 }
