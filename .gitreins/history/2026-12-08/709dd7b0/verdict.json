@@ -1,0 +1,78 @@
+{
+  "task_id": "INT-CI-4208",
+  "task_title": "Evidence rebind debt from INT-CI-4207: producer-leg commit 62383593 (SCHED-GAP-17126) has no guard-log binding on disk",
+  "task_criteria": [
+    "GUARD_LOG_REQUIRE_LOCAL=1 bash scripts/guard-log-enforce.sh af470e911508e6f5049b484da8ef9e1066894064 <tip> exits 0 with 623835932d316ab73de43859a7a6245f355704f7 bound. Remedy is evidence-only, no product code and NO history rewrite: re-run a tier-1-only judge whose verdict.json commit field names 62383593 (re-judge in a worktree whose HEAD is exactly that sha), commit the verdict via git add -f .gitreins/history/<date>/<run>/verdict.json, re-run the enforce script over the historical window and push the board-only commit."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/coding-hermes-scheduler/wt-INT-CI-4208",
+  "branch": "",
+  "commit": "623835932d316ab73de43859a7a6245f355704f7",
+  "pass_class": "tier1-only",
+  "tier2_skipped": true,
+  "working_tree_content_fingerprint": "e18aac5d58f5074c184cb7e151c825003f5a34f4e074fe75149ad689851234f9",
+  "working_tree_dirty_path_count": 1,
+  "items": [],
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/wt-INT-CI-4208: ",
+      "steps": [
+        {
+          "id": "guard",
+          "type": "script",
+          "passed": true,
+          "output": "WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/wt-INT-CI-4208: the guard would be cut off mid-run and report a fail-open PASS. Raising this run's budget to 1920s \u2014 set guards.hook_timeout above guards.test_timeout to fix it at the source.\nTier 1: DEGRADED PASS (skips: go_build=No Go files staged, go_lint=No Go files staged, go_tests=No Go files staged)  (test mode: full, scope: staged (index))\n  \u2713 secrets \u2014 clean (gitleaks + builtin cross-check); scanners: nice=nice -n 10\n  ~ go_build \u2014 skipped (No Go files staged)\n  ~ go_lint \u2014 skipped (No Go files staged)\n  ~ go_tests \u2014 skipped (No Go files staged)\n  guard log: /home/kara/coding-hermes-scheduler/wt-INT-CI-4208/.gitreins/logs/guard-20261208T014151.506423Z.log\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    }
+  },
+  "second_opinion": {
+    "ran": true,
+    "verdict": "fail",
+    "summary": "The evidence section is empty \u2014 no tier-1 guard-lane outcomes are listed at all. There is no demonstrated enforce-script run exiting 0 with 623835932d316ab73de43859a7a6245f355704f7 bound, no verdict.json shown naming commit 62383593, and no board-only commit evidence. Without any mechanical check results, the criteria cannot be verified as met. Absence of evidence requires failing the task regardl",
+    "model": "glm-5.3-flash"
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/wt-INT-CI-4208: ",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "review_scope": "repo-read",
+  "summary": "Stage tier1: PASS\n    \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/wt-INT-CI-4208: \n\nReview scope: repo-read (whole worktree)\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-08T01:41:58.322068",
+  "version": "0.23.0",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-08T01:41:58.427380+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Stamped commit patch (stamped commit only \u2014 not necessarily the full task fix)",
+        "file": "commit.patch",
+        "bytes": 26023,
+        "truncated": false,
+        "source": "git show 623835932d31"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 11863,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "INT-CI-4208"
+  }
+}

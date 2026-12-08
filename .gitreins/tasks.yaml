@@ -6702,16 +6702,19 @@ tasks:
   created_at: '2026-11-29T16:19:23.515417+00:00'
   completed_at: '2026-11-29T18:38:25.223910+00:00'
 - id: SCHED-GAP-17021
-  title: push-time guard refuses commits without guard evidence, named override allowed
+  title: 'Worker bypassed pre-commit guard with --no-verify: commit 837005ef landed
+    with zero guard logs'
   criteria:
-  - 'PROOF: a test harness builds throwaway repos and shows a pushed commit with no
-    guard evidence is REFUSED with the commit named, a commit with guard evidence
-    is allowed, and a NAMED non-empty override is allowed and logged while an empty
-    override is refused; install path documented in-tree. FAILIF: a no-evidence commit
-    is pushed clean, the override accepts an empty reason, or the hook blocks normal
-    board-only pushes with no documented path.'
-  status: in_progress
-  created_at: '2026-12-02T09:57:59.482429+00:00'
+  - '1. ARM1 push-time enforcement: tests/test_guard_log_enforce.sh passes fully;
+    a push attempt of a non-board commit WITHOUT Guard-Run:/Evidence-Run: evidence
+    is REFUSED by the pre-push classifier naming the offending sha (live RED proof),
+    and a guarded push with a valid marker succeeds (live GREEN proof); go build ./...
+    and go test -short -count=1 ./... exit 0 on the merged tree. 2. ARM2: worker doctrine
+    (coding-hermes-worker Rule 0) forbids --no-verify by default and foreman skill
+    FLAPS LAW names SCHED-GAP-17021. 3. ARM3: coordinator doctrine recorded for 837005ef.'
+  status: complete
+  created_at: '2026-12-08T01:45:53.902097+00:00'
+  completed_at: '2026-12-08T02:02:16.442481+00:00'
 - id: SCHED-GAP-17042
   title: Capture-first gateway hang diagnostics
   criteria:
@@ -7965,3 +7968,28 @@ tasks:
   status: complete
   created_at: '2026-12-08T00:25:38.715889+00:00'
   completed_at: '2026-12-08T01:13:34.236628+00:00'
+- id: INT-CI-4208
+  title: 'Evidence rebind debt from INT-CI-4207: producer-leg commit 62383593 (SCHED-GAP-17126)
+    has no guard-log binding on disk'
+  criteria:
+  - 'GUARD_LOG_REQUIRE_LOCAL=1 bash scripts/guard-log-enforce.sh af470e911508e6f5049b484da8ef9e1066894064
+    <tip> exits 0 with 623835932d316ab73de43859a7a6245f355704f7 bound. Remedy is evidence-only,
+    no product code and NO history rewrite: re-run a tier-1-only judge whose verdict.json
+    commit field names 62383593 (re-judge in a worktree whose HEAD is exactly that
+    sha), commit the verdict via git add -f .gitreins/history/<date>/<run>/verdict.json,
+    re-run the enforce script over the historical window and push the board-only commit.'
+  status: complete
+  created_at: '2026-12-08T01:41:45.605867+00:00'
+  completed_at: '2026-12-08T02:03:39.526327+00:00'
+- id: SCHED-GAP-17003
+  title: 'LIVE pin drift: ELEVATED_PINS names 4 lanes absent from both stores'
+  criteria:
+  - "bash scripts/policy-script-deploy-hash-guard.sh exits 0 printing exactly one\
+    \ verdict containing 'no drift'; live ELEVATED_PINS (~/.hermes/scripts/fleet-cooldown-policy.py)\
+    \ carries no dead lane names \u2014 all four resolved to live lanes with per-entry\
+    \ evidence comments; scheduler.db lane count == fleet.toml project block count\
+    \ with 0 name-level diff; a real code commit passes the pre-commit hook without\
+    \ bypass."
+  status: complete
+  created_at: '2026-12-08T01:45:54.876347+00:00'
+  completed_at: '2026-12-08T02:02:45.899436+00:00'

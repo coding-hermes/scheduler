@@ -1,0 +1,78 @@
+{
+  "task_id": "SCHED-GAP-17021",
+  "task_title": "Worker bypassed pre-commit guard with --no-verify: commit 837005ef landed with zero guard logs",
+  "task_criteria": [
+    "1. ARM1 push-time enforcement: tests/test_guard_log_enforce.sh passes fully; a push attempt of a non-board commit WITHOUT Guard-Run:/Evidence-Run: evidence is REFUSED by the pre-push classifier naming the offending sha (live RED proof), and a guarded push with a valid marker succeeds (live GREEN proof); go build ./... and go test -short -count=1 ./... exit 0 on the merged tree. 2. ARM2: worker doctrine (coding-hermes-worker Rule 0) forbids --no-verify by default and foreman skill FLAPS LAW names SCHED-GAP-17021. 3. ARM3: coordinator doctrine recorded for 837005ef."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/coding-hermes-scheduler/coding-herms-scheduler",
+  "branch": "main",
+  "commit": "7f30473b2d8f6a730e07b9c297a9cc1e57dd1519",
+  "pass_class": "tier1-only",
+  "tier2_skipped": true,
+  "working_tree_content_fingerprint": "77fddf1b9cb6798e8e0e173a7c4364ddf5df1ba01075959206acc968504c09bf",
+  "working_tree_dirty_path_count": 4,
+  "items": [],
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch",
+      "steps": [
+        {
+          "id": "guard",
+          "type": "script",
+          "passed": true,
+          "output": "WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-scheduler: the guard would be cut off mid-run and report a fail-open PASS. Raising this run's budget to 1920s \u2014 set guards.hook_timeout above guards.test_timeout to fix it at the source.\nTier 1: DEGRADED PASS (skips: go_build=No Go files staged, go_lint=No Go files staged, go_tests=No Go files staged)  (test mode: full, scope: staged (index))\n  \u2713 secrets \u2014 clean (gitleaks + builtin cross-check); scanners: nice=nice -n 10\n  ~ go_build \u2014 skipped (No Go files staged)\n  ~ go_lint \u2014 skipped (No Go files staged)\n  ~ go_tests \u2014 skipped (No Go files staged)\n  guard log: /home/kara/coding-hermes-scheduler/coding-herms-scheduler/.gitreins/logs/guard-20261208T014651.823792Z.log\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    }
+  },
+  "second_opinion": {
+    "ran": true,
+    "verdict": "fail",
+    "summary": "The evidence section is empty \u2014 no test output from tests/test_guard_log_enforce.sh, no live RED/GREEN push transcripts naming the offending sha, no go build/go test exit results, and no doctrine artifacts for ARM2 or ARM3 are shown. With zero mechanical checks recorded, none of the three arms can be verified against the criteria. Absent affirmative proof (RED refusal naming 837005ef, GREEN guarde",
+    "model": "glm-5.3-flash"
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "review_scope": "repo-read",
+  "summary": "Stage tier1: PASS\n    \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch\n\nReview scope: repo-read (whole worktree)\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-08T01:46:57.133813",
+  "version": "0.23.0",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-08T01:46:57.241939+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Stamped commit patch (stamped commit only \u2014 not necessarily the full task fix)",
+        "file": "commit.patch",
+        "bytes": 3684,
+        "truncated": false,
+        "source": "git show 7f30473b2d8f"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 135454,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "SCHED-GAP-17021"
+  }
+}

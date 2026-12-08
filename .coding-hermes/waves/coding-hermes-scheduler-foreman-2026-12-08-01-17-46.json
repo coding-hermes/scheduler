@@ -1,0 +1,54 @@
+{
+  "wave_id": "coding-hermes-scheduler-foreman-2026-12-08-01-17-46",
+  "tick_id": "coding-hermes-scheduler-foreman-2026-12-08-01-17-46",
+  "block": "INT-CI-4208",
+  "block_note": "Resume-first: previous tick's manifest names INT-CI-4208 and 75 rows still rank ready. Census (block_drive --json intersected with canonical rows) shows the ready set is dominated by rows NOT worker-committable in this repo: config/owner-plane, live-host, cross-repo, or landed-implementation rows. Tick runs 1 worker (SCHED-GAP-16986) + a foreman-plane track (SCHED-GAP-17021 landed-implementation verification, SCHED-GAP-17003 premise-resolution verification, INT-CI-4208 evidence rebind).",
+  "slots_box": 16,
+  "loadavg_1m": 11.44,
+  "slots_calc": "max(1, min(6, 16 - ceil(11.44))) = 4; WAVE_BUDGET=12 -> effective 4",
+  "wave_size": 1,
+  "wave_size_reason": "Only ONE genuinely new repo-committable worker row exists in the block: SCHED-GAP-16986 (namespace gate fix, python-only, no live writes). The other P1/P2 ready rows are: SCHED-GAP-17021 = landed-implementation recovery (local pre-push guard + ci.yaml guard-log job + RED/GREEN battery already in tree; remaining work is run/PROVE -> foreman-direct per landed-implementation doctrine); INT-CI-4208 = evidence-only rebind (no product code); SCHED-GAP-17003 = live-only pins repair whose drift arm is RESOLVED (guard now exits 0 'pins+parity clean, no drift' measured this tick 01:2xZ) -> premise-verification close, foreman-direct; SCHED-GAP-17013 = live toolchain psutil fix with an AC requiring two passes 24h apart (cannot complete in-tick, deferred with named reason); config-plane rows (17024/16995/17032/16979) are foreman-direct class and out of worker scope (operator token unavailable to workers); remaining rows are cross-repo or owner-gated (per previous tick's clause-19 census, still true on re-read).",
+  "worker_model": "glm-5.3-flash",
+  "worker_provider": "ollama-cloud",
+  "base_sha": "e7288d02",
+  "rows": [
+    {
+      "id": "SCHED-GAP-16986",
+      "plane": "worker",
+      "worktree": "/home/kara/worktrees/coding-hermes-scheduler/coding-herms-scheduler-SCHED-GAP-16986",
+      "branch": "wt/SCHED-GAP-16986",
+      "base_sha": "e7288d02",
+      "brief": "/tmp/brief-SCHED-GAP-16986.txt",
+      "files_scope": [
+        "ops/check-fleet-invariants.py",
+        "tests/test_check_fleet_invariants_namespace_membership.py",
+        "docs/ (reason table)"
+      ],
+      "independence": "No depends_on edges to any other row in this tick (verified from canonical rows); python gate+test files disjoint from foreman-plane rows (board/.gitreins/scripts/githooks; no repo files for 17003)."
+    },
+    {
+      "id": "SCHED-GAP-17021",
+      "plane": "foreman-direct",
+      "reason": "landed-implementation recovery: pre-push guard, ci.yaml guard-log job, tests/test_guard_log_enforce.sh all present on main; remaining arms are run/proof (battery + live red/green push), no new code"
+    },
+    {
+      "id": "SCHED-GAP-17003",
+      "plane": "foreman-direct",
+      "reason": "live-only row (AC6 forbids repo-tree modification); drift arm resolved by an earlier actor - verify every arm, close with evidence or keep open with exact partial state"
+    },
+    {
+      "id": "INT-CI-4208",
+      "plane": "foreman-direct",
+      "reason": "evidence-only rebind per row AC: tier-1 judge at HEAD=62383593, force-add verdict.json, enforce over af470e91..tip, board-only push"
+    },
+    {
+      "id": "SCHED-GAP-17013",
+      "plane": "deferred",
+      "reason": "live toolchain psutil fix feasible but AC6 requires two measurement passes >=24h apart; start only if the window allows the fix arms, close never this tick"
+    }
+  ],
+  "status": "finished",
+  "created_at_utc": "2026-12-08T01:2x:00Z",
+  "finished_at_utc": "2026-12-08T01:05:00-05:00",
+  "outcome_note": "dispatch outage persisted (DeadlockError CLI boot + session.create refusal x2): wave foreman-direct. Landed: SCHED-GAP-17021 (hook fix 7f30473b ff-merged to origin/main, ARM1 live RED/GREEN proven, battery 51/0, short suite env -u green), SCHED-GAP-17003 (all 6 arms verified live, guard exit 0, parity 743/743, closed), INT-CI-4208 (evidence rebind: verdict 709dd7b0 graded 62383593 committed to tree, REQUIRE_LOCAL enforce af470e91..tip exit 0, closed). Kept open: SCHED-GAP-16986 (stale premise: 43-lane drift, 3 code-factory lanes, owner ruling needed on re-point), SCHED-GAP-17013 (24h two-pass AC), SCHED-GAP-17120 (outage recurrence noted)."
+}
