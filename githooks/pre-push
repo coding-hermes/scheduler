@@ -24,6 +24,13 @@ HOOK_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd) || exit 2
 REPO_ROOT=$(CDPATH='' cd -- "$HOOK_DIR/.." && pwd) || exit 2
 GUARD="$REPO_ROOT/scripts/pre-push-guard.sh"
 if [ ! -f "$GUARD" ]; then
+    # Installed OUTSIDE the core.hooksPath=githooks layout (e.g. copied into
+    # .git/hooks by a chaining installer such as tatara): dirname($0)/.. is
+    # the git dir, not the work tree. Fall back to the work tree git knows.
+    REPO_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || REPO_ROOT=""
+    [ -n "$REPO_ROOT" ] && GUARD="$REPO_ROOT/scripts/pre-push-guard.sh"
+fi
+if [ ! -f "$GUARD" ]; then
     printf '%s\n' "githooks/pre-push (SCHED-GAP-17021): gate script missing: $GUARD — refusing (fail-closed)" >&2
     exit 2
 fi
@@ -45,8 +52,18 @@ fi
 
 COMMON=$(git rev-parse --git-common-dir 2>/dev/null) || COMMON=""
 if [ -n "$COMMON" ] && [ -f "$COMMON/hooks/pre-push" ]; then
-    sh "$COMMON/hooks/pre-push" "$@" <"$REFS_FILE"
-    exit $?
+    # Recursion guard: when THIS file is itself wired as the common-dir
+    # hook's chained prior hook (invoked as <hook>.tatara-existing), the
+    # caller already runs its own follow-up step — calling it back would
+    # loop. Same guard against an accidental env-carried re-entry.
+    case "$(basename -- "$0")" in
+        *.tatara-existing|*tatara-existing) exit 0 ;;
+    esac
+    if [ -z "${SCHED_GAP_17021_CHAINED:-}" ]; then
+        export SCHED_GAP_17021_CHAINED=1
+        sh "$COMMON/hooks/pre-push" "$@" <"$REFS_FILE"
+        exit $?
+    fi
 fi
 
 exit 0
