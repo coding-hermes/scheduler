@@ -1203,7 +1203,7 @@ to that live user unit (ExecStart
 
 ## Fleet & Skills
 
-See [docs/fleet.md](docs/fleet.md) for current fleet status — regenerated from the live API (`python3 docs/regenerate_fleet.py`), with project counts, thread mappings, cooldowns, skills map, provider rules.
+See [docs/fleet.md](docs/fleet.md) for a fleet status snapshot regenerated from the live API (`python3 docs/regenerate_fleet.py`). Its timestamp is at docs/fleet.md:3; `scripts/check-invariants.sh` gates it to 14 days by default (set `FLEET_DOC_MAX_AGE_DAYS=off` to skip). The live dashboard is the source for current state.
 
 Skills are maintained in `~/.hermes/skills/coding-hermes-*/` and loaded by the scheduler per-project.
 

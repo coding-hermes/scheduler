@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SCHED-GAP-16926 — the post-deploy invariant battery.
 #
-# The battery has five stages:
+# The battery has six stages:
 #   1. the checker against the resolvable live scheduler DB + fleet.toml;
 #      when that state is absent, the explicit board-only CI arm runs instead;
 #   2. the lint-guard regression battery;
@@ -9,7 +9,9 @@
 #   4. the local pre-push gate regression battery (githooks/pre-push +
 #      scripts/pre-push-guard.sh, SCHED-GAP-17021);
 #   5. the full pytest fixture battery (temp DBs, TOMLs, and boards; no
-#      ~/.hermes state required).
+#      ~/.hermes state required);
+#   6. fleet snapshot freshness check and its regression battery. Set
+#      FLEET_DOC_MAX_AGE_DAYS=off to explicitly skip freshness (e.g. in CI).
 #
 # Exit non-zero if ANY executed stage fails. On an operator host with live
 # state, the final summary is a live-fleet verdict. On CI or another checkout
@@ -28,6 +30,7 @@ STAGES=(
     "guard-log-enforce.sh regression battery (SCHED-GAP-17021)"
     "pre-push guard battery (SCHED-GAP-17021)"
     "fixture battery (pytest tests/)"
+    "fleet documentation freshness and regression battery"
 )
 STAGE_COUNT=${#STAGES[@]}
 STAGE_NO=0
@@ -42,6 +45,8 @@ rc_lint=0
 rc_guardlog=0
 rc_prepush=0
 rc_pytest=0
+rc_fleet_doc=0
+rc_fleet_test=0
 live_mode=0
 live_violations=""
 
@@ -110,6 +115,17 @@ python3 -m pytest tests/ -q
 rc_pytest=$?
 if [ "$rc_pytest" -ne 0 ]; then
     echo "FAIL: fixture battery exited $rc_pytest" >&2
+fi
+
+echo
+stage_header "${STAGES[5]}"
+python3 scripts/check_fleet_doc_freshness.py
+rc_fleet_doc=$?
+bash tests/test_fleet_doc_freshness.sh
+rc_fleet_test=$?
+if [ "$rc_fleet_doc" -ne 0 ] || [ "$rc_fleet_test" -ne 0 ]; then
+    echo "FAIL: fleet documentation freshness=$rc_fleet_doc tests=$rc_fleet_test" >&2
+    exit 1
 fi
 
 echo

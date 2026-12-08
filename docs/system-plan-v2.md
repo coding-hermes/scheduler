@@ -2,9 +2,10 @@
 
 > **⚠️ STALE NUMBERS — historical plan document.** The fleet figures below
 > (project counts, tick totals, spend) were captured 2026-08-01 and are no
-> longer current. For live fleet state see the regenerated
-> [fleet.md](fleet.md) (`python3 docs/regenerate_fleet.py`) or the live
-> dashboard at `http://127.0.0.1:9090/`. The plan's *design* (logging, value
+> longer current. For fleet state see [fleet.md](fleet.md), a snapshot
+> regenerated from the live API and freshness-gated by `scripts/check-invariants.sh`
+> at 14 days by default (stamp at `docs/fleet.md:3`), or the live dashboard at
+> `http://127.0.0.1:9090/`. The plan's *design* (logging, value
 > ledger, GitReins judge wiring) remains the reference for the items it
 > covers; treat every number in it as a snapshot, not ground truth.
 

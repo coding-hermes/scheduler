@@ -4,7 +4,7 @@ AI agent guidelines for the Coding Hermes fleet scheduler. This is the central n
 
 ## Project Purpose
 
-The Scheduler manages a fleet of coding-hermes foreman projects (counts change as projects are added/disabled — see docs/fleet.md for the live count and enabled subset, regenerated from the running daemon). It dispatches tick-based work cycles, enforces cooldowns, manages namespace-level resource allocation with multi-pool weight packing, and exposes both a human dashboard and a machine-readable REST API.
+The Scheduler manages a fleet of coding-hermes foreman projects. `docs/fleet.md` is a *snapshot* regenerated from the live API, freshness-gated to 14 days by `scripts/check-invariants.sh`, and must be regenerated with `python3 docs/regenerate_fleet.py` before it is trusted — treat it as stale context, never the current count. For live fleet state (the current project count and enabled subset) use the live dashboard at http://127.0.0.1:9090/ or `GET http://127.0.0.1:9090/api/v1/status` and `GET http://127.0.0.1:9090/api/v1/projects`. It dispatches tick-based work cycles, enforces cooldowns, manages namespace-level resource allocation with multi-pool weight packing, and exposes both a human dashboard and a machine-readable REST API.
 
 ## Tech Stack
 

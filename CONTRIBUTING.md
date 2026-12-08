@@ -121,7 +121,7 @@ See `docs/adr/` for Architecture Decision Records. ADRs document the *why* behin
 ## Documentation
 
 - `README.md` — user-facing overview and quick start
-- `docs/fleet.md` — current fleet status, thread mappings, skills map
+- `docs/fleet.md` — fleet status snapshot regenerated from the live API; freshness-gated by `scripts/check-invariants.sh` at 14 days by default (stamp at `docs/fleet.md:3`).
 - `deploy/gateway-setup.md` — dedicated gateway for scheduler ticks
 - `fleet.example.toml` — annotated TOML config example
 
