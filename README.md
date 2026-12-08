@@ -299,6 +299,21 @@ systemctl --user list-timers hop-alert-consume.timer
 See [the hop-liveness watchdog runbook](docs/hop-liveness-watchdog.md) for
 installation, recovery behavior, and consumer options.
 
+### Cooldown residue sweep timer
+
+The daily user-systemd `cooldown-residue.timer` runs the read-only
+`cooldown-residue.service` (SCHED-GAP-1670): the detector opens the scheduler
+DB read-only and reads the fleet.toml seed to report waking residue — exit 0
+means clean, 1 means residue found (a journal failure is the alert) — and it
+never writes. Install:
+
+```sh
+install -m 0644 deploy/cooldown-residue.service deploy/cooldown-residue.timer ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now cooldown-residue.timer
+systemctl --user list-timers cooldown-residue.timer
+```
+
 ---
 
 ## Architecture
