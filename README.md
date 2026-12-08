@@ -296,6 +296,17 @@ service's checkout path for your host first. To inspect an installed timer:
 systemctl --user list-timers hop-alert-consume.timer
 ```
 
+Install and enable it (plus the one-minute `hop-liveness-watch.timer`
+watcher, whose `hop-liveness-watch.service`/`hop-liveness-watch.timer`
+units feed it):
+
+```sh
+install -m 0644 deploy/hop-alert-consume.service deploy/hop-alert-consume.timer ~/.config/systemd/user/
+install -m 0644 deploy/hop-liveness-watch.service deploy/hop-liveness-watch.timer ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now hop-alert-consume.timer hop-liveness-watch.timer
+```
+
 See [the hop-liveness watchdog runbook](docs/hop-liveness-watchdog.md) for
 installation, recovery behavior, and consumer options.
 
