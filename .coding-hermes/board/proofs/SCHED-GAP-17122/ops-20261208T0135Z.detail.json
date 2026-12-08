@@ -1,0 +1,20 @@
+{
+  "tick_slug": "coding-hermes-scheduler-ops-2026-12-08-01-24-55",
+  "row_id": "SCHED-GAP-17122",
+  "event_class": "ops_remeasure",
+  "published_tip_bound": "e7288d02",
+  "verdict": "12-08 acute dispatch outage is real but intermittent: 05:30Z foreman wave lost all 3 workers to the session.create class; storage failures ran through 20:03:59 -05; read-pool saturation still warning at 20:28:00 -05; live dispatch probe PASSED 20:33 -05 (1m0s, session local-cdb3ebec70368bdd42943a0d2b8f1543f9b7d9e3821abab173538e03e0fa7f25)",
+  "measurements": [
+    "health 200 ok v0.23.5",
+    "state.db 62079340544 B (~62.08 GB) + WAL 297723592 B; 12-02 note quoted 56 GB -> +~6 GB/6d",
+    "journal 6h: database-is-locked 98, read-pool-at-capacity 180",
+    "journal 12h: session.create storage failures 11; ws response send failures 45 (40 session.create, 5 cron.status)",
+    "fd census pid 2312001: 80 state.db-family fds, ALL held by the gateway itself (default profile + 4 worker profiles eduos-e2e-tester/sol-worker/morph-worker/uncensored); no leaked daemon"
+  ],
+  "new_signal_inference": "40 ws session.create send failures vs 11 storage failures in the same 12h: ~29 had NO storage-failure line; labeled inference = slow creates under saturating store -> client WS timeout -> response unsendable, operator sees 'Gateway did not answer session.create' with no storage error, possible zombie sessions (SCHED-GAP-17120 consistency); not proven here",
+  "acceptance_arms": "gate arm 'real dispatch + quoted session id' exercised live and PASSED at 2026-12-08T01:33Z; store-side change routes to the gateway/Hermes project per the 12-05 note; row stays pending",
+  "evidence_path": ".coding-hermes/board/proofs/SCHED-GAP-17122/ops-20261208T0135Z.md",
+  "evidence_sha256": "e611723551ea34b2c3f2653b5afdec9ef347e9d5ac3d8c7031afe074ea86aadc",
+  "gitleaks": "clean (5.13 KB, no leaks)",
+  "mutations": "none (read-only probes + one sanctioned dispatch probe; no restart, no scheduler write, no lane change)"
+}
