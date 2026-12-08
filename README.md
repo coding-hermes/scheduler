@@ -95,7 +95,9 @@ grep API_SERVER_KEY ~/.hermes/.env
 Ineligible jobs are skipped with a per-job `SKIP <name>: ...` reason in the output, so you can see exactly why each job was not imported.
 
 ```bash
-# Preview what will be imported
+# Preview what will be imported — note: a dry run still OPENS the database, so
+# migrate-dry also creates ~/.hermes/coding-hermes/scheduler.db (it is a preview
+# of project rows, not a stateless mode; see docs/reference/cli-tools.md)
 make migrate-dry
 
 # Import to SQLite (creates ~/.hermes/coding-hermes/scheduler.db)
