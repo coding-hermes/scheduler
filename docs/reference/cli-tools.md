@@ -639,11 +639,16 @@ shape and validation in `internal/bus/dispatch.go` (`validate` 146-168,
 
 ```bash
 # The help probe — reproducible in a fresh checkout, touches nothing.
-# The block goes to STDERR and the process exits 2 (help is a usage outcome
-# here: discrepancy 1).
+# The usage block goes to STDERR, but the exit code depends on HOW you run it:
+#   go run ./cmd/scheduler-dispatch --help  -> rc=1 (go run's wrapper collapses
+#       the child's usage outcome and appends 'exit status 2' to stderr)
+#   the BUILT binary --help                 -> rc=2 (usage outcome here:
+#       discrepancy 1)
+# Assert exit codes on the built binary, not on the go run wrapper.
 go run ./cmd/scheduler-dispatch --help
 
 go build -o /tmp/scheduler-dispatch ./cmd/scheduler-dispatch/
+/tmp/scheduler-dispatch --help   # this is the form whose rc a CI snippet asserts: rc=2
 
 # 0. A reply target is MANDATORY (it names the inbox the answer reaches).
 #    Any one of these three sources is enough:
