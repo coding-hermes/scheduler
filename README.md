@@ -1043,11 +1043,23 @@ assets/         # README images (dashboard.png, hermes-scheduler-banner.png)
 ```
 
 Tracked root files: `README.md`, `AGENTS.md`, `CHANGELOG.md`, `CONTRIBUTING.md`,
-`CODE_OF_CONDUCT.md`, `CODEOWNERS`, `GOVERNANCE.md`, `SECURITY.md`, `SUPPORT.md`,
-`LICENSE`, `Makefile`, `go.mod`, `go.sum`, `integration_test.go` (build tag
-`integration`; driven by the `integration` job in `.github/workflows/ci.yaml`),
-`config.example.toml`, `fleet.example.toml`, `fleet.toml`, `.gitignore`,
+`CODE_OF_CONDUCT.md`, `CODEOWNERS`, `DRIVER-sched-tag.md`, `GOVERNANCE.md`,
+`SECURITY.md`, `SUPPORT.md`, `LICENSE`, `Makefile`, `go.mod`, `go.sum`,
+`integration_test.go`, `config.example.toml`, `fleet.example.toml`,
+`doc-writer-ops-2026-11-28-20-49-09.fire2.md`,
+`doc-writer-ops-2026-12-02-15-50-18.fire2.md`,
+`doc-writer-ops-2026-12-02-15-50-18.fire3.md`,
+`doc-writer-ops-2026-12-02-15-50-18.fire4.md`,
+`doc-writer-ops-2026-12-05-22-11-14.fire2.md`,
+`doc-writer-ops-2026-12-05-22-11-14.fire4.md`,
+`ops-evidence-20261114-052253.md`, `.gitattributes`, `.gitignore`,
 `.gitleaks.toml`, `.golangci.yml`. Nothing else belongs at the root.
+
+(`fleet.toml` is NOT listed on purpose: it is live host config, not repo truth —
+the scheduler host keeps the real file at `~/.hermes/fleet.toml`, so the repo
+ships `fleet.example.toml` and ignores `fleet.toml`. `integration_test.go`
+carries build tag `integration`; it is driven by the `integration` job in
+`.github/workflows/ci.yaml`.)
 
 ### Repository hygiene — intentional exceptions (CLN-1)
 
