@@ -1,0 +1,43 @@
+{
+  "tick_id": "coding-hermes-scheduler-foreman-2026-12-08-02-32-01",
+  "created_at_utc": "2026-12-08T02:41:20Z",
+  "block": "INT-CI-4208",
+  "blocks_ranked_resume": "last tick fm-2026-12-08-02-06-02 next_action = 'resume INT-CI-4208; phase 2 = README-17-R2 rework in its existing tree'; resume-first honored, board not re-sampled for block choice",
+  "slots_computed": 6,
+  "slots_formula": "max(1, min(6, nproc(16) - ceil(loadavg1m 8.18 = 9))) = min(6,7) = 6",
+  "wave_budget": 12,
+  "wave_size": 2,
+  "wave_shape": "1 worker dispatch (README-17-R2 rework, existing tree) + 1 foreman-direct merge-and-close (README-23, existing verified commit cb4af978)",
+  "wave_size_reason": "slots=6 available but the block's repo-committable ready rows are constrained by the README.md seam: README-21/22/25/26/28 AND the README-17-R2 queued work all touch README.md. README-23 is a staged merge-and-close of an existing commit (not a concurrent worker), so it is sequenced FIRST in merge order and the README-17-R2 rebase happens after it lands. A second worker row on README.md would be a same-seam collision; remaining ready rows are live-host/config/external rows (SCHED-GAP-17024/17025/17026/17027, SEC-004, INT-CI-4203, DOGFOOD-*) not repo-committable this tick.",
+  "merge_order": ["README-23 (foreman-direct, first)", "README-17-R2 (worker, rebased onto post-merge origin/main)"],
+  "seams": {
+    "README.md": "README-17-R2 (2-line fleet-count reference hunk) + README-23 (existing +46-line commit cb4af978, rebase-resolved at merge); no two CONCURRENT same-seam workers",
+    "docs/fleet.md": "README-17-R2 only",
+    "internal/docscheck/": "README-17-R2 only"
+  },
+  "workers": [
+    {
+      "row": "README-17-R2",
+      "plane": "worker-rework",
+      "worktree": "/home/kara/worktrees/coding-hermes-scheduler-README-17-R2",
+      "branch": "wt/README-17-R2",
+      "base": "zero commits ahead of origin/main; ALL work uncommitted in tree (12-05 Option-B attempt)",
+      "model": "glm-5.3-flash",
+      "provider": "ollama-cloud",
+      "brief_path": "/tmp/brief-README-17-R2-fm20261208-023201.txt"
+    },
+    {
+      "row": "README-23",
+      "plane": "foreman-direct merge-and-close (existing commit; not a dispatch)",
+      "worktree": "/home/kara/worktrees/coding-hermes-scheduler-README-23",
+      "branch": "wt/README-23",
+      "commit": "cb4af9780dd5d596557687bdffba7fe09f64dcce",
+      "note": "+46 lines README.md only; 5 README commits landed on main since Dec 5 -> rebase at merge"
+    }
+  ],
+  "premise_check": {
+    "README-17-R2": "worktree exists (29761dfd, 0 ahead), uncommitted diff covers docs/fleet.md regen + 4 of 5 promise sites + check-invariants stage 6 + python checker + tests; AGENTS.md:7 promise site NOT touched (verified grep); internal/docscheck/ exists (docs.go, stuck_matrix_test.go) and does NOT yet hold the freshness guard",
+    "README-23": "branch wt/README-23 clean, 1 commit cb4af978 ahead of origin/main, README.md-only; row worktree field was null -> boardctl update this tick"
+  },
+  "residue_preserved": "untracked /home/kara/coding-hermes-scheduler/coding-herms-scheduler/doc-writer-ops-2026-12-08-00-42-21.md (sibling doc-writer lane tick report) left untouched; targeted adds only"
+}
