@@ -800,6 +800,65 @@ func (s *Spawner) measureProjectWindowForTick(project PackedProject, tickID stri
 	return c, f
 }
 
+// measureExecGitDelta (SCHED-GAP-17034 ARM1) is the exec completion path's
+// git-work measurement in Wait(): it resolves the repo the tick's lane actually
+// commits to through the SAME tick-aware seam the SCHED-GAP-17045 push site
+// uses (resolveWorkdirForTickOrDefault → resolveTickRepo: the session-reported
+// repo, then the registered workdir when it IS a git checkout, then the
+// repo_url local: checkout) and measures THERE, instead of the spawn dir
+// (st.cmd.Dir) blind.
+//
+// Why: a stand-in workdir measured blind misses the lane's product entirely.
+// The fleet's stand-in lanes are deliberately non-git — their commits land in
+// the checkout repo_url names — so the observer read a directory that can
+// never hold them; and a scratch dir that DOES carry a git baseline but no
+// in-window commits books an honest-looking (0,0) while the tick's commits
+// land in the target (SpecLang-docs ticks closed dry_run commits=0 over six
+// in-window target commits, 2026-11-20 evidence).
+//
+// Two measurement shapes, keyed on whether resolution moved the target:
+//
+//   - measureDir == spawnDir: the legacy full-fidelity path. The spawn-time
+//     baseline (SCHED-GAP-1652: baseline and delta MUST share a repo) and
+//     gitWorkDelta's ancestry + all-refs window sweep are valid there —
+//     unchanged behavior, including the error (→ -1/-1 sentinel) for a
+//     missing baseline.
+//   - measureDir != spawnDir (a session-reported repo, or a repo_url checkout
+//     the registered stand-in names): the spawn baseline belongs to another
+//     repo, so the ancestry leg would compare unrelated histories. The bounded
+//     tick window is swept in the resolved repo instead (countGitChangesErr —
+//     the SCHED-GAP-17044 gateway-window mechanism), anchoring at gitWindowStart
+//     when the baseline captured one and at st.Started otherwise.
+//
+// A non-nil error means the numbers must NOT be read as "the tick did
+// nothing": the caller stamps the -1/-1 unmeasured sentinel (SCHED-GAP-1652),
+// never a fabricated zero. windowEnd is the completion moment Wait resolved
+// from its own clock (the exec path has no st.completeAt).
+func (st *SpawnedTick) measureExecGitDelta(windowEnd time.Time) (commits, files int, err error) {
+	spawnDir := st.cmd.Dir
+	measureDir := resolveWorkdirForTickOrDefault(st.spawnerDB(), st.Project, st.TickID, spawnDir)
+	if measureDir == spawnDir {
+		if st.preCommits < 0 {
+			return 0, 0, fmt.Errorf("no usable baseline (preCommits=%d, cmdDir=%q)", st.preCommits, spawnDir)
+		}
+		// SCHED-GAP-1659: pass the spawn-anchored window so the all-refs
+		// sweep counts commits that landed on worker branches/worktrees
+		// the checked-out HEAD cannot see.
+		return gitWorkDelta(spawnDir, st.preHead, st.preCommits, st.gitWindowStart)
+	}
+	// Resolution overrode the spawn dir: the ancestry baseline belongs to
+	// another repo, so only the bounded window is measured there.
+	windowStart := st.gitWindowStart
+	if windowStart.IsZero() {
+		windowStart = st.Started
+	}
+	c, f, err := countGitChangesErr(measureDir, windowStart, windowEnd)
+	if err != nil {
+		return 0, 0, fmt.Errorf("window measurement failed in resolved repo %s: %w", measureDir, err)
+	}
+	return c, f, nil
+}
+
 // bookGatewayTransportDeferral books a SCHED-GAP-203 transport deferral
 // WITHOUT a log announcement: the caller emits its own DEFERRED line naming
 // the actual cause. It carries transientGatewayDeferral's full booking
@@ -4071,12 +4130,15 @@ func (st *SpawnedTick) Wait() TickOutcome {
 		// could not tell" is how that stayed invisible. terminalOutcome() reads
 		// >0 as an artifact, so -1 leaves the outcome a dry_run while the data
 		// still says "unknown" rather than "nothing".
-		if st.preCommits >= 0 && st.cmd != nil && st.cmd.Dir != "" {
+		if st.cmd != nil && st.cmd.Dir != "" {
 			var gerr error
-			// SCHED-GAP-1659: pass the spawn-anchored window so the all-refs
-			// sweep counts commits that landed on worker branches/worktrees
-			// the checked-out HEAD cannot see.
-			outcome.Commits, outcome.FilesChanged, gerr = gitWorkDelta(st.cmd.Dir, st.preHead, st.preCommits, st.gitWindowStart)
+			// SCHED-GAP-17034 ARM1: measureExecGitDelta resolves the repo the
+			// lane actually commits to (resolveWorkdirForTickOrDefault —
+			// session repo, workdir-if-git, repo_url checkout) before the
+			// delta runs; the pre-fix call measured st.cmd.Dir blind, so a
+			// stand-in lane observed scratch while its commits landed in the
+			// target repo and the tick closed dry_run with commits=0.
+			outcome.Commits, outcome.FilesChanged, gerr = st.measureExecGitDelta(finished)
 			if gerr != nil {
 				outcome.Commits, outcome.FilesChanged = -1, -1
 				log.Printf("WARN: tick %s git delta NOT measured: %v — commits/files stamped -1 (unknown), NOT evidence of no work",
