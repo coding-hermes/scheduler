@@ -1,0 +1,47 @@
+{
+  "wave_id": "coding-hermes-scheduler-foreman-2026-12-08-00-11-39",
+  "tick_id": "coding-hermes-scheduler-foreman-2026-12-08-00-11-39",
+  "created_at_utc": "2026-12-08T05:30:00Z",
+  "block": "INT-CI-4208",
+  "block_note": "Resume of fm-2026-12-07-22-18-09's block: that wave's four DOC rows (DOC-39/40/41/44) landed on main but the tick died before closing them; this tick closes them foreman-direct (judge->boardctl->task complete) and dispatches the block's next independent ready rows.",
+  "slots_box": 6,
+  "slots_calc": "max(1, min(6, 16 - ceil(8.31))) = 6; WAVE_BUDGET=12 -> effective 6",
+  "wave_size": 3,
+  "wave_size_reason": "Only 3 mutually independent repo-committable ready rows exist in block INT-CI-4208: remaining ready rows are live-host/owner-gated (16956/16960/16962/16964/16966/16968/16970/16992/17031), cross-repo (16949 hermes-gateway, 16957/16958 crier, 17026 multi-repo, DOGFOOD-034 qa-tools), config/owner-plane (DOC-35, 16995, 17032, 1766), no-AC findings (17006), off-repo fix target (17028 -> ~/.hermes/scripts/acceptance_gate.py), design-heavy with live-tick ACs (16925, 16935, 128), README.md-seam-colliding (README-21/22/26/27/28), or prior-attempt in_progress (1702-R3, 16927-R2). Clause 19 row-level reasons recorded here per doctrine.",
+  "worker_model": "glm-5.3-flash",
+  "worker_provider": "ollama-cloud",
+  "base_sha": "febb0c8535cb81baddbfc1c7cd4012155ade00fb",
+  "rows": [
+    {
+      "id": "SCHED-GAP-17034",
+      "title": "Artifact observer measures stand-in workdir instead of target repo (ARM1 scope)",
+      "worktree": "/home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-17034",
+      "branch": "wt/SCHED-GAP-17034",
+      "base_sha": "febb0c8535cb81baddbfc1c7cd4012155ade00fb",
+      "files_scope": ["internal/scheduler/spawn.go", "internal/scheduler/gitmetrics.go", "internal/scheduler/*_test.go"],
+      "brief": "/tmp/brief-SCHED-GAP-17034.txt"
+    },
+    {
+      "id": "DOC-33",
+      "title": "cli-tools.md dispatch help probe: state go-run exit-1 vs built-binary exit-2 asymmetry",
+      "worktree": "/home/kara/worktrees/coding-herms-scheduler-DOC-33",
+      "branch": "wt/DOC-33",
+      "base_sha": "febb0c8535cb81baddbfc1c7cd4012155ade00fb",
+      "files_scope": ["docs/reference/cli-tools.md"],
+      "brief": "/tmp/brief-DOC-33.txt"
+    },
+    {
+      "id": "README-24",
+      "title": "README migrate-dry: disclose DB creation in dry-run",
+      "worktree": "/home/kara/worktrees/coding-herms-scheduler-README-24",
+      "branch": "wt/README-24",
+      "base_sha": "febb0c8535cb81baddbfc1c7cd4012155ade00fb",
+      "files_scope": ["README.md"],
+      "brief": "/tmp/brief-README-24.txt"
+    }
+  ],
+  "independence": "No depends_on edges among the three rows (verified from board rows); disjoint file scopes (internal/scheduler vs docs/reference/cli-tools.md vs README.md); no shared seam.",
+  "status": "finished",
+  "finished_at_utc": "2026-12-08T07:00:00Z",
+  "outcome_note": "Worker dispatch DEAD this window: all 3 hermes chat workers + 1 probe retry failed with 'Gateway did not answer session.create' (SCHED-GAP-17120/17122 outage class). Wave executed foreman-plane in the provisioned worktrees per dispatch-outage doctrine: SCHED-GAP-17034 via in-process subagent (seat glm-5.3-flash, commit 4b0a3d3e->rebased cd25ea3d), DOC-33 + README-24 foreman-direct. All three ff-merged after rebase, gates green on the merged tree (build/vet + env -u SCHEDULER_OPERATOR_RESTART_APPROVED go test ./internal/scheduler/ -count=1 ok 202.8s), pushed to origin/main at cd25ea3d, judged tier1-only (tier-2 lanes down) and closed. NOTE: real worktree dirs carry the repo's slug spelling coding-herms-scheduler-<ID> (this manifest's paths above record the coding-hermes- spelling by transcription error; the git worktree list is authoritative)."
+}
