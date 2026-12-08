@@ -1,0 +1,76 @@
+{
+  "task_id": "SCHED-GAP-17028",
+  "task_title": "acceptance gate external-CLI flag arm fixed: no open row fails with 'names a flag that does not exist'",
+  "task_criteria": [
+    "PROOF: python3 /home/kara/.hermes/scripts/acceptance_gate.py audit /home/kara/coding-hermes-scheduler/coding-herms-scheduler exits with no open row failing for a real external-CLI flag - specifically no 'names a flag that does not exist' failure mentioning --no-verify - and the fix provable at acceptance_gate.py (external-CLI flag set includes --no-verify, verified live via git commit -h listing the flag). The remaining failing set may contain only criteria-shape failures of unrelated rows. FAILIF: any open row is reported as 'names a flag that does not exist' for a flag its owning CLI (git) accepts; or the fix in /home/kara/.hermes/scripts/acceptance_gate.py is missing or reverted."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/coding-hermes-scheduler/coding-herms-scheduler",
+  "branch": "main",
+  "commit": "6dccd46f691876d943371eec053c769b0c34430d",
+  "pass_class": "tier1-only",
+  "tier2_skipped": true,
+  "working_tree_content_fingerprint": "483121a81db75f38c716956bf0660ab82541950b22d11eebcde48d3d278be301",
+  "working_tree_dirty_path_count": 4,
+  "items": [],
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch",
+      "steps": [
+        {
+          "id": "guard",
+          "type": "script",
+          "passed": true,
+          "output": "WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-scheduler: the guard would be cut off mid-run and report a fail-open PASS. Raising this run's budget to 1920s \u2014 set guards.hook_timeout above guards.test_timeout to fix it at the source.\nTier 1: DEGRADED PASS (skips: go_build=No Go files staged, go_lint=No Go files staged, go_tests=No Go files staged)  (test mode: full, scope: staged (index))\n  \u2713 secrets \u2014 clean (gitleaks + builtin cross-check); scanners: nice=nice -n 10\n  ~ go_build \u2014 skipped (No Go files staged)\n  ~ go_lint \u2014 skipped (No Go files staged)\n  ~ go_tests \u2014 skipped (No Go files staged)\n  guard log: /home/kara/coding-hermes-scheduler/coding-herms-scheduler/.gitreins/logs/guard-20261208T022528.103827Z.log\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    }
+  },
+  "second_opinion": {
+    "ran": false,
+    "summary": "second opinion not requested: no LLM client configured"
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "review_scope": "repo-read",
+  "summary": "Stage tier1: PASS\n    \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch\n\nReview scope: repo-read (whole worktree)\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-08T02:25:28.348829",
+  "version": "0.23.0",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-08T02:25:28.402263+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Stamped commit patch (stamped commit only \u2014 not necessarily the full task fix)",
+        "file": "commit.patch",
+        "bytes": 2378,
+        "truncated": false,
+        "source": "git show 6dccd46f6918"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 181062,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "SCHED-GAP-17028"
+  }
+}

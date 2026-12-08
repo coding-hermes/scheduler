@@ -1,0 +1,76 @@
+{
+  "task_id": "README-27",
+  "task_title": "README root-file list equals the git index",
+  "task_criteria": [
+    "PROOF: at HEAD, run comm -3 <(git ls-files | awk -F/ 'NF==1' | LC_ALL=C sort) <(sed -n '/^Tracked root files:/,/golangci.yml./p' README.md | grep -o '`[^`]*`' | tr -d '`' | LC_ALL=C sort); expected output is empty in both directions. FAILIF: the comm output prints any filename in either direction, i.e. a root file listed in the block that is not tracked, or a tracked root file missing from the block."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/coding-hermes-scheduler/coding-herms-scheduler",
+  "branch": "main",
+  "commit": "6dccd46f691876d943371eec053c769b0c34430d",
+  "pass_class": "tier1-only",
+  "tier2_skipped": true,
+  "working_tree_content_fingerprint": "503480a6929555a9cbbe035666bf467ec2b6150d2b51c38f7f7cc1d345bf619e",
+  "working_tree_dirty_path_count": 4,
+  "items": [],
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch",
+      "steps": [
+        {
+          "id": "guard",
+          "type": "script",
+          "passed": true,
+          "output": "WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-scheduler: the guard would be cut off mid-run and report a fail-open PASS. Raising this run's budget to 1920s \u2014 set guards.hook_timeout above guards.test_timeout to fix it at the source.\nTier 1: DEGRADED PASS (skips: go_build=No Go files staged, go_lint=No Go files staged, go_tests=No Go files staged)  (test mode: full, scope: staged (index))\n  \u2713 secrets \u2014 clean (gitleaks + builtin cross-check); scanners: nice=nice -n 10\n  ~ go_build \u2014 skipped (No Go files staged)\n  ~ go_lint \u2014 skipped (No Go files staged)\n  ~ go_tests \u2014 skipped (No Go files staged)\n  guard log: /home/kara/coding-hermes-scheduler/coding-herms-scheduler/.gitreins/logs/guard-20261208T022451.074537Z.log\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    }
+  },
+  "second_opinion": {
+    "ran": false,
+    "summary": "second opinion not requested: no LLM client configured"
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "review_scope": "repo-read",
+  "summary": "Stage tier1: PASS\n    \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch\n\nReview scope: repo-read (whole worktree)\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-08T02:24:51.329434",
+  "version": "0.23.0",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-08T02:24:51.381301+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Stamped commit patch (stamped commit only \u2014 not necessarily the full task fix)",
+        "file": "commit.patch",
+        "bytes": 2378,
+        "truncated": false,
+        "source": "git show 6dccd46f6918"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 145404,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "README-27"
+  }
+}

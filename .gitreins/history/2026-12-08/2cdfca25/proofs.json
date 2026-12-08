@@ -1,0 +1,97 @@
+{
+  "task_id": "README-27",
+  "evaluated_at": "2026-12-08T02:23:40.312410",
+  "entries": [
+    {
+      "tool": "get_task_item",
+      "command": "get_task_item {\"id\": \"README-27\"}",
+      "exit_code": 0,
+      "output": "{\"_pipeline_context\": {\"stage_context\": {\"diff_digest\": \"306fa5056f25b386c001ef5ff79b25d1106810d2f39b3a3283c168cd6bd220d1\", \"prior_findings\": [{\"data\": {\"exit_code\": 0}, \"error\": \"\", \"id\": \"guard\", \"output\": \"WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-scheduler: the guard would be cut off mid-run and report a fail-open PASS. Raising this run's budget to 1920s \\u2014 set guards.hook_timeout above guards.test_timeout to fix it at the source.\\nTier 1: DEGRADED PASS (skips: go_build=No Go files staged, go_lint=No Go files staged, go_tests=No Go files staged)  (test mode: full, scope: staged (index))\\n  \\u2713 secrets \\u2014 clean (gitleaks + builtin cross-check); scanners: nice=nice -n 10\\n  ~ go_build \\u2014 skipped (No Go files staged)\\n  ~ go_lint \\u2014 skipped (No Go files staged)\\n  ~ go_tests \\u2014 skipped (No Go files staged)\\n  guard log: /home/kara/coding-hermes-scheduler/coding-herms-scheduler/.gitreins/logs/guard-20261208T022106.202131Z.log\\n\", \"passed\": true, \"type\": \"script\"}], \"prior_status\": \"passed\", \"prior_verdict\": \"\"}, \"stages\": {\"tier1\": {\"any_failed\": false, \"id\": \"tier1\", \"passed\": true, \"steps\": [{\"data\": {\"exit_code\": 0}, \"error\": \"\", \"id\": \"guard\", \"output\": \"WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-scheduler: the guard would be cut off mid-run and report a fail-open PASS. Raising this run's budget to 1920s \\u2014 set guards.hook_timeout above guards.test_timeout to fix it at the source.\\nTier 1: DEGRADED PASS (skips: go_build=No Go files staged, go_lint=No Go files staged, go_tests=No Go files staged)  (test mode: full, scope: staged (index))\\n  \\u2713 secrets \\u2014 clean (gitleaks + builtin cross-check); scanners: nice=nice -n 10\\n  ~ go_build \\u2014 skipped (No Go files staged)\\n  ~ go_lint \\u2014 skipped (No Go files staged)\\n  ~ go_tests \\u2014 skipped (No Go files staged)\\n  guard log: /home/kara/coding-hermes-scheduler/coding-herms-scheduler/.gitreins/logs/guard-20261208T022106.202131Z.log\\n\", \"passed\": true, \"type\": \"script\"}], \"summary\": \"  \\u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch\"}}}, \"_stage_context\": {\"diff_digest\": \"306fa5056f25b386c001ef5ff79b25d1106810d2f39b3a3283c168cd6bd220d1\", \"prior_findings\": [{\"data\": {\"exit_code\": 0}, \"error\": \"\", \"id\": \"guard\", \"output\": \"WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-scheduler: the guard would be cut off mid-run and report a fail-open PASS. Raising this run's budget to 1920s \\u2014 set guards.hook_timeout above guards.test_timeout to fix it at the source.\\nTier 1: DEGRADED PASS (skips: go_build=No Go files staged, go_lint=No Go files staged, go_tests=No Go files staged)  (test mode: full, scope: staged (index))\\n  \\u2713 secrets \\u2014 clean (gitleaks + builtin cross-check); scanners: nice=nice -n 10\\n  ~ go_build \\u2014 skipped (No Go files staged)\\n  ~ go_lint \\u2014 skipped (No Go files staged)\\n  ~ go_tests \\u2014 skipped (No Go files staged)\\n  guard log: /home/kara/coding-hermes-scheduler/coding-herms-scheduler/.gitreins/logs/guard-20261208T022106.202131Z.log\\n\", \"passed\": true, \"type\": \"script\"}], \"prior_status\": \"passed\", \"prior_verdict\": \"\"}, \"criteria\": [\"PROOF: at HEAD, run comm -3 <(git ls-files | awk -F/ 'NF==1' | LC_ALL=C sort) <(sed -n '/^Tracked root files:/,/golangci.yml./p' README.md | grep -o '`[^`]*`' | tr -d '`' | LC_ALL=C sort); expected output is empty in both directions. FAILIF: the comm output prints any filename in either direction, i.e. a root file listed in the block that is not tracked, or a tracked root file missing from the block.\"], \"id\": \"README-27\", \"status\": \"in_progress\", \"title\": \"README root-file list equals the git index\"}",
+      "output_truncated": false
+    },
+    {
+      "tool": "run_command",
+      "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && sed -n '/^Tracked root files:/,/golangci.yml./p' README.md",
+      "exit_code": 0,
+      "output": "{\"cmd\": \"cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && sed -n '/^Tracked root files:/,/golangci.yml./p' README.md\", \"exit_code\": 0, \"output\": \"Tracked root files: `README.md`, `AGENTS.md`, `CHANGELOG.md`, `CONTRIBUTING.md`,\\n`CODE_OF_CONDUCT.md`, `CODEOWNERS`, `DRIVER-sched-tag.md`, `GOVERNANCE.md`,\\n`SECURITY.md`, `SUPPORT.md`, `LICENSE`, `Makefile`, `go.mod`, `go.sum`,\\n`integration_test.go`, `config.example.toml`, `fleet.example.toml`,\\n`doc-writer-ops-2026-11-28-20-49-09.fire2.md`,\\n`doc-writer-ops-2026-12-02-15-50-18.fire2.md`,\\n`doc-writer-ops-2026-12-02-15-50-18.fire3.md`,\\n`doc-writer-ops-2026-12-02-15-50-18.fire4.md`,\\n`doc-writer-ops-2026-12-05-22-11-14.fire2.md`,\\n`doc-writer-ops-2026-12-05-22-11-14.fire4.md`,\\n`ops-evidence-20261114-052253.md`, `.gitattributes`, `.gitignore`,\\n`.gitleaks.toml`, `.golangci.yml`. Nothing else belongs at the root.\\n\", \"pgid\": 3930426, \"timed_out\": false}",
+      "output_truncated": false
+    },
+    {
+      "tool": "run_command",
+      "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && git ls-files | awk -F/ 'NF==1' | LC_ALL=C sort",
+      "exit_code": 0,
+      "output": "{\"cmd\": \"cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && git ls-files | awk -F/ 'NF==1' | LC_ALL=C sort\", \"exit_code\": 0, \"output\": \".gitattributes\\n.gitignore\\n.gitleaks.toml\\n.golangci.yml\\nAGENTS.md\\nCHANGELOG.md\\nCODEOWNERS\\nCODE_OF_CONDUCT.md\\nCONTRIBUTING.md\\nDRIVER-sched-tag.md\\nGOVERNANCE.md\\nLICENSE\\nMakefile\\nREADME.md\\nSECURITY.md\\nSUPPORT.md\\nconfig.example.toml\\ndoc-writer-ops-2026-11-28-20-49-09.fire2.md\\ndoc-writer-ops-2026-12-02-15-50-18.fire2.md\\ndoc-writer-ops-2026-12-02-15-50-18.fire3.md\\ndoc-writer-ops-2026-12-02-15-50-18.fire4.md\\ndoc-writer-ops-2026-12-05-22-11-14.fire2.md\\ndoc-writer-ops-2026-12-05-22-11-14.fire4.md\\nfleet.example.toml\\ngo.mod\\ngo.sum\\nintegration_test.go\\nops-evidence-20261114-052253.md\\n\", \"pgid\": 3930466, \"timed_out\": false}",
+      "output_truncated": false
+    },
+    {
+      "tool": "run_command",
+      "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && comm -3 <(git ls-files | awk -F/ 'NF==1' | LC_ALL=C sort) <(sed -n '/^Tracked root files:/,/golangci.yml./p' README.md | grep -o '`[^`]*`' | tr -d '`' | LC_ALL=C sort); echo \"EXIT:$?\"",
+      "exit_code": 2,
+      "output": "{\"cmd\": \"cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && comm -3 <(git ls-files | awk -F/ 'NF==1' | LC_ALL=C sort) <(sed -n '/^Tracked root files:/,/golangci.yml./p' README.md | grep -o '`[^`]*`' | tr -d '`' | LC_ALL=C sort); echo \\\"EXIT:$?\\\"\", \"exit_code\": 2, \"output\": \"/bin/sh: 1: Syntax error: \\\"(\\\" unexpected\\n\", \"pgid\": 3932553, \"timed_out\": false}",
+      "output_truncated": false
+    },
+    {
+      "tool": "run_command",
+      "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && git status --porcelain | head -50; echo ---; git rev-parse HEAD; echo ---; git diff HEAD --stat -- README.md | tail -5",
+      "exit_code": 0,
+      "output": "{\"cmd\": \"cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && git status --porcelain | head -50; echo ---; git rev-parse HEAD; echo ---; git diff HEAD --stat -- README.md | tail -5\", \"exit_code\": 0, \"output\": \" M .coding-hermes/board/tasks.jsonl\\n M .gitreins/tasks.yaml\\n?? doc-writer-ops-2026-12-08-00-42-21.md\\n---\\n6dccd46f691876d943371eec053c769b0c34430d\\n---\\n\", \"pgid\": 3932586, \"timed_out\": false}",
+      "output_truncated": false
+    },
+    {
+      "tool": "run_command",
+      "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && bash -c 'comm -3 <(git ls-files | awk -F/ \"NF==1\" | LC_ALL=C sort) <(sed -n \"/^Tracked root files:/,/golangci.yml./p\" README.md | grep -o \"`[^`]*`\" | tr -d \"`\" | LC_ALL=C sort); echo \"EXIT:$?\"'",
+      "exit_code": 0,
+      "output": "{\"cmd\": \"cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && bash -c 'comm -3 <(git ls-files | awk -F/ \\\"NF==1\\\" | LC_ALL=C sort) <(sed -n \\\"/^Tracked root files:/,/golangci.yml./p\\\" README.md | grep -o \\\"`[^`]*`\\\" | tr -d \\\"`\\\" | LC_ALL=C sort); echo \\\"EXIT:$?\\\"'\", \"exit_code\": 0, \"output\": \"bash: line 1: [^: command not found\\nbash: line 1:  | tr -d : command not found\\n.gitattributes\\n.gitignore\\n.gitleaks.toml\\n.golangci.yml\\nAGENTS.md\\nCHANGELOG.md\\nCODEOWNERS\\nCODE_OF_CONDUCT.md\\nCONTRIBUTING.md\\nDRIVER-sched-tag.md\\nGOVERNANCE.md\\nLICENSE\\nMakefile\\nREADME.md\\nSECURITY.md\\nSUPPORT.md\\nconfig.example.toml\\ndoc-writer-ops-2026-11-28-20-49-09.fire2.md\\ndoc-writer-ops-2026-12-02-15-50-18.fire2.md\\ndoc-writer-ops-2026-12-02-15-50-18.fire3.md\\ndoc-writer-ops-2026-12-02-15-50-18.fire4.md\\ndoc-writer-ops-2026-12-05-22-11-14.fire2.md\\ndoc-writer-ops-2026-12-05-22-11-14.fire4.md\\nfleet.example.toml\\ngo.mod\\ngo.sum\\nintegration_test.go\\nops-evidence-20261114-052253.md\\nEXIT:0\\n\", \"pgid\": 3935401, \"timed_out\": false}",
+      "output_truncated": false
+    },
+    {
+      "tool": "run_command",
+      "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && bash -c 'diff <(git ls-tree --name-only HEAD | LC_ALL=C sort) <(git ls-files | awk -F/ \"NF==1\" | LC_ALL=C sort) && echo \"INDEX_EQ_HEAD_ROOT\"'",
+      "exit_code": 1,
+      "output": "{\"cmd\": \"cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && bash -c 'diff <(git ls-tree --name-only HEAD | LC_ALL=C sort) <(git ls-files | awk -F/ \\\"NF==1\\\" | LC_ALL=C sort) && echo \\\"INDEX_EQ_HEAD_ROOT\\\"'\", \"exit_code\": 1, \"output\": \"1d0\\n< .coding-hermes\\n3d1\\n< .github\\n6d3\\n< .gitreins\\n8d4\\n< .qa\\n21,22d16\\n< assets\\n< cmd\\n24d17\\n< deploy\\n31d23\\n< docs\\n33d24\\n< githooks\\n37,38d27\\n< internal\\n< ops\\n40,45d28\\n< plugin\\n< schemas\\n< scripts\\n< skills\\n< specs\\n< tests\\n\", \"pgid\": 3935454, \"timed_out\": false}",
+      "output_truncated": false
+    },
+    {
+      "tool": "run_command",
+      "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && cat > /tmp/readme27_proof.sh <<'EOF'\ncomm -3 <(git ls-files | awk -F/ 'NF==1' | LC_ALL=C sort) <(sed -n '/^Tracked root files:/,/golangci.yml./p' README.md | grep -o '`[^`]*`' | tr -d '`' | LC_ALL=C sort)\necho \"EXIT:$?\"\nEOF\nbash /tmp/readme27_proof.sh",
+      "exit_code": 0,
+      "output": "{\"cmd\": \"cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && cat > /tmp/readme27_proof.sh <<'EOF'\\ncomm -3 <(git ls-files | awk -F/ 'NF==1' | LC_ALL=C sort) <(sed -n '/^Tracked root files:/,/golangci.yml./p' README.md | grep -o '`[^`]*`' | tr -d '`' | LC_ALL=C sort)\\necho \\\"EXIT:$?\\\"\\nEOF\\nbash /tmp/readme27_proof.sh\", \"exit_code\": 0, \"output\": \"EXIT:0\\n\", \"pgid\": 3939690, \"timed_out\": false}",
+      "output_truncated": false
+    },
+    {
+      "tool": "run_command",
+      "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && cat > /tmp/head_vs_index.sh <<'EOF'\ndiff <(git ls-tree --name-only HEAD | awk -F/ 'NF==1' | LC_ALL=C sort) <(git ls-files | awk -F/ 'NF==1' | LC_ALL=C sort) && echo \"INDEX_ROOT_EQ_HEAD_ROOT\"\nEOF\nbash /tmp/head_vs_index.sh",
+      "exit_code": 1,
+      "output": "{\"cmd\": \"cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && cat > /tmp/head_vs_index.sh <<'EOF'\\ndiff <(git ls-tree --name-only HEAD | awk -F/ 'NF==1' | LC_ALL=C sort) <(git ls-files | awk -F/ 'NF==1' | LC_ALL=C sort) && echo \\\"INDEX_ROOT_EQ_HEAD_ROOT\\\"\\nEOF\\nbash /tmp/head_vs_index.sh\", \"exit_code\": 1, \"output\": \"1d0\\n< .coding-hermes\\n3d1\\n< .github\\n6d3\\n< .gitreins\\n8d4\\n< .qa\\n21,22d16\\n< assets\\n< cmd\\n24d17\\n< deploy\\n31d23\\n< docs\\n33d24\\n< githooks\\n37,38d27\\n< internal\\n< ops\\n40,45d28\\n< plugin\\n< schemas\\n< scripts\\n< skills\\n< specs\\n< tests\\n\", \"pgid\": 3939789, \"timed_out\": false}",
+      "output_truncated": false
+    },
+    {
+      "tool": "run_command",
+      "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && cat > /tmp/readme27_at_head.sh <<'EOF'\ncomm -3 <(git ls-tree -r --name-only HEAD | awk -F/ 'NF==1' | LC_ALL=C sort) <(git show HEAD:README.md | sed -n '/^Tracked root files:/,/golangci.yml./p' | grep -o '`[^`]*`' | tr -d '`' | LC_ALL=C sort)\necho \"HEAD_EXIT:$?\"\nEOF\nbash /tmp/readme27_at_head.sh",
+      "exit_code": 0,
+      "output": "{\"cmd\": \"cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && cat > /tmp/readme27_at_head.sh <<'EOF'\\ncomm -3 <(git ls-tree -r --name-only HEAD | awk -F/ 'NF==1' | LC_ALL=C sort) <(git show HEAD:README.md | sed -n '/^Tracked root files:/,/golangci.yml./p' | grep -o '`[^`]*`' | tr -d '`' | LC_ALL=C sort)\\necho \\\"HEAD_EXIT:$?\\\"\\nEOF\\nbash /tmp/readme27_at_head.sh\", \"exit_code\": 0, \"output\": \"HEAD_EXIT:0\\n\", \"pgid\": 3946754, \"timed_out\": false}",
+      "output_truncated": false
+    },
+    {
+      "tool": "run_command",
+      "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && bash /tmp/readme27_proof.sh | wc -l && grep -n '^Tracked root files:' README.md",
+      "exit_code": 0,
+      "output": "{\"cmd\": \"cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && bash /tmp/readme27_proof.sh | wc -l && grep -n '^Tracked root files:' README.md\", \"exit_code\": 0, \"output\": \"1\\n1045:Tracked root files: `README.md`, `AGENTS.md`, `CHANGELOG.md`, `CONTRIBUTING.md`,\\n\", \"pgid\": 3946823, \"timed_out\": false}",
+      "output_truncated": false
+    },
+    {
+      "tool": "search_pattern",
+      "command": "search_pattern {\"regex\": \"Tracked root files\"}",
+      "exit_code": 0,
+      "output": "{\"count\": 1, \"matches\": [\"README.md:1045:Tracked root files: `README.md`, `AGENTS.md`, `CHANGELOG.md`, `CONTRIBUTING.md`,\"]}",
+      "output_truncated": false
+    },
+    {
+      "tool": "sandbox_write",
+      "command": "sandbox_write {\"content\": \"PASS: Ran the exact criterion command at HEAD via bash /tmp/readme27_proof.sh \\u2014 comm -3 output empty (only \\\"EXIT:0\\\" echo; wc -l = 1), exit_code 0. README.md block at README.md:1045 lists 28 names; `git ls-files | awk -F/ 'NF==1'` yields the same 28 tracked root files. Also verified against pure HEAD objects: bash /tmp/readme27_at_head.sh (git ls-tree -r HEAD vs `git show HEAD:README.md` block) \\u2192 empty, exit 0. Working tree README.md == HEAD README.md (git diff HEAD --stat -- README.md empty). No filename in either direction.\", \"key\": \"verified_0\"}",
+      "exit_code": 0,
+      "output": "{\"key\": \"verified_0\", \"written\": 530}",
+      "output_truncated": false
+    }
+  ]
+}

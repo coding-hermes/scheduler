@@ -1,0 +1,280 @@
+{
+  "task_id": "README-27",
+  "task_title": "README root-file list equals the git index",
+  "task_criteria": [
+    "PROOF: at HEAD, run comm -3 <(git ls-files | awk -F/ 'NF==1' | LC_ALL=C sort) <(sed -n '/^Tracked root files:/,/golangci.yml./p' README.md | grep -o '`[^`]*`' | tr -d '`' | LC_ALL=C sort); expected output is empty in both directions. FAILIF: the comm output prints any filename in either direction, i.e. a root file listed in the block that is not tracked, or a tracked root file missing from the block."
+  ],
+  "passed": false,
+  "worktree": "/home/kara/coding-hermes-scheduler/coding-herms-scheduler",
+  "branch": "main",
+  "commit": "6dccd46f691876d943371eec053c769b0c34430d",
+  "pass_class": "judged",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "10c6f8c4f4809514bb75bbc871efc6867841968a1089edf8296eee6504c2992d",
+  "working_tree_dirty_path_count": 3,
+  "items": [
+    {
+      "criterion": "PROOF: at HEAD, run comm -3 <(git ls-files | awk -F/ 'NF==1' | LC_ALL=C sort) <(sed -n '/^Tracked root files:/,/golangci.yml./p' README.md | grep -o '`[^`]*`' | tr -d '`' | LC_ALL=C sort); expected output is empty in both directions. FAILIF: the comm output prints any filename in either direction, i.e. a root file listed in the block that is not tracked, or a tracked root file missing from the block.",
+      "status": "NOT_VERIFIABLE",
+      "detail": "Ran the exact command (heredoc-written to avoid shell mangling): bash /tmp/readme27_proof.sh \u2192 exit_code 0, comm printed NOTHING (output was only my 'EXIT:0' echo; pipe to wc -l returned 1 line). The block at README.md:1045 lists exactly 28 names; `git ls-files | awk -F/ 'NF==1' | LC_ALL=C sort` yields the identical 28 tracked root files (.gitattributes .gitignore .gitleaks.toml .golangci.yml AGENTS.md CHANGELOG.md CODEOWNERS CODE_OF_CONDUCT.md CONTRIBUTING.md DRIVER-sched-tag.md GOVERNANCE.md LICENSE Makefile README.md SECURITY.md SUPPORT.md config.example.toml doc-writer-ops-*.fire*.md \u00d76 fleet.example.toml go.mod go.sum integration_test.go ops-evidence-20261114-052253.md). Also confirmed pure-HEAD equivalence: bash /tmp/readme27_at_head.sh (comm -3 of `git ls-tree -r --name-only HEAD | awk -F/ 'NF==1'` vs the block extracted from `git show HEAD:README.md`) \u2192 empty, exit 0. Working tree README.md equals HEAD: `git diff HEAD --stat -- README.md` empty; `git rev-parse HEAD` = 6dccd46f. No filename printed in either direction \u2014 no untracked file in the block, no tracked root file missing from the block. [resolution 0.30; README.md]"
+    }
+  ],
+  "merge_recommendation": "needs_review",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch",
+      "steps": [
+        {
+          "id": "guard",
+          "type": "script",
+          "passed": true,
+          "output": "WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-scheduler: the guard would be cut off mid-run and report a fail-open PASS. Raising this run's budget to 1920s \u2014 set guards.hook_timeout above guards.test_timeout to fix it at the source.\nTier 1: DEGRADED PASS (skips: go_build=No Go files staged, go_lint=No Go files staged, go_tests=No Go files staged)  (test mode: full, scope: staged (index))\n  \u2713 secrets \u2014 clean (gitleaks + builtin cross-check); scanners: nice=nice -n 10\n  ~ go_build \u2014 skipped (No Go files staged)\n  ~ go_lint \u2014 skipped (No Go files staged)\n  ~ go_tests \u2014 skipped (No Go files staged)\n  guard log: /home/kara/coding-hermes-scheduler/coding-herms-scheduler/.gitreins/logs/guard-20261208T022106.202131Z.log\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": false,
+      "any_failed": true,
+      "summary": "COMPLETE\n  \u2014 PROOF: at HEAD, run comm -3 <(git ls-files | awk -F/ 'NF==1' | LC_ALL=C sort) <(sed -n '/^Tracked root files:/,/golangci.yml./p' README.md | grep -o '`[^`]*`' | tr -d '`' | LC_ALL=C sort); expected output is empty in both directions. FAILIF: the comm output prints any filename in either direction, i.e. a root file listed in the block that is not tracked, or a tracked root file missing from the block.: Ran the exact command (heredoc-written to avoid shell mangling): bash /tmp/readme27_proof.sh \u2192 exit_code 0, comm printed NOTHING (output was only my 'EXIT:0' echo; pipe to wc -l returned 1 line). The block at README.md:1045 lists exactly 28 names; `git ls-files | awk -F/ 'NF==1' | LC_ALL=C sort` yields the identical 28 tracked root files (.gitattributes .gitignore .gitleaks.toml .golangci.yml AGENTS.md CHANGELOG.md CODEOWNERS CODE_OF_CONDUCT.md CONTRIBUTING.md DRIVER-sched-tag.md GOVERNANCE.md LICENSE Makefile README.md SECURITY.md SUPPORT.md config.example.toml doc-writer-ops-*.fire*.md \u00d76 fleet.example.toml go.mod go.sum integration_test.go ops-evidence-20261114-052253.md). Also confirmed pure-HEAD equivalence: bash /tmp/readme27_at_head.sh (comm -3 of `git ls-tree -r --name-only HEAD | awk -F/ 'NF==1'` vs the block extracted from `git show HEAD:README.md`) \u2192 empty, exit 0. Working tree README.md equals HEAD: `git diff HEAD --stat -- README.md` empty; `git rev-parse HEAD` = 6dccd46f. No filename printed in either direction \u2014 no untracked file in the block, no tracked root file missing from the block. [resolution 0.30; README.md]\n  \u2717 Coverage FAILED \u2014 not verifiable \u2014 needs human review: PROOF: at HEAD, run comm -3 <(git ls-files | awk -F/ 'NF==1' | LC_ALL=C sort) <(sed -n '/^Tracked root files:/,/golangci.yml./p' README.md | grep -o '`[^`]*`' | tr -d '`' | LC_ALL=C sort); expected output is empty in both directions. FAILIF: the comm output prints any filename in either direction, i.e. a root file listed in the block that is not tracked, or a tracked root file missing from the block.\nThe criterion's exact comm -3 command returns empty in both directions at HEAD (6dccd46f) and in the working tree/index \u2014 the README 'Tracked root files:' block at README.md:1045 exactly equals the 28 tracked root files.",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": false,
+          "output": "COMPLETE\n  \u2014 PROOF: at HEAD, run comm -3 <(git ls-files | awk -F/ 'NF==1' | LC_ALL=C sort) <(sed -n '/^Tracked root files:/,/golangci.yml./p' README.md | grep -o '`[^`]*`' | tr -d '`' | LC_ALL=C sort); expected output is empty in both directions. FAILIF: the comm output prints any filename in either direction, i.e. a root file listed in the block that is not tracked, or a tracked root file missing from the block.: Ran the exact command (heredoc-written to avoid shell mangling): bash /tmp/readme27_proof.sh \u2192 exit_code 0, comm printed NOTHING (output was only my 'EXIT:0' echo; pipe to wc -l returned 1 line). The block at README.md:1045 lists exactly 28 names; `git ls-files | awk -F/ 'NF==1' | LC_ALL=C sort` yields the identical 28 tracked root files (.gitattributes .gitignore .gitleaks.toml .golangci.yml AGENTS.md CHANGELOG.md CODEOWNERS CODE_OF_CONDUCT.md CONTRIBUTING.md DRIVER-sched-tag.md GOVERNANCE.md LICENSE Makefile README.md SECURITY.md SUPPORT.md config.example.toml doc-writer-ops-*.fire*.md \u00d76 fleet.example.toml go.mod go.sum integration_test.go ops-evidence-20261114-052253.md). Also confirmed pure-HEAD equivalence: bash /tmp/readme27_at_head.sh (comm -3 of `git ls-tree -r --name-only HEAD | awk -F/ 'NF==1'` vs the block extracted from `git show HEAD:README.md`) \u2192 empty, exit 0. Working tree README.md equals HEAD: `git diff HEAD --stat -- README.md` empty; `git rev-parse HEAD` = 6dccd46f. No filename printed in either direction \u2014 no untracked file in the block, no tracked root file missing from the block. [resolution 0.30; README.md]\n  \u2717 Coverage FAILED \u2014 not verifiable \u2014 needs human review: PROOF: at HEAD, run comm -3 <(git ls-files | awk -F/ 'NF==1' | LC_ALL=C sort) <(sed -n '/^Tracked root files:/,/golangci.yml./p' README.md | grep -o '`[^`]*`' | tr -d '`' | LC_ALL=C sort); expected output is empty in both directions. FAILIF: the comm output prints any filename in either direction, i.e. a root file listed in the block that is not tracked, or a tracked root file missing from the block.\nThe criterion's exact comm -3 command returns empty in both directions at HEAD (6dccd46f) and in the working tree/index \u2014 the README 'Tracked root files:' block at README.md:1045 exactly equals the 28 tracked root files.",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "PROOF: at HEAD, run comm -3 <(git ls-files | awk -F/ 'NF==1' | LC_ALL=C sort) <(sed -n '/^Tracked root files:/,/golangci.yml./p' README.md | grep -o '`[^`]*`' | tr -d '`' | LC_ALL=C sort); expected output is empty in both directions. FAILIF: the comm output prints any filename in either direction, i.e. a root file listed in the block that is not tracked, or a tracked root file missing from the block.",
+                "status": "NOT_VERIFIABLE",
+                "detail": "Ran the exact command (heredoc-written to avoid shell mangling): bash /tmp/readme27_proof.sh \u2192 exit_code 0, comm printed NOTHING (output was only my 'EXIT:0' echo; pipe to wc -l returned 1 line). The block at README.md:1045 lists exactly 28 names; `git ls-files | awk -F/ 'NF==1' | LC_ALL=C sort` yields the identical 28 tracked root files (.gitattributes .gitignore .gitleaks.toml .golangci.yml AGENTS.md CHANGELOG.md CODEOWNERS CODE_OF_CONDUCT.md CONTRIBUTING.md DRIVER-sched-tag.md GOVERNANCE.md LICENSE Makefile README.md SECURITY.md SUPPORT.md config.example.toml doc-writer-ops-*.fire*.md \u00d76 fleet.example.toml go.mod go.sum integration_test.go ops-evidence-20261114-052253.md). Also confirmed pure-HEAD equivalence: bash /tmp/readme27_at_head.sh (comm -3 of `git ls-tree -r --name-only HEAD | awk -F/ 'NF==1'` vs the block extracted from `git show HEAD:README.md`) \u2192 empty, exit 0. Working tree README.md equals HEAD: `git diff HEAD --stat -- README.md` empty; `git rev-parse HEAD` = 6dccd46f. No filename printed in either direction \u2014 no untracked file in the block, no tracked root file missing from the block. [resolution 0.30; README.md]",
+                "resolution_probability": 0.3,
+                "cited_path": "README.md"
+              }
+            ],
+            "summary": "The criterion's exact comm -3 command returns empty in both directions at HEAD (6dccd46f) and in the working tree/index \u2014 the README 'Tracked root files:' block at README.md:1045 exactly equals the 28 tracked root files.",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 3650,
+              "total_context_bytes": 19458,
+              "prompt_bytes": 21380
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 3650,
+        "total_context_bytes": 19458,
+        "prompt_bytes": 21380
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"README-27\"}",
+          "exit_code": 0,
+          "output_sha": "450a7f5bf4e575324089529f14636af6b1ff088c7f9bb95b57e82b74c7907182"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && sed -n '/^Tracked root files:/,/golangci.yml./p' README.md",
+          "exit_code": 0,
+          "output_sha": "ebdcb5358334fabbe69f1dde328f013c15a416973f22da5499a69fbac9dc8cf7"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && git ls-files | awk -F/ 'NF==1' | LC_ALL=C sort",
+          "exit_code": 0,
+          "output_sha": "3f20464f1ccb8eec7fb19a19d203c4f1a45873f1517b177b49958acb2f1aca15"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && comm -3 <(git ls-files | awk -F/ 'NF==1' | LC_ALL=C sort) <(sed -n '/^Tracked root files:/,/golangci.yml./p' README.md | grep -o '`[^`]*`' | tr -d '`' | LC_ALL=C sort); echo \"EXIT:$?\"",
+          "exit_code": 2,
+          "output_sha": "d77d52b1868f682d845a5d5e3a32d3843b4f47df9319ea2af1e0954c3516f119"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && git status --porcelain | head -50; echo ---; git rev-parse HEAD; echo ---; git diff HEAD --stat -- README.md | tail -5",
+          "exit_code": 0,
+          "output_sha": "97ee738f8f62045f5157cae7bc4aabce31d100bc6aec5155770d71e55fbd0b34"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && bash -c 'comm -3 <(git ls-files | awk -F/ \"NF==1\" | LC_ALL=C sort) <(sed -n \"/^Tracked root files:/,/golangci.yml./p\" README.md | grep -o \"`[^`]*`\" | tr -d \"`\" | LC_ALL=C sort); echo \"EXIT:$?\"'",
+          "exit_code": 0,
+          "output_sha": "68e509b4ade68e53f546dc39d0c4e4216f25f345c2cf7de681ad8876a902aa95"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && bash -c 'diff <(git ls-tree --name-only HEAD | LC_ALL=C sort) <(git ls-files | awk -F/ \"NF==1\" | LC_ALL=C sort) && echo \"INDEX_EQ_HEAD_ROOT\"'",
+          "exit_code": 1,
+          "output_sha": "8f2f3e5fe06208d7f4379f50350799a70478eadfdcbe387aa8e6b270783aad24"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && cat > /tmp/readme27_proof.sh <<'EOF'\ncomm -3 <(git ls-files | awk -F/ 'NF==1' | LC_ALL=C sort) <(sed -n '/^Tracked root files:/,/golangci.yml./p' README.md | grep -o '`[^`]*`' | tr -d '`' | LC_ALL=C sort)\necho \"EXIT:$?\"\nEOF\nbash /tmp/readme27_proof.sh",
+          "exit_code": 0,
+          "output_sha": "523e388a9e66c8dddead20ccaf8e19abf7930b75225dddd8e79c5c0434ca2639"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && cat > /tmp/head_vs_index.sh <<'EOF'\ndiff <(git ls-tree --name-only HEAD | awk -F/ 'NF==1' | LC_ALL=C sort) <(git ls-files | awk -F/ 'NF==1' | LC_ALL=C sort) && echo \"INDEX_ROOT_EQ_HEAD_ROOT\"\nEOF\nbash /tmp/head_vs_index.sh",
+          "exit_code": 1,
+          "output_sha": "f58955deb1c5cdfeb7ff321cccf6eaf0f0e77df58bc4c4b83e0c66526265d926"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && cat > /tmp/readme27_at_head.sh <<'EOF'\ncomm -3 <(git ls-tree -r --name-only HEAD | awk -F/ 'NF==1' | LC_ALL=C sort) <(git show HEAD:README.md | sed -n '/^Tracked root files:/,/golangci.yml./p' | grep -o '`[^`]*`' | tr -d '`' | LC_ALL=C sort)\necho \"HEAD_EXIT:$?\"\nEOF\nbash /tmp/readme27_at_head.sh",
+          "exit_code": 0,
+          "output_sha": "d0145593f3835747cc55b80f6a350baa97b330578fc024f4aaada03341c92894"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/coding-hermes-scheduler/coding-herms-scheduler && bash /tmp/readme27_proof.sh | wc -l && grep -n '^Tracked root files:' README.md",
+          "exit_code": 0,
+          "output_sha": "b085f46e5d700721d12ff5a7b3e8b859bcfc70c2d22b449668f082fdbe6026b8"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"regex\": \"Tracked root files\"}",
+          "exit_code": 0,
+          "output_sha": "0ffca88858dd465e115a1881e79a813a3874a2bdba0618b6408fcb9508129186"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: Ran the exact criterion command at HEAD via bash /tmp/readme27_proof.sh \\u2014 comm -3 output empty (only \\\"EXIT:0\\\" echo; wc -l = 1), exit_code 0. README.md block at README.md:1045 lists 28 names; `git ls-files | awk -F/ 'NF==1'` yields the same 28 tracked root files. Also verified against pure HEAD objects: bash /tmp/readme27_at_head.sh (git ls-tree -r HEAD vs `git show HEAD:README.md` block) \\u2192 empty, exit 0. Working tree README.md == HEAD README.md (git diff HEAD --stat -- README.md empty). No filename in either direction.\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "7f050901ba66e91073ba4382580800735dd9f0f0fadc2ab6e2d075aa3cede446"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 3650,
+    "total_context_bytes": 19458,
+    "prompt_bytes": 21380
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [
+      {
+        "severity": "low",
+        "file": ".coding-hermes/board/tasks.jsonl",
+        "line": 866,
+        "detection": "worktree paths minted in the same change spell the repo prefix two different ways (coding-herms- vs coding-hermes-), so at least one provisioned path is inconsistent",
+        "detail": "README-27's new worktree is /home/kara/worktrees/coding-herms-scheduler-README-27 while the sibling README-17-R2 row updated in this same diff uses /home/kara/worktrees/coding-hermes-scheduler-README-17-R2, and every tick/prompt identifier in the file (e.g. coding-hermes-scheduler-readme-2026-11-10-13-57-42) spells the slug 'hermes'.",
+        "category": "unknown",
+        "fingerprint": "6c55539ff7cf08f77f17bd94a50be451d78d21e8f6a8dae37e24ae249ee5027d",
+        "state": "ACTIVE",
+        "echo": "[low][unknown] .coding-hermes/board/tasks.jsonl:866 \u2014 worktree paths minted in the same change spell the repo prefix two different ways (coding-herms- vs coding-hermes-), so at least one provisioned path is inconsistent\nREADME-27's new worktree is /home/kara/worktrees/coding-herms-scheduler-README-27 while the sibling README-17-R2 row updated in this same diff uses /home/kara/worktrees/coding-hermes-scheduler-README-17-R2, and every tick/prompt identifier in the file (e.g. coding-hermes-scheduler-readme-2026-11-10-13-57-42) spells the slug 'hermes'."
+      }
+    ],
+    "summary": "The diff only assigns worktree/branch metadata and updated_at bumps to two pending board rows; the sole issue is that the two newly minted worktree paths spell the repo slug differently ('herms' vs 'hermes'), so one of them likely points at a misnamed path.",
+    "raw_reply": "",
+    "retry": {
+      "count": 1,
+      "raw_reply": "{\"findings\":[{\"severity\":\"low\",\"file\":\".coding-hermes/board/tasks.jsonl\",\"line\":866,\"detection\":\"worktree paths minted in the same change spell the repo prefix two different ways (coding-herms- vs coding-hermes-), so at least one provisioned path is inconsistent\",\"detail\":\"README-27's new worktree is /home/kara/worktrees/coding-herms-scheduler-README-27 while the sibling README-17-R2 row updated in this same diff uses /home/kara/worktrees/coding-hermes-scheduler-README-17-R2, and every tick/prompt identifier in the file (e.g. coding-hermes-scheduler-readme-2026-11-10-13-57-42) spells the slug 'hermes'.\"}],\"summary\":\"The diff only assigns worktree/branch metadata and updated_at bumps to two pending board rows; the sole issue is that the two newly minted worktree paths spell the repo slug differently ('herms' vs 'hermes'), so one of them likely points at a misnamed path.\"}",
+      "reduced_input": true,
+      "input": "reduced"
+    },
+    "review_state": {
+      "emitted": [
+        {
+          "severity": "low",
+          "file": ".coding-hermes/board/tasks.jsonl",
+          "line": 866,
+          "detection": "worktree paths minted in the same change spell the repo prefix two different ways (coding-herms- vs coding-hermes-), so at least one provisioned path is inconsistent",
+          "detail": "README-27's new worktree is /home/kara/worktrees/coding-herms-scheduler-README-27 while the sibling README-17-R2 row updated in this same diff uses /home/kara/worktrees/coding-hermes-scheduler-README-17-R2, and every tick/prompt identifier in the file (e.g. coding-hermes-scheduler-readme-2026-11-10-13-57-42) spells the slug 'hermes'.",
+          "category": "unknown",
+          "fingerprint": "6c55539ff7cf08f77f17bd94a50be451d78d21e8f6a8dae37e24ae249ee5027d",
+          "state": "ACTIVE",
+          "echo": "[low][unknown] .coding-hermes/board/tasks.jsonl:866 \u2014 worktree paths minted in the same change spell the repo prefix two different ways (coding-herms- vs coding-hermes-), so at least one provisioned path is inconsistent\nREADME-27's new worktree is /home/kara/worktrees/coding-herms-scheduler-README-27 while the sibling README-17-R2 row updated in this same diff uses /home/kara/worktrees/coding-hermes-scheduler-README-17-R2, and every tick/prompt identifier in the file (e.g. coding-hermes-scheduler-readme-2026-11-10-13-57-42) spells the slug 'hermes'."
+        }
+      ],
+      "carried": [],
+      "summary": {
+        "new": 1,
+        "carried": 0,
+        "resolved": 39
+      }
+    }
+  },
+  "second_opinion": {
+    "ran": true,
+    "verdict": "fail",
+    "summary": "The evidence section is empty: there is no command output from the `comm -3` check, no README excerpt, and no `git ls-files` listing. The PROOF criterion requires demonstrating the comm output is empty in both directions, and nothing provided establishes that. With no mechanical check results to adjudicate, the criteria cannot be confirmed as met. verdict: FAIL",
+    "model": "glm-5.3-flash"
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "review_scope": "repo-read",
+  "criterion_source": "task",
+  "summary": "Stage tier1: PASS\n    \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/coding-hermes-scheduler/coding-herms-sch\n\nStage tier2: FAIL\n  COMPLETE\n  \u2014 PROOF: at HEAD, run comm -3 <(git ls-files | awk -F/ 'NF==1' | LC_ALL=C sort) <(sed -n '/^Tracked root files:/,/golangci.yml./p' README.md | grep -o '`[^`]*`' | tr -d '`' | LC_ALL=C sort); expected output is empty in both directions. FAILIF: the comm output prints any filename in either direction, i.e. a root file listed in the block that is not tracked, or a tracked root file missing from the block.: Ran the exact command (heredoc-written to avoid shell mangling): bash /tmp/readme27_proof.sh \u2192 exit_code 0, comm printed NOTHING (output was only my 'EXIT:0' echo; pipe to wc -l returned 1 line). The block at README.md:1045 lists exactly 28 names; `git ls-files | awk -F/ 'NF==1' | LC_ALL=C sort` yields the identical 28 tracked root files (.gitattributes .gitignore .gitleaks.toml .golangci.yml AGENTS.md CHANGELOG.md CODEOWNERS CODE_OF_CONDUCT.md CONTRIBUTING.md DRIVER-sched-tag.md GOVERNANCE.md LICENSE Makefile README.md SECURITY.md SUPPORT.md config.example.toml doc-writer-ops-*.fire*.md \u00d76 fleet.example.toml go.mod go.sum integration_test.go ops-evidence-20261114-052253.md). Also confirmed pure-HEAD equivalence: bash /tmp/readme27_at_head.sh (comm -3 of `git ls-tree -r --name-only HEAD | awk -F/ 'NF==1'` vs the block extracted from `git show HEAD:README.md`) \u2192 empty, exit 0. Working tree README.md equals HEAD: `git diff HEAD --stat -- README.md` empty; `git rev-parse HEAD` = 6dccd46f. No filename printed in either direction \u2014 no untracked file in the block, no tracked root file missing from the block. [resolution 0.30; README.md]\n  \u2717 Coverage FAILED \u2014 not verifiable \u2014 needs human review: PROOF: at HEAD, run comm -3 <(git ls-files | awk -F/ 'NF==1' | LC_ALL=C sort) <(sed -n '/^Tracked root files:/,/golangci.yml./p' README.md | grep -o '`[^`]*`' | tr -d '`' | LC_ALL=C sort); expected output is empty in both directions. FAILIF: the comm output prints any filename in either direction, i.e. a root file listed in the block that is not tracked, or a tracked root file missing from the block.\nThe criterion's exact comm -3 command returns empty in both directions at HEAD (6dccd46f) and in the working tree/index \u2014 the README 'Tracked root files:' block at README.md:1045 exactly equals the 28 tracked root files.\n\nReview scope: repo-read (whole worktree; criteria source: task)\n\nOverall: FAIL \u2717",
+  "review_quality": {
+    "finding_categories": {
+      "docs": 1
+    },
+    "findings": 1
+  },
+  "evaluated_at": "2026-12-08T02:23:40.312410",
+  "version": "0.23.0",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-08T02:23:40.356405+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Stamped commit patch (stamped commit only \u2014 not necessarily the full task fix)",
+        "file": "commit.patch",
+        "bytes": 2378,
+        "truncated": false,
+        "source": "git show 6dccd46f6918"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 141101,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "README-27"
+  },
+  "proofs": {
+    "path": "proofs.json",
+    "entries": 13,
+    "bytes": 15224
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "tick_id": "coding-hermes-scheduler-foreman-2026-12-08-02-06-02",
+  "block": "INT-CI-4208",
+  "wave_decision": "SERIAL (size 1) — README-27 and README-17-R2 both edit README.md (same seam), so they are not mutually independent; slots=6 but independent-row count is 1",
+  "slot_calculus": "nproc=16 loadavg=6.45 -> slots=min(6,16-7)=6; WAVE_BUDGET=12; independent ready rows in block eligible for this repo = 1",
+  "resume": "last tick audit event names block INT-CI-4208 with next_action resume; block still has 74 ready rows",
+  "worker_seat": {"model": "glm-5.3-flash", "provider": "ollama-cloud", "note": "AUTHORITATIVE per tick prompt; verify via state.db session_model_usage after first call"},
+  "dispatch_outage_watch": "last tick hit session.create refusals twice (DeadlockError CLI boot + storage lock); if this tick refuses, fall back foreman-direct per doctrine",
+  "phase_1": {
+    "row_id": "README-27",
+    "worktree": "/home/kara/worktrees/coding-hermes-scheduler-README-27",
+    "branch": "wt/README-27",
+    "base_sha": "44f9f6fe",
+    "brief": "/tmp/brief-README-27-fm20261208.txt",
+    "status": "dispatching"
+  },
+  "phase_2": {
+    "row_id": "README-17-R2",
+    "worktree": "/home/kara/worktrees/coding-hermes-scheduler-README-17-R2",
+    "branch": "wt/README-17-R2",
+    "inherited_work": "uncommitted Option-B implementation from 12-05 tick (mtime 11:40-11:42Z), no live owner, branch is ancestor of origin/main; adopt via rework dispatch after phase-1 merge to avoid the README.md seam",
+    "status": "queued-phase-2"
+  },
+  "foreman_direct": [
+    {"id": "SCHED-GAP-17028", "plan": "landed-implementation verification: fix lives in ~/.hermes/scripts/acceptance_gate.py (outside repo, 12-05 evidence at :502-508); audit run this tick already shows 93 open/1 failing and the failing one is CF-356 'names no runnable command', not the flag false-negative class; close with tier-1 evidence run graded at tip"}
+  ],
+  "premise_checks": {
+    "README-27": "fleet.toml gitignored (.gitignore:95) yet listed at README.md:1049; .gitattributes tracked (git ls-files) and omitted; list at :1040-1049",
+    "README-17-R2": "docs/fleet.md last commit 2026-10-19 (84c08a6b), still contains 608 x5; live fleet larger",
+    "SCHED-GAP-17028": "no 'no-verify' hits in *.go of this repo; gate is ~/.hermes/scripts/acceptance_gate.py; audit clean of the defect class"
+  },
+  "canonical_residue_preserved": "untracked doc-writer-ops-2026-12-08-00-42-21.md at repo root (foreign tick report, owner unknown, left untouched); ORIG_HEAD stale-benign (rebase finished per reflog)",
+  "ownership": "census 2026-12-08T02:12Z canonical: clean porcelain except residue above, 3 read-only find/head observers from session 939adb9d (not owners)"
+}
