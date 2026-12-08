@@ -1,0 +1,2143 @@
+QA-6 hygiene: removed stale agent-workspace venv (/home/bunker-4e1b506a/qa-scheduler/.venv) before act replay
+time="2026-12-07T19:43:56-05:00" level=info msg="Using docker host 'unix:///run/bunker/4e1b506a/docker.sock', and daemon socket 'unix:///run/bunker/4e1b506a/docker.sock'"
+[CI/race-blocks       ] ⭐ Run Set up job
+[CI/race-blocks       ] 🚀  Start image=catthehacker/ubuntu:act-latest
+[CI/race-blocks       ]   🐳  docker pull image=catthehacker/ubuntu:act-latest platform= username= forcePull=true
+[CI/race-blocks       ]   🐳  docker create image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[CI/race-blocks       ]   🐳  docker run image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[CI/race-blocks       ]   🐳  docker exec cmd=[node --no-warnings -e console.log(process.execPath)] user= workdir=
+[CI/race-blocks       ]   ✅  Success - Set up job
+[CI/race-blocks       ]   ☁  git clone 'https://github.com/actions/setup-go' # ref=v5
+[CI/race-blocks       ] ⭐ Run Main actions/checkout@v4
+[CI/race-blocks       ]   🐳  docker cp src=/home/bunker-4e1b506a/qa-scheduler/. dst=/home/bunker-4e1b506a/qa-scheduler
+[CI/race-blocks       ]   ✅  Success - Main actions/checkout@v4 [950.911642ms]
+[CI/race-blocks       ] ⭐ Run Main actions/setup-go@v5
+[CI/race-blocks       ]   🐳  docker cp src=/home/bunker-4e1b506a/.cache/act/actions-setup-go@v5/ dst=/var/run/act/actions/actions-setup-go@v5/
+[CI/race-blocks       ]   🐳  docker exec cmd=[/opt/acttoolcache/node/24.23.0/x64/bin/node /var/run/act/actions/actions-setup-go@v5/dist/setup/index.js] user= workdir=
+[CI/race-blocks       ]   | Setup go version spec 1.26.11
+[CI/race-blocks       ]   | Attempting to download 1.26.11...
+[CI/race-blocks       ]   | (node:32) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+[CI/race-blocks       ]   | (Use `node --trace-deprecation ...` to show where the warning was created)
+[CI/race-blocks       ]   | matching 1.26.11...
+[CI/race-blocks       ]   | Acquiring 1.26.11 from https://github.com/actions/go-versions/releases/download/1.26.11-42945178835/go-1.26.11-linux-x64.tar.gz
+[CI/race-blocks       ]   | Extracting Go...
+[CI/race-blocks       ]   | [command]/usr/bin/tar xz --warning=no-unknown-keyword --overwrite -C /tmp/35180527-4807-4894-b522-cee26f76ec03 -f /tmp/ef73333b-1daa-473f-a3ff-7e084109bc42
+[CI/race-blocks       ]   | Successfully extracted go to /tmp/35180527-4807-4894-b522-cee26f76ec03
+[CI/race-blocks       ]   | Adding to the cache ...
+[CI/race-blocks       ]   | Successfully cached go to /opt/hostedtoolcache/go/1.26.11/x64
+[CI/race-blocks       ]   | Added go to the path
+[CI/race-blocks       ]   | Successfully set up Go version 1.26.11
+[CI/race-blocks       ]   | [command]/opt/hostedtoolcache/go/1.26.11/x64/bin/go env GOMODCACHE
+[CI/race-blocks       ]   | [command]/opt/hostedtoolcache/go/1.26.11/x64/bin/go env GOCACHE
+[CI/race-blocks       ]   | /root/go/pkg/mod
+[CI/race-blocks       ]   | /root/.cache/go-build
+[CI/race-blocks       ]   | Cache is not found
+[CI/race-blocks       ]   ❓ add-matcher /run/act/actions/actions-setup-go@v5/matchers.json
+[CI/race-blocks       ]   | go version go1.26.11 linux/amd64
+[CI/race-blocks       ]   | 
+[CI/race-blocks       ]   ❓  ::group::go env
+[CI/race-blocks       ]   | AR='ar'
+[CI/race-blocks       ]   | CC='gcc'
+[CI/race-blocks       ]   | CGO_CFLAGS='-O2 -g'
+[CI/race-blocks       ]   | CGO_CPPFLAGS=''
+[CI/race-blocks       ]   | CGO_CXXFLAGS='-O2 -g'
+[CI/race-blocks       ]   | CGO_ENABLED='1'
+[CI/race-blocks       ]   | CGO_FFLAGS='-O2 -g'
+[CI/race-blocks       ]   | CGO_LDFLAGS='-O2 -g'
+[CI/race-blocks       ]   | CXX='g++'
+[CI/race-blocks       ]   | GCCGO='gccgo'
+[CI/race-blocks       ]   | GO111MODULE=''
+[CI/race-blocks       ]   | GOAMD64='v1'
+[CI/race-blocks       ]   | GOARCH='amd64'
+[CI/race-blocks       ]   | GOAUTH='netrc'
+[CI/race-blocks       ]   | GOBIN=''
+[CI/race-blocks       ]   | GOCACHE='/root/.cache/go-build'
+[CI/race-blocks       ]   | GOCACHEPROG=''
+[CI/race-blocks       ]   | GODEBUG=''
+[CI/race-blocks       ]   | GOENV='/root/.config/go/env'
+[CI/race-blocks       ]   | GOEXE=''
+[CI/race-blocks       ]   | GOEXPERIMENT=''
+[CI/race-blocks       ]   | GOFIPS140='off'
+[CI/race-blocks       ]   | GOFLAGS=''
+[CI/race-blocks       ]   | GOGCCFLAGS='-fPIC -m64 -pthread -Wl,--no-gc-sections -fmessage-length=0 -ffile-prefix-map=/tmp/go-build4167327231=/tmp/go-build -gno-record-gcc-switches'
+[CI/race-blocks       ]   | GOHOSTARCH='amd64'
+[CI/race-blocks       ]   | GOHOSTOS='linux'
+[CI/race-blocks       ]   | GOINSECURE=''
+[CI/race-blocks       ]   | GOMOD='/home/bunker-4e1b506a/qa-scheduler/go.mod'
+[CI/race-blocks       ]   | GOMODCACHE='/root/go/pkg/mod'
+[CI/race-blocks       ]   | GONOPROXY=''
+[CI/race-blocks       ]   | GONOSUMDB=''
+[CI/race-blocks       ]   | GOOS='linux'
+[CI/race-blocks       ]   | GOPATH='/root/go'
+[CI/race-blocks       ]   | GOPRIVATE=''
+[CI/race-blocks       ]   | GOPROXY='https://proxy.golang.org,direct'
+[CI/race-blocks       ]   | GOROOT='/opt/hostedtoolcache/go/1.26.11/x64'
+[CI/race-blocks       ]   | GOSUMDB='sum.golang.org'
+[CI/race-blocks       ]   | GOTELEMETRY='local'
+[CI/race-blocks       ]   | GOTELEMETRYDIR='/root/.config/go/telemetry'
+[CI/race-blocks       ]   | GOTMPDIR=''
+[CI/race-blocks       ]   | GOTOOLCHAIN='auto'
+[CI/race-blocks       ]   | GOTOOLDIR='/opt/hostedtoolcache/go/1.26.11/x64/pkg/tool/linux_amd64'
+[CI/race-blocks       ]   | GOVCS=''
+[CI/race-blocks       ]   | GOVERSION='go1.26.11'
+[CI/race-blocks       ]   | GOWORK=''
+[CI/race-blocks       ]   | PKG_CONFIG='pkg-config'
+[CI/race-blocks       ]   | 
+[CI/race-blocks       ]   ❓  ::endgroup::
+[CI/race-blocks       ]   ✅  Success - Main actions/setup-go@v5 [8.06672384s]
+[CI/race-blocks       ]   ⚙  ::set-output:: cache-hit=false
+[CI/race-blocks       ]   ⚙  ::set-output:: go-version=1.26.11
+[CI/race-blocks       ]   ⚙  ::add-path:: /opt/hostedtoolcache/go/1.26.11/x64/bin
+[CI/race-blocks       ]   ⚙  ::add-path:: /root/go/bin
+[CI/race-blocks       ] ⭐ Run Main Race detector — blocks
+[CI/race-blocks       ]   🐳  docker exec cmd=[bash -e /var/run/act/workflow/2] user= workdir=
+[CI/race-blocks       ]   | ok  	github.com/coding-hermes/scheduler/internal/blocks	1.067s
+[CI/race-blocks       ]   ✅  Success - Main Race detector — blocks [16.058514086s]
+[CI/race-blocks       ] ⭐ Run Post actions/setup-go@v5
+[CI/race-blocks       ]   🐳  docker exec cmd=[/opt/acttoolcache/node/24.23.0/x64/bin/node /var/run/act/actions/actions-setup-go@v5/dist/cache-save/index.js] user= workdir=
+[CI/race-blocks       ]   | (node:2604) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+[CI/race-blocks       ]   | (Use `node --trace-deprecation ...` to show where the warning was created)
+[CI/race-blocks       ]   | [command]/opt/hostedtoolcache/go/1.26.11/x64/bin/go env GOMODCACHE
+[CI/race-blocks       ]   | [command]/opt/hostedtoolcache/go/1.26.11/x64/bin/go env GOCACHE
+[CI/race-blocks       ]   | /root/go/pkg/mod
+[CI/race-blocks       ]   | /root/.cache/go-build
+[CI/race-blocks       ]   | [warning]Cache folder path is retrieved but doesn't exist on disk: /root/go/pkg/mod
+[CI/race-blocks       ]   | [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/bunker-4e1b506a/qa-scheduler --files-from manifest.txt --use-compress-program zstdmt
+[CI/race-blocks       ]   | Cache Size: ~14 MB (14894572 B)
+[CI/race-blocks       ]   | Cache saved successfully
+[CI/race-blocks       ]   | Cache saved with the key: setup-go-Linux-x64-ubuntu20-go-1.26.11-fe06d7f1411e98642f84c591337a8770dfaac9a3ebd6291b30640660939d4cc8
+[CI/race-blocks       ]   ✅  Success - Post actions/setup-go@v5 [475.341249ms]
+[CI/race-blocks       ] ⭐ Run Complete job
+[CI/race-blocks       ] Cleaning up container for job race-blocks
+[CI/race-blocks       ]   ✅  Success - Complete job
+[CI/race-blocks       ] 🏁  Job succeeded
+[CI/race-scheduler    ] ⭐ Run Set up job
+[CI/race-scheduler    ] 🚀  Start image=catthehacker/ubuntu:act-latest
+[CI/race-scheduler    ]   🐳  docker pull image=catthehacker/ubuntu:act-latest platform= username= forcePull=true
+[CI/race-scheduler    ]   🐳  docker create image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[CI/race-scheduler    ]   🐳  docker run image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[CI/race-scheduler    ]   🐳  docker exec cmd=[node --no-warnings -e console.log(process.execPath)] user= workdir=
+[CI/race-scheduler    ]   ✅  Success - Set up job
+[CI/race-scheduler    ]   ☁  git clone 'https://github.com/actions/setup-go' # ref=v5
+[CI/race-scheduler    ] ⭐ Run Main actions/checkout@v4
+[CI/race-scheduler    ]   🐳  docker cp src=/home/bunker-4e1b506a/qa-scheduler/. dst=/home/bunker-4e1b506a/qa-scheduler
+[CI/race-scheduler    ]   ✅  Success - Main actions/checkout@v4 [728.396248ms]
+[CI/race-scheduler    ] ⭐ Run Main actions/setup-go@v5
+[CI/race-scheduler    ]   🐳  docker cp src=/home/bunker-4e1b506a/.cache/act/actions-setup-go@v5/ dst=/var/run/act/actions/actions-setup-go@v5/
+[CI/race-scheduler    ]   🐳  docker exec cmd=[/opt/acttoolcache/node/24.23.0/x64/bin/node /var/run/act/actions/actions-setup-go@v5/dist/setup/index.js] user= workdir=
+[CI/race-scheduler    ]   | Setup go version spec 1.26.11
+[CI/race-scheduler    ]   | Found in cache @ /opt/hostedtoolcache/go/1.26.11/x64
+[CI/race-scheduler    ]   | (node:32) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+[CI/race-scheduler    ]   | (Use `node --trace-deprecation ...` to show where the warning was created)
+[CI/race-scheduler    ]   | Added go to the path
+[CI/race-scheduler    ]   | Successfully set up Go version 1.26.11
+[CI/race-scheduler    ]   | [command]/opt/hostedtoolcache/go/1.26.11/x64/bin/go env GOMODCACHE
+[CI/race-scheduler    ]   | [command]/opt/hostedtoolcache/go/1.26.11/x64/bin/go env GOCACHE
+[CI/race-scheduler    ]   | /root/go/pkg/mod
+[CI/race-scheduler    ]   | /root/.cache/go-build
+[CI/race-scheduler    ]   ⚙  ***
+[CI/race-scheduler    ]   | Cache Size: ~14 MB (14894572 B)
+[CI/race-scheduler    ]   | [command]/usr/bin/tar -xf /tmp/cdbeba67-ef5e-4a3c-b95a-dd32cfe02b16/cache.tzst -P -C /home/bunker-4e1b506a/qa-scheduler --use-compress-program unzstd
+[CI/race-scheduler    ]   | Cache restored successfully
+[CI/race-scheduler    ]   | Cache restored from key: setup-go-linux-x64-ubuntu20-go-1.26.11-fe06d7f1411e98642f84c591337a8770dfaac9a3ebd6291b30640660939d4cc8
+[CI/race-scheduler    ]   ❓ add-matcher /run/act/actions/actions-setup-go@v5/matchers.json
+[CI/race-scheduler    ]   | go version go1.26.11 linux/amd64
+[CI/race-scheduler    ]   | 
+[CI/race-scheduler    ]   ❓  ::group::go env
+[CI/race-scheduler    ]   | AR='ar'
+[CI/race-scheduler    ]   | CC='gcc'
+[CI/race-scheduler    ]   | CGO_CFLAGS='-O2 -g'
+[CI/race-scheduler    ]   | CGO_CPPFLAGS=''
+[CI/race-scheduler    ]   | CGO_CXXFLAGS='-O2 -g'
+[CI/race-scheduler    ]   | CGO_ENABLED='1'
+[CI/race-scheduler    ]   | CGO_FFLAGS='-O2 -g'
+[CI/race-scheduler    ]   | CGO_LDFLAGS='-O2 -g'
+[CI/race-scheduler    ]   | CXX='g++'
+[CI/race-scheduler    ]   | GCCGO='gccgo'
+[CI/race-scheduler    ]   | GO111MODULE=''
+[CI/race-scheduler    ]   | GOAMD64='v1'
+[CI/race-scheduler    ]   | GOARCH='amd64'
+[CI/race-scheduler    ]   | GOAUTH='netrc'
+[CI/race-scheduler    ]   | GOBIN=''
+[CI/race-scheduler    ]   | GOCACHE='/root/.cache/go-build'
+[CI/race-scheduler    ]   | GOCACHEPROG=''
+[CI/race-scheduler    ]   | GODEBUG=''
+[CI/race-scheduler    ]   | GOENV='/root/.config/go/env'
+[CI/race-scheduler    ]   | GOEXE=''
+[CI/race-scheduler    ]   | GOEXPERIMENT=''
+[CI/race-scheduler    ]   | GOFIPS140='off'
+[CI/race-scheduler    ]   | GOFLAGS=''
+[CI/race-scheduler    ]   | GOGCCFLAGS='-fPIC -m64 -pthread -Wl,--no-gc-sections -fmessage-length=0 -ffile-prefix-map=/tmp/go-build3338672841=/tmp/go-build -gno-record-gcc-switches'
+[CI/race-scheduler    ]   | GOHOSTARCH='amd64'
+[CI/race-scheduler    ]   | GOHOSTOS='linux'
+[CI/race-scheduler    ]   | GOINSECURE=''
+[CI/race-scheduler    ]   | GOMOD='/home/bunker-4e1b506a/qa-scheduler/go.mod'
+[CI/race-scheduler    ]   | GOMODCACHE='/root/go/pkg/mod'
+[CI/race-scheduler    ]   | GONOPROXY=''
+[CI/race-scheduler    ]   | GONOSUMDB=''
+[CI/race-scheduler    ]   | GOOS='linux'
+[CI/race-scheduler    ]   | GOPATH='/root/go'
+[CI/race-scheduler    ]   | GOPRIVATE=''
+[CI/race-scheduler    ]   | GOPROXY='https://proxy.golang.org,direct'
+[CI/race-scheduler    ]   | GOROOT='/opt/hostedtoolcache/go/1.26.11/x64'
+[CI/race-scheduler    ]   | GOSUMDB='sum.golang.org'
+[CI/race-scheduler    ]   | GOTELEMETRY='local'
+[CI/race-scheduler    ]   | GOTELEMETRYDIR='/root/.config/go/telemetry'
+[CI/race-scheduler    ]   | GOTMPDIR=''
+[CI/race-scheduler    ]   | GOTOOLCHAIN='auto'
+[CI/race-scheduler    ]   | GOTOOLDIR='/opt/hostedtoolcache/go/1.26.11/x64/pkg/tool/linux_amd64'
+[CI/race-scheduler    ]   | GOVCS=''
+[CI/race-scheduler    ]   | GOVERSION='go1.26.11'
+[CI/race-scheduler    ]   | GOWORK=''
+[CI/race-scheduler    ]   | PKG_CONFIG='pkg-config'
+[CI/race-scheduler    ]   | 
+[CI/race-scheduler    ]   ❓  ::endgroup::
+[CI/race-scheduler    ]   ✅  Success - Main actions/setup-go@v5 [700.984675ms]
+[CI/race-scheduler    ]   ⚙  ::set-output:: cache-hit=true
+[CI/race-scheduler    ]   ⚙  ::set-output:: go-version=1.26.11
+[CI/race-scheduler    ]   ⚙  ::add-path:: /opt/hostedtoolcache/go/1.26.11/x64/bin
+[CI/race-scheduler    ]   ⚙  ::add-path:: /root/go/bin
+[CI/race-scheduler    ] ⭐ Run Main Race detector — scheduler
+[CI/race-scheduler    ]   🐳  docker exec cmd=[bash -e /var/run/act/workflow/2] user= workdir=
+[CI/race-scheduler    ]   | go: downloading golang.org/x/sys v0.49.0
+[CI/race-scheduler    ]   | go: downloading modernc.org/sqlite v1.62.0
+[CI/race-scheduler    ]   | go: downloading github.com/BurntSushi/toml v1.6.0
+[CI/race-scheduler    ]   | go: downloading github.com/cyberphone/json-canonicalization v0.0.0-20261011152517-32a48195b9b2
+[CI/race-scheduler    ]   | go: downloading golang.org/x/text v0.43.0
+[CI/race-scheduler    ]   | go: downloading modernc.org/libc v1.80.1
+[CI/race-scheduler    ]   | go: downloading github.com/dustin/go-humanize v1.1.0
+[CI/race-scheduler    ]   | go: downloading modernc.org/mathutil v1.7.1
+[CI/race-scheduler    ]   | go: downloading github.com/google/uuid v1.6.0
+[CI/race-scheduler    ]   | go: downloading modernc.org/memory v1.12.1
+[CI/race-scheduler    ]   | go: downloading github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec
+[CI/race-scheduler    ]   | ok  	github.com/coding-hermes/scheduler/internal/scheduler	536.926s
+[CI/race-scheduler    ]   ✅  Success - Main Race detector — scheduler [9m50.790397787s]
+[CI/race-scheduler    ] ⭐ Run Post actions/setup-go@v5
+[CI/race-scheduler    ]   🐳  docker exec cmd=[/opt/acttoolcache/node/24.23.0/x64/bin/node /var/run/act/actions/actions-setup-go@v5/dist/cache-save/index.js] user= workdir=
+[CI/race-scheduler    ]   | (node:8713) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+[CI/race-scheduler    ]   | (Use `node --trace-deprecation ...` to show where the warning was created)
+[CI/race-scheduler    ]   | [command]/opt/hostedtoolcache/go/1.26.11/x64/bin/go env GOMODCACHE
+[CI/race-scheduler    ]   | [command]/opt/hostedtoolcache/go/1.26.11/x64/bin/go env GOCACHE
+[CI/race-scheduler    ]   | /root/go/pkg/mod
+[CI/race-scheduler    ]   | /root/.cache/go-build
+[CI/race-scheduler    ]   | [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/bunker-4e1b506a/qa-scheduler --files-from manifest.txt --use-compress-program zstdmt
+[CI/race-scheduler    ]   | Cache Size: ~172 MB (180186456 B)
+[CI/race-scheduler    ]   | Cache saved successfully
+[CI/race-scheduler    ]   | Cache saved with the key: setup-go-Linux-x64-ubuntu20-go-1.26.11-fe06d7f1411e98642f84c591337a8770dfaac9a3ebd6291b30640660939d4cc8
+[CI/race-scheduler    ]   ✅  Success - Post actions/setup-go@v5 [2.390826134s]
+[CI/race-scheduler    ] ⭐ Run Complete job
+[CI/race-scheduler    ] Cleaning up container for job race-scheduler
+[CI/race-scheduler    ]   ✅  Success - Complete job
+[CI/race-scheduler    ] 🏁  Job succeeded
+[CI/Guard-log Evidence] ⭐ Run Set up job
+[CI/Guard-log Evidence] 🚀  Start image=catthehacker/ubuntu:act-latest
+[CI/Guard-log Evidence]   🐳  docker pull image=catthehacker/ubuntu:act-latest platform= username= forcePull=true
+[CI/Guard-log Evidence]   🐳  docker create image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[CI/Guard-log Evidence]   🐳  docker run image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[CI/Guard-log Evidence]   🐳  docker exec cmd=[node --no-warnings -e console.log(process.execPath)] user= workdir=
+[CI/Guard-log Evidence]   ✅  Success - Set up job
+[CI/Guard-log Evidence] ⭐ Run Main actions/checkout@v4
+[CI/Guard-log Evidence]   🐳  docker cp src=/home/bunker-4e1b506a/qa-scheduler/. dst=/home/bunker-4e1b506a/qa-scheduler
+[CI/Guard-log Evidence]   ✅  Success - Main actions/checkout@v4 [729.42755ms]
+[CI/Guard-log Evidence] ⭐ Run Main Reject non-board commits without guard-log evidence
+[CI/Guard-log Evidence]   🐳  docker exec cmd=[bash -e /var/run/act/workflow/1] user= workdir=
+[CI/Guard-log Evidence]   | guard-log-enforce: SKIP — cannot determine the pushed commit range (no resolvable base); nothing enforced
+[CI/Guard-log Evidence]   ✅  Success - Main Reject non-board commits without guard-log evidence [115.229159ms]
+[CI/Guard-log Evidence] ⭐ Run Complete job
+[CI/Guard-log Evidence] Cleaning up container for job Guard-log Evidence
+[CI/Guard-log Evidence]   ✅  Success - Complete job
+[CI/Guard-log Evidence] 🏁  Job succeeded
+[CI/build             ] ⭐ Run Set up job
+[CI/build             ] 🚀  Start image=catthehacker/ubuntu:act-latest
+[CI/build             ]   🐳  docker pull image=catthehacker/ubuntu:act-latest platform= username= forcePull=true
+[CI/build             ]   🐳  docker create image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[CI/build             ]   🐳  docker run image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[CI/build             ]   🐳  docker exec cmd=[node --no-warnings -e console.log(process.execPath)] user= workdir=
+[CI/build             ]   ✅  Success - Set up job
+[CI/build             ]   ☁  git clone 'https://github.com/actions/setup-go' # ref=v5
+[CI/build             ]   ☁  git clone 'https://github.com/actions/setup-python' # ref=v5
+[CI/build             ] ⭐ Run Main actions/checkout@v4
+[CI/build             ]   🐳  docker cp src=/home/bunker-4e1b506a/qa-scheduler/. dst=/home/bunker-4e1b506a/qa-scheduler
+[CI/build             ]   ✅  Success - Main actions/checkout@v4 [712.948089ms]
+[CI/build             ] ⭐ Run Main actions/setup-go@v5
+[CI/build             ]   🐳  docker cp src=/home/bunker-4e1b506a/.cache/act/actions-setup-go@v5/ dst=/var/run/act/actions/actions-setup-go@v5/
+[CI/build             ]   🐳  docker exec cmd=[/opt/acttoolcache/node/24.23.0/x64/bin/node /var/run/act/actions/actions-setup-go@v5/dist/setup/index.js] user= workdir=
+[CI/build             ]   | Setup go version spec 1.26.11
+[CI/build             ]   | Found in cache @ /opt/hostedtoolcache/go/1.26.11/x64
+[CI/build             ]   | (node:31) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+[CI/build             ]   | (Use `node --trace-deprecation ...` to show where the warning was created)
+[CI/build             ]   | Added go to the path
+[CI/build             ]   | Successfully set up Go version 1.26.11
+[CI/build             ]   | [command]/opt/hostedtoolcache/go/1.26.11/x64/bin/go env GOMODCACHE
+[CI/build             ]   | [command]/opt/hostedtoolcache/go/1.26.11/x64/bin/go env GOCACHE
+[CI/build             ]   | /root/go/pkg/mod
+[CI/build             ]   | /root/.cache/go-build
+[CI/build             ]   ⚙  ***
+[CI/build             ]   | Cache Size: ~172 MB (180186456 B)
+[CI/build             ]   | [command]/usr/bin/tar -xf /tmp/d34ce0e2-2f21-44e0-b2f3-bf4911220bf1/cache.tzst -P -C /home/bunker-4e1b506a/qa-scheduler --use-compress-program unzstd
+[CI/build             ]   | Cache restored successfully
+[CI/build             ]   | Cache restored from key: setup-go-linux-x64-ubuntu20-go-1.26.11-fe06d7f1411e98642f84c591337a8770dfaac9a3ebd6291b30640660939d4cc8
+[CI/build             ]   ❓ add-matcher /run/act/actions/actions-setup-go@v5/matchers.json
+[CI/build             ]   | go version go1.26.11 linux/amd64
+[CI/build             ]   | 
+[CI/build             ]   ❓  ::group::go env
+[CI/build             ]   | AR='ar'
+[CI/build             ]   | CC='gcc'
+[CI/build             ]   | CGO_CFLAGS='-O2 -g'
+[CI/build             ]   | CGO_CPPFLAGS=''
+[CI/build             ]   | CGO_CXXFLAGS='-O2 -g'
+[CI/build             ]   | CGO_ENABLED='1'
+[CI/build             ]   | CGO_FFLAGS='-O2 -g'
+[CI/build             ]   | CGO_LDFLAGS='-O2 -g'
+[CI/build             ]   | CXX='g++'
+[CI/build             ]   | GCCGO='gccgo'
+[CI/build             ]   | GO111MODULE=''
+[CI/build             ]   | GOAMD64='v1'
+[CI/build             ]   | GOARCH='amd64'
+[CI/build             ]   | GOAUTH='netrc'
+[CI/build             ]   | GOBIN=''
+[CI/build             ]   | GOCACHE='/root/.cache/go-build'
+[CI/build             ]   | GOCACHEPROG=''
+[CI/build             ]   | GODEBUG=''
+[CI/build             ]   | GOENV='/root/.config/go/env'
+[CI/build             ]   | GOEXE=''
+[CI/build             ]   | GOEXPERIMENT=''
+[CI/build             ]   | GOFIPS140='off'
+[CI/build             ]   | GOFLAGS=''
+[CI/build             ]   | GOGCCFLAGS='-fPIC -m64 -pthread -Wl,--no-gc-sections -fmessage-length=0 -ffile-prefix-map=/tmp/go-build3739862076=/tmp/go-build -gno-record-gcc-switches'
+[CI/build             ]   | GOHOSTARCH='amd64'
+[CI/build             ]   | GOHOSTOS='linux'
+[CI/build             ]   | GOINSECURE=''
+[CI/build             ]   | GOMOD='/home/bunker-4e1b506a/qa-scheduler/go.mod'
+[CI/build             ]   | GOMODCACHE='/root/go/pkg/mod'
+[CI/build             ]   | GONOPROXY=''
+[CI/build             ]   | GONOSUMDB=''
+[CI/build             ]   | GOOS='linux'
+[CI/build             ]   | GOPATH='/root/go'
+[CI/build             ]   | GOPRIVATE=''
+[CI/build             ]   | GOPROXY='https://proxy.golang.org,direct'
+[CI/build             ]   | GOROOT='/opt/hostedtoolcache/go/1.26.11/x64'
+[CI/build             ]   | GOSUMDB='sum.golang.org'
+[CI/build             ]   | GOTELEMETRY='local'
+[CI/build             ]   | GOTELEMETRYDIR='/root/.config/go/telemetry'
+[CI/build             ]   | GOTMPDIR=''
+[CI/build             ]   | GOTOOLCHAIN='auto'
+[CI/build             ]   | GOTOOLDIR='/opt/hostedtoolcache/go/1.26.11/x64/pkg/tool/linux_amd64'
+[CI/build             ]   | GOVCS=''
+[CI/build             ]   | GOVERSION='go1.26.11'
+[CI/build             ]   | GOWORK=''
+[CI/build             ]   | PKG_CONFIG='pkg-config'
+[CI/build             ]   | 
+[CI/build             ]   ❓  ::endgroup::
+[CI/build             ]   ✅  Success - Main actions/setup-go@v5 [2.024626205s]
+[CI/build             ]   ⚙  ::set-output:: cache-hit=true
+[CI/build             ]   ⚙  ::set-output:: go-version=1.26.11
+[CI/build             ]   ⚙  ::add-path:: /opt/hostedtoolcache/go/1.26.11/x64/bin
+[CI/build             ]   ⚙  ::add-path:: /root/go/bin
+[CI/build             ] ⭐ Run Main Build
+[CI/build             ]   🐳  docker exec cmd=[bash -e /var/run/act/workflow/2] user= workdir=
+[CI/build             ]   ✅  Success - Main Build [17.081733033s]
+[CI/build             ] ⭐ Run Main actions/setup-python@v5
+[CI/build             ]   🐳  docker cp src=/home/bunker-4e1b506a/.cache/act/actions-setup-python@v5/ dst=/var/run/act/actions/actions-setup-python@v5/
+[CI/build             ]   🐳  docker exec cmd=[/opt/acttoolcache/node/24.23.0/x64/bin/node /var/run/act/actions/actions-setup-python@v5/dist/setup/index.js] user= workdir=
+[CI/build             ]   ❓  ::group::Installed versions
+[CI/build             ]   | Version 3.11 was not found in the local cache
+[CI/build             ]   | (node:572) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+[CI/build             ]   | (Use `node --trace-deprecation ...` to show where the warning was created)
+[CI/build             ]   | Version 3.11 is available for downloading
+[CI/build             ]   | Download from "https://github.com/actions/python-versions/releases/download/3.11.18-40260280589/python-3.11.18-linux-26.04-x64.tar.gz"
+[CI/build             ]   | Extract downloaded archive
+[CI/build             ]   | [command]/usr/bin/tar xz --warning=no-unknown-keyword --overwrite -C /tmp/32e8ee9f-6a68-45e4-bb4b-940dff608cfa -f /tmp/f98ccb8a-c171-455d-8f27-d3df3e0f41a6
+[CI/build             ]   | Execute installation script
+[CI/build             ]   | Check if Python hostedtoolcache folder exist...
+[CI/build             ]   | Creating Python hostedtoolcache folder...
+[CI/build             ]   | Create Python 3.11.18 folder
+[CI/build             ]   | Copy Python binaries to hostedtoolcache folder
+[CI/build             ]   | Create additional symlinks (Required for the UsePythonVersion Azure Pipelines task and the setup-python GitHub Action)
+[CI/build             ]   | Upgrading pip...
+[CI/build             ]   | Collecting pip
+[CI/build             ]   | Downloading pip-26.3-py3-none-any.whl.metadata (4.6 kB)
+[CI/build             ]   | Downloading pip-26.3-py3-none-any.whl (2.0 MB)
+[CI/build             ]   | ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.0/2.0 MB 61.4 MB/s eta 0:00:00
+[CI/build             ]   | 
+[CI/build             ]   | Installing collected packages: pip
+[CI/build             ]   | Attempting uninstall: pip
+[CI/build             ]   | Found existing installation: pip 24.0
+[CI/build             ]   | Uninstalling pip-24.0:
+[CI/build             ]   | Successfully uninstalled pip-24.0
+[CI/build             ]   | Successfully installed pip-26.3
+[CI/build             ]   | Create complete file
+[CI/build             ]   | Successfully set up CPython (3.11.18)
+[CI/build             ]   ❓  ::endgroup::
+[CI/build             ]   ❓ add-matcher /run/act/actions/actions-setup-python@v5/.github/python.json
+[CI/build             ]   ✅  Success - Main actions/setup-python@v5 [7.661767994s]
+[CI/build             ]   ⚙  ::set-env:: Python3_ROOT_DIR=/opt/hostedtoolcache/Python/3.11.18/x64
+[CI/build             ]   ⚙  ::set-env:: LD_LIBRARY_PATH=/opt/hostedtoolcache/Python/3.11.18/x64/lib
+[CI/build             ]   ⚙  ::set-env:: pythonLocation=/opt/hostedtoolcache/Python/3.11.18/x64
+[CI/build             ]   ⚙  ::set-env:: PKG_CONFIG_PATH=/opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+[CI/build             ]   ⚙  ::set-env:: Python_ROOT_DIR=/opt/hostedtoolcache/Python/3.11.18/x64
+[CI/build             ]   ⚙  ::set-env:: Python2_ROOT_DIR=/opt/hostedtoolcache/Python/3.11.18/x64
+[CI/build             ]   ⚙  ::set-output:: python-version=3.11.18
+[CI/build             ]   ⚙  ::set-output:: python-path=/opt/hostedtoolcache/Python/3.11.18/x64/bin/python
+[CI/build             ]   ⚙  ::add-path:: /opt/hostedtoolcache/Python/3.11.18/x64
+[CI/build             ]   ⚙  ::add-path:: /opt/hostedtoolcache/Python/3.11.18/x64/bin
+[CI/build             ] ⭐ Run Main Invariant fixture battery (SCHED-GAP-147)
+[CI/build             ]   🐳  docker exec cmd=[bash -e /var/run/act/workflow/4] user= workdir=
+[CI/build             ]   | WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+[CI/build             ]   | === [1/5] check-fleet-invariants --board-only (no live DB/TOML; CI arm) ===
+[CI/build             ]   | INFO board-vocab .coding-hermes/board/tasks.jsonl: 1026 row(s) scanned, 0 legacy closed spelling(s)
+[CI/build             ]   | INFO open-rows .coding-hermes/board/tasks.jsonl: open rows=99 unique open ids=99 slot-inflated rows=0
+[CI/build             ]   | INFO event-id-ascending /home/bunker-4e1b506a/qa-scheduler/.coding-hermes/board/events.jsonl: 1701 int id(s) scanned, scale anchor line 8, 7 pre-scale legacy id(s) tolerated, 4 duplicate id(s) tolerated, max id 1796259640199064725
+[CI/build             ]   | INFO fleet-infra-dup skip: no shared-infra board / project boards resolvable in this mode — pass --infra-board and --fleet-boards to run check 13 (CI has no fleet boards)
+[CI/build             ]   | PASS — 0 violation(s) (board-only mode: fleet checks 1-7 not run — no local DB/TOML)
+[CI/build             ]   | 
+[CI/build             ]   | === [2/5] lint-guard.sh regression battery (SCHED-GAP-221) ===
+[CI/build             ]   | SKIP: golangci-lint not on PATH; install it to run this test
+[CI/build             ]   | 
+[CI/build             ]   | === [3/5] guard-log-enforce.sh regression battery (SCHED-GAP-17021) ===
+[CI/build             ]   | PASS: red arm: unguarded product commit rejected
+[CI/build             ]   | PASS: red arm: offending commit sha named
+[CI/build             ]   | PASS: red arm: names the missing guard log
+[CI/build             ]   | PASS: red arm: tells the committer the fix
+[CI/build             ]   | PASS: green arm: guarded product commit passes
+[CI/build             ]   | PASS: green arm: PASS printed
+[CI/build             ]   | PASS: green arm: evidence echoed
+[CI/build             ]   | PASS: board-only arm: exempt without marker
+[CI/build             ]   | PASS: board-only arm: exemption reported
+[CI/build             ]   | PASS: merge arm: merge commit skipped, push stays green
+[CI/build             ]   | PASS: merge arm: merge reported as skipped
+[CI/build             ]   | PASS: merge arm: marked product commit still checked
+[CI/build             ]   | PASS: empty-range arm: tag-only push skipped
+[CI/build             ]   | PASS: empty-range arm: skip message
+[CI/build             ]   | PASS: malformed arm: non-hex run id rejected
+[CI/build             ]   | PASS: malformed arm: malformed marker named
+[CI/build             ]   | PASS: malformed arm: empty run id rejected
+[CI/build             ]   | PASS: malformed arm: empty value named
+[CI/build             ]   | PASS: alias arm: Evidence-Run accepted
+[CI/build             ]   | PASS: auto-detect arm: origin/main..HEAD resolved
+[CI/build             ]   | PASS: auto-detect arm: PASS printed
+[CI/build             ]   | PASS: sentinel arm: zero base falls back to merge-base
+[CI/build             ]   | PASS: local arm: default is marker-only (flag unset)
+[CI/build             ]   | PASS: local arm: marker resolving to a stored artifact passes
+[CI/build             ]   | PASS: local arm: unresolvable run id fails with the flag
+[CI/build             ]   | PASS: local arm: names the missing stored artifact
+[CI/build             ]   | PASS: local arm: default marker-only passes unresolvable id
+[CI/build             ]   | PASS: env arm: GUARD_LOG_BASE/HEAD honored
+[CI/build             ]   | PASS: invocation arm: garbage head exits 2
+[CI/build             ]   | PASS: invocation arm: garbage base exits 2
+[CI/build             ]   | PASS: timestamp arm: guard-log timestamp id accepted
+[CI/build             ]   | PASS: timestamp arm: guard- prefix stripped and accepted
+[CI/build             ]   | PASS: local-log arm: timestamp id resolving to a guard log passes
+[CI/build             ]   | PASS: local-log arm: missing guard log fails with the flag
+[CI/build             ]   | PASS: local-log arm: names the missing stored artifact
+[CI/build             ]   | PASS: local-log arm: default marker-only passes missing log
+[CI/build             ]   | PASS: prose arm: prose-only mention fails
+[CI/build             ]   | PASS: prose arm: trailer-shaped line reported malformed
+[CI/build             ]   | PASS: gap17098 red arm: merge push with unguarded product commit rejected
+[CI/build             ]   | PASS: gap17098 red arm: product commit named
+[CI/build             ]   | PASS: gap17098 red arm: merge commit skipped
+[CI/build             ]   | PASS: gap17098 red arm: names the missing evidence
+[CI/build             ]   | PASS: gap17098 green arm: verdict-file binding passes the merge push
+[CI/build             ]   | PASS: gap17098 green arm: evidence file reported with the run id
+[CI/build             ]   | PASS: gap17098 green arm: PASS printed
+[CI/build             ]   | PASS: gap17098 malformed arm: malformed trailer not rescued by verdict file
+[CI/build             ]   | PASS: gap17098 malformed arm: malformed marker named
+[CI/build             ]   | PASS: gap17098 wrong-sha arm: binding to another commit does not rescue
+[CI/build             ]   | PASS: gap17098 wrong-sha arm: no-binding failure named
+[CI/build             ]   | PASS: prose arm: prose body plus real trailer passes
+[CI/build             ]   | PASS: prose arm: real trailer echoed
+[CI/build             ]   | 
+[CI/build             ]   | 51 passed, 0 failed
+[CI/build             ]   | 
+[CI/build             ]   | === [4/5] pre-push guard battery (SCHED-GAP-17021) ===
+[CI/build             ]   | PASS: red arm: push refused
+[CI/build             ]   | PASS: red arm: offending commit named
+[CI/build             ]   | PASS: red arm: says guard evidence is missing
+[CI/build             ]   | PASS: red arm: names the recovery command
+[CI/build             ]   | PASS: red arm: names the named-override escape hatch
+[CI/build             ]   | PASS: red arm: refused branch never created on origin
+[CI/build             ]   | PASS: red arm: gate is cheap (70ms for a 1-commit push)
+[CI/build             ]   | PASS: green arm: guarded push allowed
+[CI/build             ]   | PASS: green arm: gate reports PASS
+[CI/build             ]   | PASS: green arm: guarded branch exists on origin
+[CI/build             ]   | PASS: update arm: unguarded update push refused
+[CI/build             ]   | PASS: update arm: offending update commit named
+[CI/build             ]   | PASS: update arm: remote tip unchanged after refusal
+[CI/build             ]   | PASS: board arm: board-only push allowed
+[CI/build             ]   | PASS: board arm: exemption reported
+[CI/build             ]   | PASS: board arm: board branch exists on origin
+[CI/build             ]   | PASS: override-empty arm: empty reason refused
+[CI/build             ]   | PASS: override-empty arm: says a reason is required
+[CI/build             ]   | PASS: override-empty arm: refusal names the override
+[CI/build             ]   | PASS: override-empty arm: branch never created on origin
+[CI/build             ]   | PASS: override-named arm: named reason allowed
+[CI/build             ]   | PASS: override-named arm: override echoed with reason
+[CI/build             ]   | PASS: override-named arm: reason echoed
+[CI/build             ]   | PASS: override-named arm: override log written
+[CI/build             ]   | PASS: override-named arm: log records the reason
+[CI/build             ]   | PASS: override-named arm: log records the offending commit
+[CI/build             ]   | PASS: override-named arm: log records a UTC timestamp
+[CI/build             ]   | PASS: override-named arm: branch exists on origin after override
+[CI/build             ]   | PASS: delete arm: deletion allowed
+[CI/build             ]   | PASS: delete arm: deletion reported as skipped
+[CI/build             ]   | PASS: delete arm: branch removed from origin
+[CI/build             ]   | PASS: chain arm: push allowed with chained hook present
+[CI/build             ]   | PASS: chain arm: installed common-dir pre-push hook executed
+[CI/build             ]   | 
+[CI/build             ]   | 33 passed, 0 failed
+[CI/build             ]   | 
+[CI/build             ]   | === [5/5] fixture battery (pytest tests/) ===
+[CI/build             ]   | ........................................................................ [ 28%]
+[CI/build             ]   | ...s.........................s.......................................... [ 56%]
+[CI/build             ]   | ..........s........................................................s.... [ 85%]
+[CI/build             ]   | .....................................                                  [100%]
+[CI/build             ]   | 249 passed, 4 skipped, 2 subtests passed in 5.20s
+[CI/build             ]   | 
+[CI/build             ]   | BATTERY: PASS (board-only; live fleet NOT checked; live fleet checks not run: no local DB/TOML; lint-guard green, guard-log battery green, pre-push battery green, fixture battery green)
+[CI/build             ]   ✅  Success - Main Invariant fixture battery (SCHED-GAP-147) [8.662724182s]
+[CI/build             ] ⭐ Run Main Build binaries
+[CI/build             ]   🐳  docker exec cmd=[bash -e /var/run/act/workflow/5] user= workdir=
+[CI/build             ]   | mkdir -p "bin"
+[CI/build             ]   | go build -ldflags "-s -w -X github.com/coding-hermes/scheduler/internal/version.Version=dev-052b5278 -X github.com/coding-hermes/scheduler/internal/version.Commit=052b5278 -X github.com/coding-hermes/scheduler/internal/version.BuildDate=2026-12-08T00:56:14Z" -o "bin/schedulerd" ./cmd/schedulerd/
+[CI/build             ]   | go build -ldflags "-s -w -X github.com/coding-hermes/scheduler/internal/version.Version=dev-052b5278 -X github.com/coding-hermes/scheduler/internal/version.Commit=052b5278 -X github.com/coding-hermes/scheduler/internal/version.BuildDate=2026-12-08T00:56:14Z" -o "bin/migrate" ./cmd/migrate/
+[CI/build             ]   | go build -ldflags "-s -w -X github.com/coding-hermes/scheduler/internal/version.Version=dev-052b5278 -X github.com/coding-hermes/scheduler/internal/version.Commit=052b5278 -X github.com/coding-hermes/scheduler/internal/version.BuildDate=2026-12-08T00:56:14Z" -o "bin/retention-deferrals" ./cmd/retention-deferrals/
+[CI/build             ]   ✅  Success - Main Build binaries [1.538595407s]
+[CI/build             ]   🐳  docker exec cmd=[/opt/acttoolcache/node/24.23.0/x64/bin/node /var/run/act/workflow/hashfiles/index.js] user= workdir=
+[CI/build             ] ⭐ Run Main Board closure-evidence gate (SCHED-GAP-085)
+[CI/build             ]   🐳  docker exec cmd=[bash -e /var/run/act/workflow/6] user= workdir=
+[CI/build             ]   | 2026/12/08 00:56:16 TIME: clock real
+[CI/build             ]   | VERIFY-BOARD OK: no closure-evidence violations
+[CI/build             ]   ✅  Success - Main Board closure-evidence gate (SCHED-GAP-085) [142.355645ms]
+[CI/build             ] ⭐ Run Main End-to-end scheduler verify
+[CI/build             ]   🐳  docker exec cmd=[bash -e /var/run/act/workflow/7] user= workdir=
+[CI/build             ]   | 2026/12/08 00:56:16 TIME: clock real
+[CI/build             ]   | 2026/12/08 00:56:16 DB-INTEGRITY: ok db=/tmp/scheduler-verify-1086070290/test.db detail="quick_check(64) passed (pages=1, budget=262144)"
+[CI/build             ]   | 2026/12/08 00:56:16 PACKER-SORTED[0]: alpha urgency=9.0 pri=9 last=nil
+[CI/build             ]   | 2026/12/08 00:56:16 PACKER-SORTED[1]: epsilon urgency=9.0 pri=9 last=nil
+[CI/build             ]   | 2026/12/08 00:56:16 PACKER-SORTED[2]: gamma urgency=8.0 pri=8 last=nil
+[CI/build             ]   | 2026/12/08 00:56:16 PACKER-SORTED[3]: beta urgency=7.0 pri=7 last=nil
+[CI/build             ]   | 2026/12/08 00:56:16 PACKER-SORTED[4]: delta urgency=4.0 pri=4 last=nil
+[CI/build             ]   | 2026/12/08 00:56:16 PACKER-SORTED[5]: zeta urgency=2.0 pri=2 last=nil
+[CI/build             ]   | 2026/12/08 00:56:16 PACKER-SORTED[6]: eta urgency=1.0 pri=1 last=nil
+[CI/build             ]   | ADMIT pass_id=1 eligible=7 admitted=5 deferred=2 ns=- cap=0 inflight_running=0 inflight_queued=0 project=alpha reason=ok
+[CI/build             ]   | ADMIT pass_id=1 eligible=7 admitted=5 deferred=2 ns=- cap=0 inflight_running=0 inflight_queued=0 project=beta reason=ok
+[CI/build             ]   | ADMIT pass_id=1 eligible=7 admitted=5 deferred=2 ns=- cap=0 inflight_running=0 inflight_queued=0 project=delta reason=budget
+[CI/build             ]   | ADMIT pass_id=1 eligible=7 admitted=5 deferred=2 ns=- cap=0 inflight_running=0 inflight_queued=0 project=epsilon reason=ok
+[CI/build             ]   | ADMIT pass_id=1 eligible=7 admitted=5 deferred=2 ns=- cap=0 inflight_running=0 inflight_queued=0 project=eta reason=budget
+[CI/build             ]   | ADMIT pass_id=1 eligible=7 admitted=5 deferred=2 ns=- cap=0 inflight_running=0 inflight_queued=0 project=gamma reason=ok
+[CI/build             ]   | ADMIT pass_id=1 eligible=7 admitted=5 deferred=2 ns=- cap=0 inflight_running=0 inflight_queued=0 project=zeta reason=ok
+[CI/build             ]   | 2026/12/08 00:56:16 EVAL: 5 project(s) selected, 100/100 budget used
+[CI/build             ]   | 2026/12/08 00:56:16 SLOT: acquired for alpha (1/6 running)
+[CI/build             ]   | 2026/12/08 00:56:16 SLOT: acquired for epsilon (2/6 running)
+[CI/build             ]   | 2026/12/08 00:56:16 SLOT: acquired for gamma (3/6 running)
+[CI/build             ]   | 2026/12/08 00:56:16 ADMIT: alpha tick=alpha-2026-12-08-00-56-16 reason=ok nudge= spawn_tier=normal
+[CI/build             ]   | 2026/12/08 00:56:16 SLOT: acquired for beta (4/6 running)
+[CI/build             ]   | 2026/12/08 00:56:16 ADMIT: epsilon tick=epsilon-2026-12-08-00-56-16 reason=ok nudge= spawn_tier=normal
+[CI/build             ]   | 2026/12/08 00:56:16 FABRIC-BINDING: decision=skip reason=missing_token project="alpha" tick="alpha-2026-12-08-00-56-16"
+[CI/build             ]   | 2026/12/08 00:56:16 ADMIT: gamma tick=gamma-2026-12-08-00-56-16 reason=ok nudge= spawn_tier=normal
+[CI/build             ]   | 2026/12/08 00:56:16 SLOT: acquired for zeta (5/6 running)
+[CI/build             ]   | 2026/12/08 00:56:16 ADMIT: beta tick=beta-2026-12-08-00-56-16 reason=ok nudge= spawn_tier=normal
+[CI/build             ]   | 2026/12/08 00:56:16 SPAWN: alpha tick=alpha-2026-12-08-00-56-16 pid=3394 workdir=/tmp/scheduler-verify-1086070290/alpha
+[CI/build             ]   | 2026/12/08 00:56:16 ADMIT: zeta tick=zeta-2026-12-08-00-56-16 reason=ok nudge= spawn_tier=normal
+[CI/build             ]   | 2026/12/08 00:56:16 FABRIC-BINDING: decision=skip reason=missing_token project="epsilon" tick="epsilon-2026-12-08-00-56-16"
+[CI/build             ]   | 2026/12/08 00:56:16 FABRIC-BINDING: decision=skip reason=missing_token project="gamma" tick="gamma-2026-12-08-00-56-16"
+[CI/build             ]   | 2026/12/08 00:56:16 FABRIC-BINDING: decision=skip reason=missing_token project="beta" tick="beta-2026-12-08-00-56-16"
+[CI/build             ]   | 2026/12/08 00:56:16 FABRIC-BINDING: decision=skip reason=missing_token project="zeta" tick="zeta-2026-12-08-00-56-16"
+[CI/build             ]   | 2026/12/08 00:56:16 SPAWN: zeta tick=zeta-2026-12-08-00-56-16 pid=3406 workdir=/tmp/scheduler-verify-1086070290/zeta
+[CI/build             ]   | 2026/12/08 00:56:16 SPAWN: epsilon tick=epsilon-2026-12-08-00-56-16 pid=3398 workdir=/tmp/scheduler-verify-1086070290/epsilon
+[CI/build             ]   | 2026/12/08 00:56:16 SPAWN: gamma tick=gamma-2026-12-08-00-56-16 pid=3401 workdir=/tmp/scheduler-verify-1086070290/gamma
+[CI/build             ]   | 2026/12/08 00:56:16 SPAWN: beta tick=beta-2026-12-08-00-56-16 pid=3402 workdir=/tmp/scheduler-verify-1086070290/beta
+[CI/build             ]   | 2026/12/08 00:56:17 COST: project=epsilon tick=epsilon-2026-12-08-00-56-16 marginal_usd=0.898000 sticker_usd=0.898000 source=estimated provider= model=
+[CI/build             ]   | 2026/12/08 00:56:17 WARN: tick epsilon-2026-12-08-00-56-16 git delta NOT measured: no usable baseline (preCommits=-1, cmdDir="/tmp/scheduler-verify-1086070290/epsilon") — commits/files stamped -1 (unknown), NOT evidence of no work
+[CI/build             ]   | 2026/12/08 00:56:17 TICK: epsilon epsilon-2026-12-08-00-56-16 → completed (1s)
+[CI/build             ]   | 2026/12/08 00:56:17 DRY-REASON: epsilon tick=epsilon-2026-12-08-00-56-16 reason=EMPTY_BOARD source=board read=false open=0 pending=0 deferred=0 workdir=/tmp/scheduler-verify-1086070290/epsilon
+[CI/build             ]   | 2026/12/08 00:56:17 RECOVERY: epsilon tick=epsilon-2026-12-08-00-56-16 state=not_probed no repo for epsilon: agent state database unavailable: state database /root/.hermes/state.db not accessible: stat /root/.hermes/state.db: no such file or directory; workdir "/tmp/scheduler-verify-1086070290/epsilon" is not a git checkout and no local: repo_url checkout resolved
+[CI/build             ]   | 2026/12/08 00:56:18 COST: project=alpha tick=alpha-2026-12-08-00-56-16 marginal_usd=0.898000 sticker_usd=0.898000 source=estimated provider= model=
+[CI/build             ]   | 2026/12/08 00:56:18 WARN: tick alpha-2026-12-08-00-56-16 git delta NOT measured: no usable baseline (preCommits=-1, cmdDir="/tmp/scheduler-verify-1086070290/alpha") — commits/files stamped -1 (unknown), NOT evidence of no work
+[CI/build             ]   | 2026/12/08 00:56:18 TICK: alpha alpha-2026-12-08-00-56-16 → completed (2s)
+[CI/build             ]   | 2026/12/08 00:56:18 DRY-REASON: alpha tick=alpha-2026-12-08-00-56-16 reason=EMPTY_BOARD source=board read=false open=0 pending=0 deferred=0 workdir=/tmp/scheduler-verify-1086070290/alpha
+[CI/build             ]   | 2026/12/08 00:56:18 RECOVERY: alpha tick=alpha-2026-12-08-00-56-16 state=not_probed no repo for alpha: agent state database unavailable: state database /root/.hermes/state.db not accessible: stat /root/.hermes/state.db: no such file or directory; workdir "/tmp/scheduler-verify-1086070290/alpha" is not a git checkout and no local: repo_url checkout resolved
+[CI/build             ]   | 2026/12/08 00:56:18 COST: project=beta tick=beta-2026-12-08-00-56-16 marginal_usd=0.898000 sticker_usd=0.898000 source=estimated provider= model=
+[CI/build             ]   | 2026/12/08 00:56:18 WARN: tick beta-2026-12-08-00-56-16 git delta NOT measured: no usable baseline (preCommits=-1, cmdDir="/tmp/scheduler-verify-1086070290/beta") — commits/files stamped -1 (unknown), NOT evidence of no work
+[CI/build             ]   | 2026/12/08 00:56:18 TICK: beta beta-2026-12-08-00-56-16 → completed (2s)
+[CI/build             ]   | 2026/12/08 00:56:18 DRY-REASON: beta tick=beta-2026-12-08-00-56-16 reason=EMPTY_BOARD source=board read=false open=0 pending=0 deferred=0 workdir=/tmp/scheduler-verify-1086070290/beta
+[CI/build             ]   | 2026/12/08 00:56:18 RECOVERY: beta tick=beta-2026-12-08-00-56-16 state=not_probed no repo for beta: agent state database unavailable: state database /root/.hermes/state.db not accessible: stat /root/.hermes/state.db: no such file or directory; workdir "/tmp/scheduler-verify-1086070290/beta" is not a git checkout and no local: repo_url checkout resolved
+[CI/build             ]   | 2026/12/08 00:56:19 PACKER-SORTED[0]: epsilon urgency=9.0 pri=9 last=00:56
+[CI/build             ]   | 2026/12/08 00:56:19 PACKER-SORTED[1]: alpha urgency=9.0 pri=9 last=00:56
+[CI/build             ]   | 2026/12/08 00:56:19 PACKER-SORTED[2]: gamma urgency=8.0 pri=8 last=nil
+[CI/build             ]   | 2026/12/08 00:56:19 PACKER-SORTED[3]: beta urgency=7.0 pri=7 last=00:56
+[CI/build             ]   | 2026/12/08 00:56:19 PACKER-SORTED[4]: delta urgency=4.0 pri=4 last=nil
+[CI/build             ]   | 2026/12/08 00:56:19 PACKER-SORTED[5]: zeta urgency=2.0 pri=2 last=nil
+[CI/build             ]   | 2026/12/08 00:56:19 PACKER-SORTED[6]: eta urgency=1.0 pri=1 last=nil
+[CI/build             ]   | ADMIT pass_id=2 eligible=5 admitted=2 deferred=3 ns=- cap=0 inflight_running=0 inflight_queued=0 project=alpha reason=cooldown cooldown_remaining_s=13.5
+[CI/build             ]   | ADMIT pass_id=2 eligible=5 admitted=2 deferred=3 ns=- cap=0 inflight_running=0 inflight_queued=0 project=beta reason=cooldown cooldown_remaining_s=13.5
+[CI/build             ]   | ADMIT pass_id=2 eligible=5 admitted=2 deferred=3 ns=- cap=0 inflight_running=0 inflight_queued=0 project=delta reason=ok
+[CI/build             ]   | ADMIT pass_id=2 eligible=5 admitted=2 deferred=3 ns=- cap=0 inflight_running=0 inflight_queued=0 project=epsilon reason=cooldown cooldown_remaining_s=2.5
+[CI/build             ]   | ADMIT pass_id=2 eligible=5 admitted=2 deferred=3 ns=- cap=0 inflight_running=0 inflight_queued=0 project=eta reason=ok
+[CI/build             ]   | 2026/12/08 00:56:19 EVAL: 2 project(s) selected, 25/100 budget used
+[CI/build             ]   | 2026/12/08 00:56:19 SLOT: acquired for delta (3/6 running)
+[CI/build             ]   | 2026/12/08 00:56:19 SLOT: acquired for eta (4/6 running)
+[CI/build             ]   | 2026/12/08 00:56:19 ADMIT: eta tick=eta-2026-12-08-00-56-19 reason=ok nudge= spawn_tier=normal
+[CI/build             ]   | 2026/12/08 00:56:19 ADMIT: delta tick=delta-2026-12-08-00-56-19 reason=ok nudge= spawn_tier=normal
+[CI/build             ]   | 2026/12/08 00:56:19 FABRIC-BINDING: decision=skip reason=missing_token project="eta" tick="eta-2026-12-08-00-56-19"
+[CI/build             ]   | 2026/12/08 00:56:19 FABRIC-BINDING: decision=skip reason=missing_token project="delta" tick="delta-2026-12-08-00-56-19"
+[CI/build             ]   | 2026/12/08 00:56:19 SPAWN: eta tick=eta-2026-12-08-00-56-19 pid=3421 workdir=/tmp/scheduler-verify-1086070290/eta
+[CI/build             ]   | 2026/12/08 00:56:19 SPAWN: delta tick=delta-2026-12-08-00-56-19 pid=3422 workdir=/tmp/scheduler-verify-1086070290/delta
+[CI/build             ]   | 2026/12/08 00:56:19 COST: project=gamma tick=gamma-2026-12-08-00-56-16 marginal_usd=0.898000 sticker_usd=0.898000 source=estimated provider= model=
+[CI/build             ]   | 2026/12/08 00:56:19 WARN: tick gamma-2026-12-08-00-56-16 git delta NOT measured: no usable baseline (preCommits=-1, cmdDir="/tmp/scheduler-verify-1086070290/gamma") — commits/files stamped -1 (unknown), NOT evidence of no work
+[CI/build             ]   | 2026/12/08 00:56:19 TICK: gamma gamma-2026-12-08-00-56-16 → completed (3s)
+[CI/build             ]   | 2026/12/08 00:56:19 DRY-REASON: gamma tick=gamma-2026-12-08-00-56-16 reason=EMPTY_BOARD source=board read=false open=0 pending=0 deferred=0 workdir=/tmp/scheduler-verify-1086070290/gamma
+[CI/build             ]   | 2026/12/08 00:56:19 RECOVERY: gamma tick=gamma-2026-12-08-00-56-16 state=not_probed no repo for gamma: agent state database unavailable: state database /root/.hermes/state.db not accessible: stat /root/.hermes/state.db: no such file or directory; workdir "/tmp/scheduler-verify-1086070290/gamma" is not a git checkout and no local: repo_url checkout resolved
+[CI/build             ]   | 2026/12/08 00:56:21 COST: project=zeta tick=zeta-2026-12-08-00-56-16 marginal_usd=0.898000 sticker_usd=0.898000 source=estimated provider= model=
+[CI/build             ]   | 2026/12/08 00:56:21 WARN: tick zeta-2026-12-08-00-56-16 git delta NOT measured: no usable baseline (preCommits=-1, cmdDir="/tmp/scheduler-verify-1086070290/zeta") — commits/files stamped -1 (unknown), NOT evidence of no work
+[CI/build             ]   | 2026/12/08 00:56:21 TICK: zeta zeta-2026-12-08-00-56-16 → completed (5s)
+[CI/build             ]   | 2026/12/08 00:56:21 DRY-REASON: zeta tick=zeta-2026-12-08-00-56-16 reason=EMPTY_BOARD source=board read=false open=0 pending=0 deferred=0 workdir=/tmp/scheduler-verify-1086070290/zeta
+[CI/build             ]   | 2026/12/08 00:56:21 RECOVERY: zeta tick=zeta-2026-12-08-00-56-16 state=not_probed no repo for zeta: agent state database unavailable: state database /root/.hermes/state.db not accessible: stat /root/.hermes/state.db: no such file or directory; workdir "/tmp/scheduler-verify-1086070290/zeta" is not a git checkout and no local: repo_url checkout resolved
+[CI/build             ]   | 2026/12/08 00:56:22 PACKER-SORTED[0]: epsilon urgency=9.0 pri=9 last=00:56
+[CI/build             ]   | 2026/12/08 00:56:22 PACKER-SORTED[1]: alpha urgency=9.0 pri=9 last=00:56
+[CI/build             ]   | 2026/12/08 00:56:22 PACKER-SORTED[2]: gamma urgency=8.0 pri=8 last=00:56
+[CI/build             ]   | 2026/12/08 00:56:22 PACKER-SORTED[3]: beta urgency=7.0 pri=7 last=00:56
+[CI/build             ]   | 2026/12/08 00:56:22 PACKER-SORTED[4]: delta urgency=4.0 pri=4 last=nil
+[CI/build             ]   | 2026/12/08 00:56:22 PACKER-SORTED[5]: zeta urgency=2.0 pri=2 last=00:56
+[CI/build             ]   | 2026/12/08 00:56:22 PACKER-SORTED[6]: eta urgency=1.0 pri=1 last=nil
+[CI/build             ]   | ADMIT pass_id=3 eligible=5 admitted=1 deferred=4 ns=- cap=0 inflight_running=0 inflight_queued=0 project=alpha reason=cooldown cooldown_remaining_s=10.5
+[CI/build             ]   | ADMIT pass_id=3 eligible=5 admitted=1 deferred=4 ns=- cap=0 inflight_running=0 inflight_queued=0 project=beta reason=cooldown cooldown_remaining_s=10.5
+[CI/build             ]   | ADMIT pass_id=3 eligible=5 admitted=1 deferred=4 ns=- cap=0 inflight_running=0 inflight_queued=0 project=epsilon reason=ok
+[CI/build             ]   | ADMIT pass_id=3 eligible=5 admitted=1 deferred=4 ns=- cap=0 inflight_running=0 inflight_queued=0 project=gamma reason=cooldown cooldown_remaining_s=6.5
+[CI/build             ]   | ADMIT pass_id=3 eligible=5 admitted=1 deferred=4 ns=- cap=0 inflight_running=0 inflight_queued=0 project=zeta reason=cooldown cooldown_remaining_s=3.5
+[CI/build             ]   | 2026/12/08 00:56:22 EVAL: 1 project(s) selected, 10/100 budget used
+[CI/build             ]   | 2026/12/08 00:56:22 SLOT: acquired for epsilon (3/6 running)
+[CI/build             ]   | 2026/12/08 00:56:22 ADMIT: epsilon tick=epsilon-2026-12-08-00-56-22 reason=ok nudge= spawn_tier=normal
+[CI/build             ]   | 2026/12/08 00:56:22 FABRIC-BINDING: decision=skip reason=missing_token project="epsilon" tick="epsilon-2026-12-08-00-56-22"
+[CI/build             ]   | 2026/12/08 00:56:22 SPAWN: epsilon tick=epsilon-2026-12-08-00-56-22 pid=3429 workdir=/tmp/scheduler-verify-1086070290/epsilon
+[CI/build             ]   | 2026/12/08 00:56:23 COST: project=delta tick=delta-2026-12-08-00-56-19 marginal_usd=0.898000 sticker_usd=0.898000 source=estimated provider= model=
+[CI/build             ]   | 2026/12/08 00:56:23 WARN: tick delta-2026-12-08-00-56-19 git delta NOT measured: no usable baseline (preCommits=-1, cmdDir="/tmp/scheduler-verify-1086070290/delta") — commits/files stamped -1 (unknown), NOT evidence of no work
+[CI/build             ]   | 2026/12/08 00:56:23 TICK: delta delta-2026-12-08-00-56-19 → completed (4s)
+[CI/build             ]   | 2026/12/08 00:56:23 COST: project=epsilon tick=epsilon-2026-12-08-00-56-22 marginal_usd=0.898000 sticker_usd=0.898000 source=estimated provider= model=
+[CI/build             ]   | 2026/12/08 00:56:23 WARN: tick epsilon-2026-12-08-00-56-22 git delta NOT measured: no usable baseline (preCommits=-1, cmdDir="/tmp/scheduler-verify-1086070290/epsilon") — commits/files stamped -1 (unknown), NOT evidence of no work
+[CI/build             ]   | 2026/12/08 00:56:23 TICK: epsilon epsilon-2026-12-08-00-56-22 → completed (1s)
+[CI/build             ]   | 2026/12/08 00:56:23 DRY-REASON: delta tick=delta-2026-12-08-00-56-19 reason=EMPTY_BOARD source=board read=false open=0 pending=0 deferred=0 workdir=/tmp/scheduler-verify-1086070290/delta
+[CI/build             ]   | 2026/12/08 00:56:23 DRY-REASON: epsilon tick=epsilon-2026-12-08-00-56-22 reason=EMPTY_BOARD source=board read=false open=0 pending=0 deferred=0 workdir=/tmp/scheduler-verify-1086070290/epsilon
+[CI/build             ]   | 2026/12/08 00:56:23 RECOVERY: delta tick=delta-2026-12-08-00-56-19 state=not_probed no repo for delta: agent state database unavailable: state database /root/.hermes/state.db not accessible: stat /root/.hermes/state.db: no such file or directory; workdir "/tmp/scheduler-verify-1086070290/delta" is not a git checkout and no local: repo_url checkout resolved
+[CI/build             ]   | 2026/12/08 00:56:23 RECOVERY: epsilon tick=epsilon-2026-12-08-00-56-22 state=not_probed no repo for epsilon: agent state database unavailable: state database /root/.hermes/state.db not accessible: stat /root/.hermes/state.db: no such file or directory; workdir "/tmp/scheduler-verify-1086070290/epsilon" is not a git checkout and no local: repo_url checkout resolved
+[CI/build             ]   | 2026/12/08 00:56:29 COST: project=eta tick=eta-2026-12-08-00-56-19 marginal_usd=0.898000 sticker_usd=0.898000 source=estimated provider= model=
+[CI/build             ]   | 2026/12/08 00:56:29 WARN: tick eta-2026-12-08-00-56-19 git delta NOT measured: no usable baseline (preCommits=-1, cmdDir="/tmp/scheduler-verify-1086070290/eta") — commits/files stamped -1 (unknown), NOT evidence of no work
+[CI/build             ]   | 2026/12/08 00:56:29 TICK: eta eta-2026-12-08-00-56-19 → completed (10s)
+[CI/build             ]   | 2026/12/08 00:56:29 DRY-REASON: eta tick=eta-2026-12-08-00-56-19 reason=EMPTY_BOARD source=board read=false open=0 pending=0 deferred=0 workdir=/tmp/scheduler-verify-1086070290/eta
+[CI/build             ]   | 2026/12/08 00:56:29 RECOVERY: eta tick=eta-2026-12-08-00-56-19 state=not_probed no repo for eta: agent state database unavailable: state database /root/.hermes/state.db not accessible: stat /root/.hermes/state.db: no such file or directory; workdir "/tmp/scheduler-verify-1086070290/eta" is not a git checkout and no local: repo_url checkout resolved
+[CI/build             ]   |   ✓ No hanging ticks                         0 hanging
+[CI/build             ]   |   ✓ All 7 projects got ticks                 7/7
+[CI/build             ]   |   ✓ Budget never exceeded                    3 eval groups checked
+[CI/build             ]   |   ✓ No duplicate spawns per eval             0 duplicates across 3 evals
+[CI/build             ]   |   ✓ Session IDs captured                     0 ticks without session ID
+[CI/build             ]   |   ✓ First cycle = highest-priority pack      first cycle 2026-12-08T00:56:16: 5/5 expected projects spawned
+[CI/build             ]   | 
+[CI/build             ]   | ── Performance audit (DOGFOOD-006) ──
+[CI/build             ]   | seeded 29100 synthetic ticks at production scale
+[CI/build             ]   |   GET /api/v1/projects     n=100  p50=687.91µs  p90=864.07µs  p99=1.218744ms  max=20.77534ms
+[CI/build             ]   |   GET /api/v1/status       n=100  p50=31.470707ms  p90=37.808085ms  p99=44.591927ms  max=44.878618ms
+[CI/build             ]   | 
+[CI/build             ]   | ── Failure-rate breakdown by project (top offenders) ──
+[CI/build             ]   |   project       completed     failed    timeout    fail%
+[CI/build             ]   |   epsilon            3002       7000          0    70.0%
+[CI/build             ]   |   eta                 801       4850          0    85.8%
+[CI/build             ]   |   zeta               1501       4000          0    72.7%
+[CI/build             ]   |   delta              1201        800          0    40.0%
+[CI/build             ]   |   gamma              1501        300          0    16.7%
+[CI/build             ]   |   alpha              2001        200          0     9.1%
+[CI/build             ]   |   beta               1801        150          0     7.7%
+[CI/build             ]   |   TOTAL             11808      17300          0    59.4%
+[CI/build             ]   | 
+[CI/build             ]   | ---
+[CI/build             ]   | 6 checks, 0 failures
+[CI/build             ]   | ✅ SCHEDULER VERIFIED
+[CI/build             ]   ✅  Success - Main End-to-end scheduler verify [18.535155443s]
+[CI/build             ] ⭐ Run Main Vet
+[CI/build             ]   🐳  docker exec cmd=[bash -e /var/run/act/workflow/8] user= workdir=
+[CI/build             ]   | go: downloading github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
+[CI/build             ]   ✅  Success - Main Vet [38.386256106s]
+[CI/build             ] ⭐ Run Main Test
+[CI/build             ]   🐳  docker exec cmd=[bash -e /var/run/act/workflow/9] user= workdir=
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/cmd/backfill-commit-signals	3.865s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/cmd/cooldown-residue	2.208s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/cmd/destaudit	0.536s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/cmd/migrate	0.018s
+[CI/build             ]   | ?   	github.com/coding-hermes/scheduler/cmd/queueprobe	[no test files]
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/cmd/reason-code-repair	0.999s
+[CI/build             ]   | ?   	github.com/coding-hermes/scheduler/cmd/reconcile-ticks	[no test files]
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/cmd/retention-deferrals	0.594s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/cmd/scheduler-dispatch	1.812s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/cmd/scheduler-query	12.876s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/cmd/schedulerd	4.874s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/agentlog	0.680s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/api	197.068s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/blocks	0.120s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/bus	5.421s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/clock	0.901s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/config	9.809s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/cooldownaudit	0.411s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/dashboard	138.701s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/database	96.976s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/docscheck	0.003s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/execution	0.006s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/foreman	23.626s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/lanehook	213.768s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/mcp	140.621s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/remote	0.396s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/scheduler	302.717s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/sync	82.902s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/target	0.024s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/version	0.015s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/schemas/execution	0.499s
+[CI/build             ]   ✅  Success - Main Test [5m58.576688982s]
+[CI/build             ] ⭐ Run Main Test (full)
+[CI/build             ]   🐳  docker exec cmd=[bash -e /var/run/act/workflow/10] user= workdir=
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/cmd/backfill-commit-signals	4.372s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/cmd/cooldown-residue	2.684s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/cmd/destaudit	0.601s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/cmd/migrate	0.069s
+[CI/build             ]   | ?   	github.com/coding-hermes/scheduler/cmd/queueprobe	[no test files]
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/cmd/reason-code-repair	1.003s
+[CI/build             ]   | ?   	github.com/coding-hermes/scheduler/cmd/reconcile-ticks	[no test files]
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/cmd/retention-deferrals	0.539s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/cmd/scheduler-dispatch	1.803s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/cmd/scheduler-query	14.086s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/cmd/schedulerd	31.018s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/agentlog	0.766s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/api	96.052s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/blocks	0.112s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/bus	5.585s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/clock	0.794s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/config	17.875s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/cooldownaudit	0.472s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/dashboard	69.045s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/database	207.910s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/docscheck	0.003s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/execution	0.008s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/foreman	29.319s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/lanehook	21.858s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/mcp	55.401s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/remote	2.177s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/scheduler	220.443s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/sync	30.670s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/target	0.005s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/version	0.002s
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/schemas/execution	0.060s
+[CI/build             ]   ✅  Success - Main Test (full) [4m13.120813198s]
+[CI/build             ] ⭐ Run Main Freshness scan benchmark (PERF-002-R2)
+[CI/build             ]   🐳  docker exec cmd=[bash -e /var/run/act/workflow/11] user= workdir=
+[CI/build             ]   | goos: linux
+[CI/build             ]   | goarch: amd64
+[CI/build             ]   | pkg: github.com/coding-hermes/scheduler/internal/scheduler
+[CI/build             ]   | cpu: Intel(R) Xeon(R) E-2134 CPU @ 3.50GHz
+[CI/build             ]   | BenchmarkBoardFreshnessMisattributionScanFleetBoard-8            	       1	    342135 ns/op	      1026 rows/sweep	   46232 B/op	     370 allocs/op
+[CI/build             ]   | BenchmarkBoardFreshnessMisattributionScanExhaustiveReference-8   	       1	 725530827 ns/op	      1026 rows/sweep
+[CI/build             ]   | BenchmarkAllocate/Namespaces=3-8                                 	       1	     33791 ns/op
+[CI/build             ]   | BenchmarkAllocate/Namespaces=10-8                                	       1	     33494 ns/op
+[CI/build             ]   | 2026/12/08 01:07:26 WARN NamespaceAllocator: total reserved 166000 exceeds budget 100000; scaling reserved proportionally (largest-remainder)
+[CI/build             ]   | BenchmarkAllocate/Namespaces=50-8                                	       1	     80817 ns/op
+[CI/build             ]   | 2026/12/08 01:07:26 WARN NamespaceAllocator: total reserved 200000 exceeds budget 80000; scaling reserved proportionally (largest-remainder)
+[CI/build             ]   | BenchmarkAllocate_ReservedExceedsBudget-8                        	       1	     13230 ns/op
+[CI/build             ]   | BenchmarkEstimateTickCost-8                                      	       1	       140.0 ns/op
+[CI/build             ]   | 2026/12/08 01:07:26 DB-INTEGRITY: ok db=:memory: detail="quick_check(64) passed (pages=0, budget=262144)"
+[CI/build             ]   | BenchmarkNewSpawner-8                                            	       1	     19568 ns/op
+[CI/build             ]   | 2026/12/08 01:07:26 DB-INTEGRITY: ok db=:memory: detail="quick_check(64) passed (pages=0, budget=262144)"
+[CI/build             ]   | BenchmarkSpawn_Prep-8                                            	       1	      9500 ns/op
+[CI/build             ]   | 2026/12/08 01:07:26 DB-INTEGRITY: ok db=:memory: detail="quick_check(64) passed (pages=0, budget=262144)"
+[CI/build             ]   | 2026/12/08 01:07:26 PACKER-SORTED[0]: proj-0004 urgency=5.0 pri=5 last=nil
+[CI/build             ]   | 2026/12/08 01:07:26 PACKER-SORTED[1]: proj-0003 urgency=4.0 pri=4 last=nil
+[CI/build             ]   | 2026/12/08 01:07:26 PACKER-SORTED[2]: proj-0002 urgency=3.0 pri=3 last=nil
+[CI/build             ]   | 2026/12/08 01:07:26 PACKER-SORTED[3]: proj-0001 urgency=2.0 pri=2 last=nil
+[CI/build             ]   | 2026/12/08 01:07:26 PACKER-SORTED[4]: proj-0000 urgency=1.0 pri=1 last=nil
+[CI/build             ]   | BenchmarkPick/Projects=5-8                                       	       1	    576396 ns/op
+[CI/build             ]   | 2026/12/08 01:07:26 DB-INTEGRITY: ok db=:memory: detail="quick_check(64) passed (pages=0, budget=262144)"
+[CI/build             ]   | 2026/12/08 01:07:26 PACKER-SORTED[0]: proj-0009 urgency=10.2 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:26 PACKER-SORTED[1]: proj-0019 urgency=10.2 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:26 PACKER-SORTED[2]: proj-0029 urgency=10.2 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:26 PACKER-SORTED[3]: proj-0039 urgency=10.2 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:26 PACKER-SORTED[4]: proj-0049 urgency=10.2 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:26 PACKER-SORTED[5]: proj-0008 urgency=9.1 pri=9 last=nil
+[CI/build             ]   | 2026/12/08 01:07:26 PACKER-SORTED[6]: proj-0018 urgency=9.1 pri=9 last=nil
+[CI/build             ]   | 2026/12/08 01:07:26 PACKER-SORTED[7]: proj-0028 urgency=9.1 pri=9 last=nil
+[CI/build             ]   | 2026/12/08 01:07:26 PACKER-SORTED[8]: proj-0038 urgency=9.1 pri=9 last=nil
+[CI/build             ]   | 2026/12/08 01:07:26 PACKER-SORTED[9]: proj-0048 urgency=9.1 pri=9 last=nil
+[CI/build             ]   | 2026/12/08 01:07:26 PACKER-SORTED[10]: proj-0007 urgency=8.0 pri=8 last=nil
+[CI/build             ]   | 2026/12/08 01:07:26 PACKER-SORTED[11]: proj-0017 urgency=8.0 pri=8 last=nil
+[CI/build             ]   | 2026/12/08 01:07:26 PACKER-SORTED[12]: proj-0027 urgency=8.0 pri=8 last=nil
+[CI/build             ]   | 2026/12/08 01:07:26 PACKER-SORTED[13]: proj-0037 urgency=8.0 pri=8 last=nil
+[CI/build             ]   | 2026/12/08 01:07:26 PACKER-SORTED[14]: proj-0047 urgency=8.0 pri=8 last=nil
+[CI/build             ]   | BenchmarkPick/Projects=50-8                                      	       1	   1621964 ns/op
+[CI/build             ]   | 2026/12/08 01:07:26 DB-INTEGRITY: ok db=:memory: detail="quick_check(64) passed (pages=0, budget=262144)"
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[0]: proj-0009 urgency=10.0 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[1]: proj-0019 urgency=10.0 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[2]: proj-0029 urgency=10.0 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[3]: proj-0039 urgency=10.0 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[4]: proj-0049 urgency=10.0 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[5]: proj-0059 urgency=10.0 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[6]: proj-0069 urgency=10.0 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[7]: proj-0079 urgency=10.0 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[8]: proj-0089 urgency=10.0 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[9]: proj-0099 urgency=10.0 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[10]: proj-0109 urgency=10.0 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[11]: proj-0119 urgency=10.0 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[12]: proj-0129 urgency=10.0 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[13]: proj-0139 urgency=10.0 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[14]: proj-0149 urgency=10.0 pri=10 last=nil
+[CI/build             ]   | BenchmarkPick/Projects=200-8                                     	       1	   5364197 ns/op
+[CI/build             ]   | 2026/12/08 01:07:27 DB-INTEGRITY: ok db=:memory: detail="quick_check(64) passed (pages=0, budget=262144)"
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[0]: proj-0004 urgency=5.0 pri=5 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[1]: proj-0003 urgency=4.0 pri=4 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[2]: proj-0002 urgency=3.0 pri=3 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[3]: proj-0001 urgency=2.0 pri=2 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[4]: proj-0000 urgency=1.0 pri=1 last=nil
+[CI/build             ]   | BenchmarkPick_WithRunning/Projects=5-8                           	       1	    428996 ns/op
+[CI/build             ]   | 2026/12/08 01:07:27 DB-INTEGRITY: ok db=:memory: detail="quick_check(64) passed (pages=0, budget=262144)"
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[0]: proj-0009 urgency=10.0 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[1]: proj-0019 urgency=10.0 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[2]: proj-0029 urgency=10.0 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[3]: proj-0039 urgency=10.0 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[4]: proj-0049 urgency=10.0 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[5]: proj-0008 urgency=9.0 pri=9 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[6]: proj-0018 urgency=9.0 pri=9 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[7]: proj-0028 urgency=9.0 pri=9 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[8]: proj-0038 urgency=9.0 pri=9 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[9]: proj-0048 urgency=9.0 pri=9 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[10]: proj-0007 urgency=8.0 pri=8 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[11]: proj-0017 urgency=8.0 pri=8 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[12]: proj-0027 urgency=8.0 pri=8 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[13]: proj-0037 urgency=8.0 pri=8 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[14]: proj-0047 urgency=8.0 pri=8 last=nil
+[CI/build             ]   | BenchmarkPick_WithRunning/Projects=50-8                          	       1	   1434992 ns/op
+[CI/build             ]   | 2026/12/08 01:07:27 DB-INTEGRITY: ok db=:memory: detail="quick_check(64) passed (pages=0, budget=262144)"
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[0]: proj-0009 urgency=10.1 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[1]: proj-0019 urgency=10.1 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[2]: proj-0029 urgency=10.1 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[3]: proj-0039 urgency=10.1 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[4]: proj-0049 urgency=10.1 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[5]: proj-0059 urgency=10.1 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[6]: proj-0069 urgency=10.1 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[7]: proj-0079 urgency=10.1 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[8]: proj-0089 urgency=10.1 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[9]: proj-0099 urgency=10.1 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[10]: proj-0109 urgency=10.1 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[11]: proj-0119 urgency=10.1 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[12]: proj-0129 urgency=10.1 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[13]: proj-0139 urgency=10.1 pri=10 last=nil
+[CI/build             ]   | 2026/12/08 01:07:27 PACKER-SORTED[14]: proj-0149 urgency=10.1 pri=10 last=nil
+[CI/build             ]   | BenchmarkPick_WithRunning/Projects=200-8                         	       1	   4541795 ns/op
+[CI/build             ]   | PASS
+[CI/build             ]   | ok  	github.com/coding-hermes/scheduler/internal/scheduler	1.693s
+[CI/build             ]   ✅  Success - Main Freshness scan benchmark (PERF-002-R2) [2.485646369s]
+[CI/build             ] ⭐ Run Post actions/setup-python@v5
+[CI/build             ]   🐳  docker exec cmd=[/opt/acttoolcache/node/24.23.0/x64/bin/node /var/run/act/actions/actions-setup-python@v5/dist/cache-save/index.js] user= workdir=
+[CI/build             ]   | (node:27310) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+[CI/build             ]   | (Use `node --trace-deprecation ...` to show where the warning was created)
+[CI/build             ]   ✅  Success - Post actions/setup-python@v5 [203.404921ms]
+[CI/build             ] ⭐ Run Post actions/setup-go@v5
+[CI/build             ]   🐳  docker exec cmd=[/opt/acttoolcache/node/24.23.0/x64/bin/node /var/run/act/actions/actions-setup-go@v5/dist/cache-save/index.js] user= workdir=
+[CI/build             ]   | (node:27323) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+[CI/build             ]   | (Use `node --trace-deprecation ...` to show where the warning was created)
+[CI/build             ]   | [command]/opt/hostedtoolcache/go/1.26.11/x64/bin/go env GOMODCACHE
+[CI/build             ]   | [command]/opt/hostedtoolcache/go/1.26.11/x64/bin/go env GOCACHE
+[CI/build             ]   | /root/go/pkg/mod
+[CI/build             ]   | /root/.cache/go-build
+[CI/build             ]   | [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/bunker-4e1b506a/qa-scheduler --files-from manifest.txt --use-compress-program zstdmt
+[CI/build             ]   | Cache Size: ~321 MB (336232495 B)
+[CI/build             ]   | Cache saved successfully
+[CI/build             ]   | Cache saved with the key: setup-go-Linux-x64-ubuntu20-go-1.26.11-fe06d7f1411e98642f84c591337a8770dfaac9a3ebd6291b30640660939d4cc8
+[CI/build             ]   ✅  Success - Post actions/setup-go@v5 [3.666067315s]
+[CI/build             ] ⭐ Run Complete job
+[CI/build             ] Cleaning up container for job build
+[CI/build             ]   ✅  Success - Complete job
+[CI/build             ] 🏁  Job succeeded
+[CI/multiarch         ]   ☁  git clone 'https://github.com/coding-hermes/.github' # ref=main
+[multiarch/Go Multi-Arch/Verify (amd64)] ⭐ Run Set up job
+[multiarch/Go Multi-Arch/Verify (amd64)] 🚀  Start image=catthehacker/ubuntu:act-latest
+[multiarch/Go Multi-Arch/Verify (amd64)]   🐳  docker pull image=catthehacker/ubuntu:act-latest platform= username= forcePull=true
+[multiarch/Go Multi-Arch/Verify (amd64)]   🐳  docker create image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[multiarch/Go Multi-Arch/Verify (amd64)]   🐳  docker run image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[multiarch/Go Multi-Arch/Verify (amd64)]   🐳  docker exec cmd=[node --no-warnings -e console.log(process.execPath)] user= workdir=
+[multiarch/Go Multi-Arch/Verify (amd64)]   ✅  Success - Set up job
+[multiarch/Go Multi-Arch/Verify (amd64)]   ☁  git clone 'https://github.com/actions/setup-go' # ref=v5
+[multiarch/Go Multi-Arch/Verify (amd64)] ⭐ Run Main actions/checkout@v4
+[multiarch/Go Multi-Arch/Verify (amd64)]   🐳  docker cp src=/home/bunker-4e1b506a/qa-scheduler/. dst=/home/bunker-4e1b506a/qa-scheduler
+[multiarch/Go Multi-Arch/Verify (amd64)]   ✅  Success - Main actions/checkout@v4 [780.166181ms]
+[multiarch/Go Multi-Arch/Verify (amd64)] ⭐ Run Main actions/setup-go@v5
+[multiarch/Go Multi-Arch/Verify (amd64)]   🐳  docker cp src=/home/bunker-4e1b506a/.cache/act/actions-setup-go@v5/ dst=/var/run/act/actions/actions-setup-go@v5/
+[multiarch/Go Multi-Arch/Verify (amd64)]   🐳  docker exec cmd=[/opt/acttoolcache/node/24.23.0/x64/bin/node /var/run/act/actions/actions-setup-go@v5/dist/setup/index.js] user= workdir=
+[multiarch/Go Multi-Arch/Verify (amd64)]   | Setup go version spec 1.26.11
+[multiarch/Go Multi-Arch/Verify (amd64)]   | Found in cache @ /opt/hostedtoolcache/go/1.26.11/x64
+[multiarch/Go Multi-Arch/Verify (amd64)]   | (node:32) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+[multiarch/Go Multi-Arch/Verify (amd64)]   | (Use `node --trace-deprecation ...` to show where the warning was created)
+[multiarch/Go Multi-Arch/Verify (amd64)]   | Added go to the path
+[multiarch/Go Multi-Arch/Verify (amd64)]   | Successfully set up Go version 1.26.11
+[multiarch/Go Multi-Arch/Verify (amd64)]   | [command]/opt/hostedtoolcache/go/1.26.11/x64/bin/go env GOMODCACHE
+[multiarch/Go Multi-Arch/Verify (amd64)]   | [command]/opt/hostedtoolcache/go/1.26.11/x64/bin/go env GOCACHE
+[multiarch/Go Multi-Arch/Verify (amd64)]   | /root/go/pkg/mod
+[multiarch/Go Multi-Arch/Verify (amd64)]   | /root/.cache/go-build
+[multiarch/Go Multi-Arch/Verify (amd64)]   ⚙  ***
+[multiarch/Go Multi-Arch/Verify (amd64)]   | Cache Size: ~321 MB (336232495 B)
+[multiarch/Go Multi-Arch/Verify (amd64)]   | [command]/usr/bin/tar -xf /tmp/98dd3006-1b54-4387-b174-cf037fe010cb/cache.tzst -P -C /home/bunker-4e1b506a/qa-scheduler --use-compress-program unzstd
+[multiarch/Go Multi-Arch/Verify (amd64)]   | Cache restored successfully
+[multiarch/Go Multi-Arch/Verify (amd64)]   | Cache restored from key: setup-go-linux-x64-ubuntu20-go-1.26.11-fe06d7f1411e98642f84c591337a8770dfaac9a3ebd6291b30640660939d4cc8
+[multiarch/Go Multi-Arch/Verify (amd64)]   ❓ add-matcher /run/act/actions/actions-setup-go@v5/matchers.json
+[multiarch/Go Multi-Arch/Verify (amd64)]   | go version go1.26.11 linux/amd64
+[multiarch/Go Multi-Arch/Verify (amd64)]   | 
+[multiarch/Go Multi-Arch/Verify (amd64)]   ❓  ::group::go env
+[multiarch/Go Multi-Arch/Verify (amd64)]   | AR='ar'
+[multiarch/Go Multi-Arch/Verify (amd64)]   | CC='gcc'
+[multiarch/Go Multi-Arch/Verify (amd64)]   | CGO_CFLAGS='-O2 -g'
+[multiarch/Go Multi-Arch/Verify (amd64)]   | CGO_CPPFLAGS=''
+[multiarch/Go Multi-Arch/Verify (amd64)]   | CGO_CXXFLAGS='-O2 -g'
+[multiarch/Go Multi-Arch/Verify (amd64)]   | CGO_ENABLED='1'
+[multiarch/Go Multi-Arch/Verify (amd64)]   | CGO_FFLAGS='-O2 -g'
+[multiarch/Go Multi-Arch/Verify (amd64)]   | CGO_LDFLAGS='-O2 -g'
+[multiarch/Go Multi-Arch/Verify (amd64)]   | CXX='g++'
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GCCGO='gccgo'
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GO111MODULE=''
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GOAMD64='v1'
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GOARCH='amd64'
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GOAUTH='netrc'
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GOBIN=''
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GOCACHE='/root/.cache/go-build'
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GOCACHEPROG=''
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GODEBUG=''
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GOENV='/root/.config/go/env'
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GOEXE=''
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GOEXPERIMENT=''
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GOFIPS140='off'
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GOFLAGS=''
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GOGCCFLAGS='-fPIC -m64 -pthread -Wl,--no-gc-sections -fmessage-length=0 -ffile-prefix-map=/tmp/go-build3513888667=/tmp/go-build -gno-record-gcc-switches'
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GOHOSTARCH='amd64'
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GOHOSTOS='linux'
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GOINSECURE=''
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GOMOD='/home/bunker-4e1b506a/qa-scheduler/go.mod'
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GOMODCACHE='/root/go/pkg/mod'
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GONOPROXY=''
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GONOSUMDB=''
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GOOS='linux'
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GOPATH='/root/go'
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GOPRIVATE=''
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GOPROXY='https://proxy.golang.org,direct'
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GOROOT='/opt/hostedtoolcache/go/1.26.11/x64'
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GOSUMDB='sum.golang.org'
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GOTELEMETRY='local'
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GOTELEMETRYDIR='/root/.config/go/telemetry'
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GOTMPDIR=''
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GOTOOLCHAIN='auto'
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GOTOOLDIR='/opt/hostedtoolcache/go/1.26.11/x64/pkg/tool/linux_amd64'
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GOVCS=''
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GOVERSION='go1.26.11'
+[multiarch/Go Multi-Arch/Verify (amd64)]   | GOWORK=''
+[multiarch/Go Multi-Arch/Verify (amd64)]   | PKG_CONFIG='pkg-config'
+[multiarch/Go Multi-Arch/Verify (amd64)]   | 
+[multiarch/Go Multi-Arch/Verify (amd64)]   ❓  ::endgroup::
+[multiarch/Go Multi-Arch/Verify (amd64)]   ✅  Success - Main actions/setup-go@v5 [2.773047318s]
+[multiarch/Go Multi-Arch/Verify (amd64)]   ⚙  ::set-output:: cache-hit=true
+[multiarch/Go Multi-Arch/Verify (amd64)]   ⚙  ::set-output:: go-version=1.26.11
+[multiarch/Go Multi-Arch/Verify (amd64)]   ⚙  ::add-path:: /opt/hostedtoolcache/go/1.26.11/x64/bin
+[multiarch/Go Multi-Arch/Verify (amd64)]   ⚙  ::add-path:: /root/go/bin
+[multiarch/Go Multi-Arch/Verify (amd64)] ⭐ Run Main Resolve version
+[multiarch/Go Multi-Arch/Verify (amd64)]   🐳  docker exec cmd=[bash -e /var/run/act/workflow/ver] user= workdir=
+[multiarch/Go Multi-Arch/Verify (amd64)]   ✅  Success - Main Resolve version [103.470804ms]
+[multiarch/Go Multi-Arch/Verify (amd64)]   ⚙  ::set-output:: version=0.0.0-dev+052b5278b6e6
+[multiarch/Go Multi-Arch/Verify (amd64)] ⭐ Run Main go build
+[multiarch/Go Multi-Arch/Verify (amd64)]   🐳  docker exec cmd=[bash -e /var/run/act/workflow/3] user= workdir=
+[multiarch/Go Multi-Arch/Verify (amd64)]   ✅  Success - Main go build [7.391981434s]
+[multiarch/Go Multi-Arch/Verify (amd64)] ⭐ Run Main go vet
+[multiarch/Go Multi-Arch/Verify (amd64)]   🐳  docker exec cmd=[bash -e /var/run/act/workflow/4] user= workdir=
+[multiarch/Go Multi-Arch/Verify (amd64)]   ✅  Success - Main go vet [558.228484ms]
+[multiarch/Go Multi-Arch/Verify (amd64)] ⭐ Run Main go test (short)
+[multiarch/Go Multi-Arch/Verify (amd64)]   🐳  docker exec cmd=[bash -e /var/run/act/workflow/5] user= workdir=
+[multiarch/Go Multi-Arch/Verify (amd64)]   | ok  	github.com/coding-hermes/scheduler/cmd/backfill-commit-signals	4.066s
+[multiarch/Go Multi-Arch/Verify (amd64)]   | ok  	github.com/coding-hermes/scheduler/cmd/cooldown-residue	1.996s
+[multiarch/Go Multi-Arch/Verify (amd64)]   | ok  	github.com/coding-hermes/scheduler/cmd/destaudit	0.450s
+[multiarch/Go Multi-Arch/Verify (amd64)]   | ok  	github.com/coding-hermes/scheduler/cmd/migrate	0.006s
+[multiarch/Go Multi-Arch/Verify (amd64)]   | ?   	github.com/coding-hermes/scheduler/cmd/queueprobe	[no test files]
+[multiarch/Go Multi-Arch/Verify (amd64)]   | ok  	github.com/coding-hermes/scheduler/cmd/reason-code-repair	0.906s
+[multiarch/Go Multi-Arch/Verify (amd64)]   | ?   	github.com/coding-hermes/scheduler/cmd/reconcile-ticks	[no test files]
+[multiarch/Go Multi-Arch/Verify (amd64)]   | ok  	github.com/coding-hermes/scheduler/cmd/retention-deferrals	0.496s
+[multiarch/Go Multi-Arch/Verify (amd64)]   | ok  	github.com/coding-hermes/scheduler/cmd/scheduler-dispatch	1.819s
+[multiarch/Go Multi-Arch/Verify (amd64)]   | ok  	github.com/coding-hermes/scheduler/cmd/scheduler-query	13.225s
+[multiarch/Go Multi-Arch/Verify (amd64)]   | ok  	github.com/coding-hermes/scheduler/cmd/schedulerd	4.801s
+[multiarch/Go Multi-Arch/Verify (amd64)]   | ok  	github.com/coding-hermes/scheduler/internal/agentlog	0.448s
+[multiarch/Go Multi-Arch/Verify (amd64)]   | ok  	github.com/coding-hermes/scheduler/internal/api	71.120s
+[multiarch/Go Multi-Arch/Verify (amd64)]   | ok  	github.com/coding-hermes/scheduler/internal/blocks	0.099s
+[multiarch/Go Multi-Arch/Verify (amd64)]   | ok  	github.com/coding-hermes/scheduler/internal/bus	5.235s
+[multiarch/Go Multi-Arch/Verify (amd64)]   | ok  	github.com/coding-hermes/scheduler/internal/clock	0.811s
+[multiarch/Go Multi-Arch/Verify (amd64)]   | ok  	github.com/coding-hermes/scheduler/internal/config	15.676s
+[multiarch/Go Multi-Arch/Verify (amd64)]   | ok  	github.com/coding-hermes/scheduler/internal/cooldownaudit	0.317s
+[multiarch/Go Multi-Arch/Verify (amd64)]   | ok  	github.com/coding-hermes/scheduler/internal/dashboard	52.599s
+[multiarch/Go Multi-Arch/Verify (amd64)]   | ok  	github.com/coding-hermes/scheduler/internal/database	45.943s
+[multiarch/Go Multi-Arch/Verify (amd64)]   | ok  	github.com/coding-hermes/scheduler/internal/docscheck	0.003s
+[multiarch/Go Multi-Arch/Verify (amd64)]   | ok  	github.com/coding-hermes/scheduler/internal/execution	0.007s
+[multiarch/Go Multi-Arch/Verify (amd64)]   | ok  	github.com/coding-hermes/scheduler/internal/foreman	26.673s
+[multiarch/Go Multi-Arch/Verify (amd64)]   | ok  	github.com/coding-hermes/scheduler/internal/lanehook	22.591s
+[multiarch/Go Multi-Arch/Verify (amd64)]   | ok  	github.com/coding-hermes/scheduler/internal/mcp	49.234s
+[multiarch/Go Multi-Arch/Verify (amd64)]   | ok  	github.com/coding-hermes/scheduler/internal/remote	0.587s
+[multiarch/Go Multi-Arch/Verify (amd64)]   | ok  	github.com/coding-hermes/scheduler/internal/scheduler	194.525s
+[multiarch/Go Multi-Arch/Verify (amd64)]   | ok  	github.com/coding-hermes/scheduler/internal/sync	29.539s
+[multiarch/Go Multi-Arch/Verify (amd64)]   | ok  	github.com/coding-hermes/scheduler/internal/target	0.003s
+[multiarch/Go Multi-Arch/Verify (amd64)]   | ok  	github.com/coding-hermes/scheduler/internal/version	0.008s
+[multiarch/Go Multi-Arch/Verify (amd64)]   | ok  	github.com/coding-hermes/scheduler/schemas/execution	0.074s
+[multiarch/Go Multi-Arch/Verify (amd64)]   ✅  Success - Main go test (short) [3m37.041614776s]
+[multiarch/Go Multi-Arch/Verify (amd64)] ⭐ Run Post actions/setup-go@v5
+[multiarch/Go Multi-Arch/Verify (amd64)]   🐳  docker exec cmd=[/opt/acttoolcache/node/24.23.0/x64/bin/node /var/run/act/actions/actions-setup-go@v5/dist/cache-save/index.js] user= workdir=
+[multiarch/Go Multi-Arch/Verify (amd64)]   | (node:6813) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+[multiarch/Go Multi-Arch/Verify (amd64)]   | (Use `node --trace-deprecation ...` to show where the warning was created)
+[multiarch/Go Multi-Arch/Verify (amd64)]   | [command]/opt/hostedtoolcache/go/1.26.11/x64/bin/go env GOMODCACHE
+[multiarch/Go Multi-Arch/Verify (amd64)]   | [command]/opt/hostedtoolcache/go/1.26.11/x64/bin/go env GOCACHE
+[multiarch/Go Multi-Arch/Verify (amd64)]   | /root/go/pkg/mod
+[multiarch/Go Multi-Arch/Verify (amd64)]   | /root/.cache/go-build
+[multiarch/Go Multi-Arch/Verify (amd64)]   | [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/bunker-4e1b506a/qa-scheduler --files-from manifest.txt --use-compress-program zstdmt
+[multiarch/Go Multi-Arch/Verify (amd64)]   | Cache Size: ~336 MB (351825661 B)
+[multiarch/Go Multi-Arch/Verify (amd64)]   | Cache saved successfully
+[multiarch/Go Multi-Arch/Verify (amd64)]   | Cache saved with the key: setup-go-Linux-x64-ubuntu20-go-1.26.11-fe06d7f1411e98642f84c591337a8770dfaac9a3ebd6291b30640660939d4cc8
+[multiarch/Go Multi-Arch/Verify (amd64)]   ✅  Success - Post actions/setup-go@v5 [3.71975188s]
+[multiarch/Go Multi-Arch/Verify (amd64)] ⭐ Run Complete job
+[multiarch/Go Multi-Arch/Verify (amd64)] Cleaning up container for job Verify (amd64)
+[multiarch/Go Multi-Arch/Verify (amd64)]   ✅  Success - Complete job
+[multiarch/Go Multi-Arch/Verify (amd64)] 🏁  Job succeeded
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ] ⭐ Run Set up job
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ] 🚀  Start image=catthehacker/ubuntu:act-latest
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ] ⭐ Run Set up job
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ] ⭐ Run Set up job
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ] ⭐ Run Set up job
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ] 🚀  Start image=catthehacker/ubuntu:act-latest
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ] 🚀  Start image=catthehacker/ubuntu:act-latest
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ] 🚀  Start image=catthehacker/ubuntu:act-latest
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   🐳  docker pull image=catthehacker/ubuntu:act-latest platform= username= forcePull=true
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   🐳  docker pull image=catthehacker/ubuntu:act-latest platform= username= forcePull=true
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   🐳  docker pull image=catthehacker/ubuntu:act-latest platform= username= forcePull=true
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   🐳  docker pull image=catthehacker/ubuntu:act-latest platform= username= forcePull=true
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   🐳  docker create image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   🐳  docker create image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   🐳  docker create image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   🐳  docker run image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   🐳  docker create image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   🐳  docker run image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   🐳  docker run image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   🐳  docker run image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   🐳  docker exec cmd=[node --no-warnings -e console.log(process.execPath)] user= workdir=
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   🐳  docker exec cmd=[node --no-warnings -e console.log(process.execPath)] user= workdir=
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   🐳  docker exec cmd=[node --no-warnings -e console.log(process.execPath)] user= workdir=
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   🐳  docker exec cmd=[node --no-warnings -e console.log(process.execPath)] user= workdir=
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   ✅  Success - Set up job
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   ✅  Success - Set up job
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   ✅  Success - Set up job
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   ☁  git clone 'https://github.com/actions/setup-go' # ref=v5
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   ☁  git clone 'https://github.com/actions/setup-go' # ref=v5
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   ☁  git clone 'https://github.com/actions/setup-go' # ref=v5
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   ✅  Success - Set up job
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   ☁  git clone 'https://github.com/actions/setup-go' # ref=v5
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   ☁  git clone 'https://github.com/actions/upload-artifact' # ref=v4
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   ☁  git clone 'https://github.com/actions/upload-artifact' # ref=v4
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   ☁  git clone 'https://github.com/actions/upload-artifact' # ref=v4
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   ☁  git clone 'https://github.com/actions/upload-artifact' # ref=v4
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ] 🧪  Matrix: map[platform:darwin/amd64]
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ] ⭐ Run Main actions/checkout@v4
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   🐳  docker cp src=/home/bunker-4e1b506a/qa-scheduler/. dst=/home/bunker-4e1b506a/qa-scheduler
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   ✅  Success - Main actions/checkout@v4 [753.881429ms]
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ] ⭐ Run Main actions/setup-go@v5
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   🐳  docker cp src=/home/bunker-4e1b506a/.cache/act/actions-setup-go@v5/ dst=/var/run/act/actions/actions-setup-go@v5/
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ] 🧪  Matrix: map[platform:darwin/arm64]
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ] ⭐ Run Main actions/checkout@v4
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   🐳  docker cp src=/home/bunker-4e1b506a/qa-scheduler/. dst=/home/bunker-4e1b506a/qa-scheduler
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   🐳  docker exec cmd=[/opt/acttoolcache/node/24.23.0/x64/bin/node /var/run/act/actions/actions-setup-go@v5/dist/setup/index.js] user= workdir=
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | Setup go version spec 1.26.11
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | Found in cache @ /opt/hostedtoolcache/go/1.26.11/x64
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | Added go to the path
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | Successfully set up Go version 1.26.11
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | (node:32) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | (Use `node --trace-deprecation ...` to show where the warning was created)
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | [command]/opt/hostedtoolcache/go/1.26.11/x64/bin/go env GOMODCACHE
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | [command]/opt/hostedtoolcache/go/1.26.11/x64/bin/go env GOCACHE
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | /root/go/pkg/mod
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | /root/.cache/go-build
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   ⚙  ***
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | Cache Size: ~336 MB (351825661 B)
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | [command]/usr/bin/tar -xf /tmp/74fa0bb0-ef38-4657-b17d-17bc85c6152f/cache.tzst -P -C /home/bunker-4e1b506a/qa-scheduler --use-compress-program unzstd
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   ✅  Success - Main actions/checkout@v4 [961.00709ms]
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ] ⭐ Run Main actions/setup-go@v5
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   🐳  docker cp src=/home/bunker-4e1b506a/.cache/act/actions-setup-go@v5/ dst=/var/run/act/actions/actions-setup-go@v5/
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ] 🧪  Matrix: map[platform:linux/amd64]
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ] ⭐ Run Main actions/checkout@v4
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   🐳  docker cp src=/home/bunker-4e1b506a/qa-scheduler/. dst=/home/bunker-4e1b506a/qa-scheduler
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   🐳  docker exec cmd=[/opt/acttoolcache/node/24.23.0/x64/bin/node /var/run/act/actions/actions-setup-go@v5/dist/setup/index.js] user= workdir=
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | Setup go version spec 1.26.11
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | Found in cache @ /opt/hostedtoolcache/go/1.26.11/x64
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | (node:32) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | (Use `node --trace-deprecation ...` to show where the warning was created)
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | Added go to the path
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | Successfully set up Go version 1.26.11
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | [command]/opt/hostedtoolcache/go/1.26.11/x64/bin/go env GOMODCACHE
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | [command]/opt/hostedtoolcache/go/1.26.11/x64/bin/go env GOCACHE
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | /root/go/pkg/mod
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | /root/.cache/go-build
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   ⚙  ***
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   ✅  Success - Main actions/checkout@v4 [1.655952909s]
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ] ⭐ Run Main actions/setup-go@v5
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   🐳  docker cp src=/home/bunker-4e1b506a/.cache/act/actions-setup-go@v5/ dst=/var/run/act/actions/actions-setup-go@v5/
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ] 🧪  Matrix: map[platform:linux/arm64]
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | Cache Size: ~336 MB (351825661 B)
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | [command]/usr/bin/tar -xf /tmp/8d63bff2-eb3f-4e17-b426-313166b941e9/cache.tzst -P -C /home/bunker-4e1b506a/qa-scheduler --use-compress-program unzstd
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ] ⭐ Run Main actions/checkout@v4
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   🐳  docker cp src=/home/bunker-4e1b506a/qa-scheduler/. dst=/home/bunker-4e1b506a/qa-scheduler
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   🐳  docker exec cmd=[/opt/acttoolcache/node/24.23.0/x64/bin/node /var/run/act/actions/actions-setup-go@v5/dist/setup/index.js] user= workdir=
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | Setup go version spec 1.26.11
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | Found in cache @ /opt/hostedtoolcache/go/1.26.11/x64
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | (node:32) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | (Use `node --trace-deprecation ...` to show where the warning was created)
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | Added go to the path
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | Successfully set up Go version 1.26.11
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | [command]/opt/hostedtoolcache/go/1.26.11/x64/bin/go env GOMODCACHE
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | [command]/opt/hostedtoolcache/go/1.26.11/x64/bin/go env GOCACHE
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | /root/go/pkg/mod
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | /root/.cache/go-build
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   ⚙  ***
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   ✅  Success - Main actions/checkout@v4 [1.175873855s]
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ] ⭐ Run Main actions/setup-go@v5
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   🐳  docker cp src=/home/bunker-4e1b506a/.cache/act/actions-setup-go@v5/ dst=/var/run/act/actions/actions-setup-go@v5/
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | Cache Size: ~336 MB (351825661 B)
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | [command]/usr/bin/tar -xf /tmp/963d3df1-9cfa-4eab-9daf-892f6360e5f7/cache.tzst -P -C /home/bunker-4e1b506a/qa-scheduler --use-compress-program unzstd
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   🐳  docker exec cmd=[/opt/acttoolcache/node/24.23.0/x64/bin/node /var/run/act/actions/actions-setup-go@v5/dist/setup/index.js] user= workdir=
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | Setup go version spec 1.26.11
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | Found in cache @ /opt/hostedtoolcache/go/1.26.11/x64
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | (node:33) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | (Use `node --trace-deprecation ...` to show where the warning was created)
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | Added go to the path
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | Successfully set up Go version 1.26.11
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | [command]/opt/hostedtoolcache/go/1.26.11/x64/bin/go env GOMODCACHE
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | [command]/opt/hostedtoolcache/go/1.26.11/x64/bin/go env GOCACHE
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | /root/go/pkg/mod
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | /root/.cache/go-build
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   ⚙  ***
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | Cache Size: ~336 MB (351825661 B)
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | [command]/usr/bin/tar -xf /tmp/81769ad4-1f15-4eb4-be63-97affe971cda/cache.tzst -P -C /home/bunker-4e1b506a/qa-scheduler --use-compress-program unzstd
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | Cache restored successfully
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | Cache restored from key: setup-go-linux-x64-ubuntu20-go-1.26.11-fe06d7f1411e98642f84c591337a8770dfaac9a3ebd6291b30640660939d4cc8
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   ❓ add-matcher /run/act/actions/actions-setup-go@v5/matchers.json
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | go version go1.26.11 linux/amd64
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | 
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   ❓  ::group::go env
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | AR='ar'
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | CC='gcc'
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | CGO_CFLAGS='-O2 -g'
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | CGO_CPPFLAGS=''
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | CGO_CXXFLAGS='-O2 -g'
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | CGO_ENABLED='1'
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | CGO_FFLAGS='-O2 -g'
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | CGO_LDFLAGS='-O2 -g'
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | CXX='g++'
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GCCGO='gccgo'
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GO111MODULE=''
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GOAMD64='v1'
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GOARCH='amd64'
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GOAUTH='netrc'
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GOBIN=''
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GOCACHE='/root/.cache/go-build'
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GOCACHEPROG=''
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GODEBUG=''
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GOENV='/root/.config/go/env'
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GOEXE=''
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GOEXPERIMENT=''
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GOFIPS140='off'
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GOFLAGS=''
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GOGCCFLAGS='-fPIC -m64 -pthread -Wl,--no-gc-sections -fmessage-length=0 -ffile-prefix-map=/tmp/go-build2148224371=/tmp/go-build -gno-record-gcc-switches'
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GOHOSTARCH='amd64'
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GOHOSTOS='linux'
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GOINSECURE=''
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GOMOD='/home/bunker-4e1b506a/qa-scheduler/go.mod'
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GOMODCACHE='/root/go/pkg/mod'
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GONOPROXY=''
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GONOSUMDB=''
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GOOS='linux'
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GOPATH='/root/go'
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GOPRIVATE=''
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GOPROXY='https://proxy.golang.org,direct'
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GOROOT='/opt/hostedtoolcache/go/1.26.11/x64'
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GOSUMDB='sum.golang.org'
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GOTELEMETRY='local'
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GOTELEMETRYDIR='/root/.config/go/telemetry'
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GOTMPDIR=''
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GOTOOLCHAIN='auto'
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GOTOOLDIR='/opt/hostedtoolcache/go/1.26.11/x64/pkg/tool/linux_amd64'
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GOVCS=''
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GOVERSION='go1.26.11'
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | GOWORK=''
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | PKG_CONFIG='pkg-config'
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | 
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   ❓  ::endgroup::
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   ✅  Success - Main actions/setup-go@v5 [7.155869361s]
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   ⚙  ::set-output:: cache-hit=true
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   ⚙  ::set-output:: go-version=1.26.11
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   ⚙  ::add-path:: /opt/hostedtoolcache/go/1.26.11/x64/bin
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   ⚙  ::add-path:: /root/go/bin
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ] ⭐ Run Main Build
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   🐳  docker exec cmd=[bash -e /var/run/act/workflow/2] user= workdir=
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | Cache restored successfully
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | Cache restored from key: setup-go-linux-x64-ubuntu20-go-1.26.11-fe06d7f1411e98642f84c591337a8770dfaac9a3ebd6291b30640660939d4cc8
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   ❓ add-matcher /run/act/actions/actions-setup-go@v5/matchers.json
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | go version go1.26.11 linux/amd64
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | 
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   ❓  ::group::go env
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | AR='ar'
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | CC='gcc'
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | CGO_CFLAGS='-O2 -g'
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | CGO_CPPFLAGS=''
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | CGO_CXXFLAGS='-O2 -g'
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | CGO_ENABLED='1'
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | CGO_FFLAGS='-O2 -g'
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | CGO_LDFLAGS='-O2 -g'
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | CXX='g++'
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GCCGO='gccgo'
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GO111MODULE=''
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GOAMD64='v1'
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GOARCH='amd64'
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GOAUTH='netrc'
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GOBIN=''
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GOCACHE='/root/.cache/go-build'
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GOCACHEPROG=''
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GODEBUG=''
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GOENV='/root/.config/go/env'
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GOEXE=''
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GOEXPERIMENT=''
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GOFIPS140='off'
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GOFLAGS=''
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GOGCCFLAGS='-fPIC -m64 -pthread -Wl,--no-gc-sections -fmessage-length=0 -ffile-prefix-map=/tmp/go-build1660065462=/tmp/go-build -gno-record-gcc-switches'
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GOHOSTARCH='amd64'
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GOHOSTOS='linux'
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GOINSECURE=''
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GOMOD='/home/bunker-4e1b506a/qa-scheduler/go.mod'
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GOMODCACHE='/root/go/pkg/mod'
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GONOPROXY=''
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GONOSUMDB=''
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GOOS='linux'
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GOPATH='/root/go'
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GOPRIVATE=''
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GOPROXY='https://proxy.golang.org,direct'
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GOROOT='/opt/hostedtoolcache/go/1.26.11/x64'
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GOSUMDB='sum.golang.org'
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GOTELEMETRY='local'
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GOTELEMETRYDIR='/root/.config/go/telemetry'
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GOTMPDIR=''
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GOTOOLCHAIN='auto'
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GOTOOLDIR='/opt/hostedtoolcache/go/1.26.11/x64/pkg/tool/linux_amd64'
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GOVCS=''
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GOVERSION='go1.26.11'
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | GOWORK=''
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | PKG_CONFIG='pkg-config'
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | 
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   ❓  ::endgroup::
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   ✅  Success - Main actions/setup-go@v5 [11.570763588s]
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   ⚙  ::set-output:: cache-hit=true
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   ⚙  ::set-output:: go-version=1.26.11
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   ⚙  ::add-path:: /opt/hostedtoolcache/go/1.26.11/x64/bin
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   ⚙  ::add-path:: /root/go/bin
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ] ⭐ Run Main Build
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   🐳  docker exec cmd=[bash -e /var/run/act/workflow/2] user= workdir=
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | Cache restored successfully
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | Cache restored from key: setup-go-linux-x64-ubuntu20-go-1.26.11-fe06d7f1411e98642f84c591337a8770dfaac9a3ebd6291b30640660939d4cc8
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   ❓ add-matcher /run/act/actions/actions-setup-go@v5/matchers.json
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | go version go1.26.11 linux/amd64
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | 
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   ❓  ::group::go env
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | AR='ar'
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | CC='gcc'
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | CGO_CFLAGS='-O2 -g'
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | CGO_CPPFLAGS=''
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | CGO_CXXFLAGS='-O2 -g'
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | CGO_ENABLED='1'
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | CGO_FFLAGS='-O2 -g'
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | CGO_LDFLAGS='-O2 -g'
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | CXX='g++'
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GCCGO='gccgo'
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GO111MODULE=''
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GOAMD64='v1'
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GOARCH='amd64'
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GOAUTH='netrc'
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GOBIN=''
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GOCACHE='/root/.cache/go-build'
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GOCACHEPROG=''
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GODEBUG=''
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GOENV='/root/.config/go/env'
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GOEXE=''
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GOEXPERIMENT=''
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GOFIPS140='off'
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GOFLAGS=''
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GOGCCFLAGS='-fPIC -m64 -pthread -Wl,--no-gc-sections -fmessage-length=0 -ffile-prefix-map=/tmp/go-build2784204416=/tmp/go-build -gno-record-gcc-switches'
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GOHOSTARCH='amd64'
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GOHOSTOS='linux'
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GOINSECURE=''
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GOMOD='/home/bunker-4e1b506a/qa-scheduler/go.mod'
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GOMODCACHE='/root/go/pkg/mod'
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GONOPROXY=''
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GONOSUMDB=''
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GOOS='linux'
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GOPATH='/root/go'
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GOPRIVATE=''
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GOPROXY='https://proxy.golang.org,direct'
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GOROOT='/opt/hostedtoolcache/go/1.26.11/x64'
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GOSUMDB='sum.golang.org'
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GOTELEMETRY='local'
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GOTELEMETRYDIR='/root/.config/go/telemetry'
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GOTMPDIR=''
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GOTOOLCHAIN='auto'
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GOTOOLDIR='/opt/hostedtoolcache/go/1.26.11/x64/pkg/tool/linux_amd64'
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GOVCS=''
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GOVERSION='go1.26.11'
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | GOWORK=''
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | PKG_CONFIG='pkg-config'
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | 
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   ❓  ::endgroup::
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   ✅  Success - Main actions/setup-go@v5 [15.360320579s]
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   ⚙  ::set-output:: cache-hit=true
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   ⚙  ::set-output:: go-version=1.26.11
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   ⚙  ::add-path:: /opt/hostedtoolcache/go/1.26.11/x64/bin
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   ⚙  ::add-path:: /root/go/bin
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ] ⭐ Run Main Build
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   🐳  docker exec cmd=[bash -e /var/run/act/workflow/2] user= workdir=
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | Cache restored successfully
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | Cache restored from key: setup-go-linux-x64-ubuntu20-go-1.26.11-fe06d7f1411e98642f84c591337a8770dfaac9a3ebd6291b30640660939d4cc8
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   ❓ add-matcher /run/act/actions/actions-setup-go@v5/matchers.json
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | go version go1.26.11 linux/amd64
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | 
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   ❓  ::group::go env
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | AR='ar'
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | CC='gcc'
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | CGO_CFLAGS='-O2 -g'
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | CGO_CPPFLAGS=''
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | CGO_CXXFLAGS='-O2 -g'
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | CGO_ENABLED='1'
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | CGO_FFLAGS='-O2 -g'
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | CGO_LDFLAGS='-O2 -g'
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | CXX='g++'
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GCCGO='gccgo'
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GO111MODULE=''
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GOAMD64='v1'
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GOARCH='amd64'
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GOAUTH='netrc'
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GOBIN=''
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GOCACHE='/root/.cache/go-build'
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GOCACHEPROG=''
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GODEBUG=''
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GOENV='/root/.config/go/env'
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GOEXE=''
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GOEXPERIMENT=''
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GOFIPS140='off'
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GOFLAGS=''
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GOGCCFLAGS='-fPIC -m64 -pthread -Wl,--no-gc-sections -fmessage-length=0 -ffile-prefix-map=/tmp/go-build3224994413=/tmp/go-build -gno-record-gcc-switches'
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GOHOSTARCH='amd64'
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GOHOSTOS='linux'
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GOINSECURE=''
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GOMOD='/home/bunker-4e1b506a/qa-scheduler/go.mod'
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GOMODCACHE='/root/go/pkg/mod'
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GONOPROXY=''
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GONOSUMDB=''
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GOOS='linux'
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GOPATH='/root/go'
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GOPRIVATE=''
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GOPROXY='https://proxy.golang.org,direct'
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GOROOT='/opt/hostedtoolcache/go/1.26.11/x64'
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GOSUMDB='sum.golang.org'
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GOTELEMETRY='local'
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GOTELEMETRYDIR='/root/.config/go/telemetry'
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GOTMPDIR=''
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GOTOOLCHAIN='auto'
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GOTOOLDIR='/opt/hostedtoolcache/go/1.26.11/x64/pkg/tool/linux_amd64'
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GOVCS=''
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GOVERSION='go1.26.11'
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | GOWORK=''
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | PKG_CONFIG='pkg-config'
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | 
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   ❓  ::endgroup::
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   ✅  Success - Main actions/setup-go@v5 [22.105256895s]
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   ⚙  ::set-output:: cache-hit=true
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   ⚙  ::set-output:: go-version=1.26.11
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   ⚙  ::add-path:: /opt/hostedtoolcache/go/1.26.11/x64/bin
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   ⚙  ::add-path:: /root/go/bin
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ] ⭐ Run Main Build
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   🐳  docker exec cmd=[bash -e /var/run/act/workflow/2] user= workdir=
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | dist/schedulerd_darwin_amd64: Mach-O 64-bit x86_64 executable, flags:<|DYLDLINK|PIE>
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   ✅  Success - Main Build [3m40.580225697s]
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ] ⭐ Run Main Upload artifact
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   🐳  docker cp src=/home/bunker-4e1b506a/.cache/act/actions-upload-artifact@v4/ dst=/var/run/act/actions/actions-upload-artifact@v4/
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   🐳  docker exec cmd=[/opt/acttoolcache/node/24.23.0/x64/bin/node /var/run/act/actions/actions-upload-artifact@v4/dist/upload/index.js] user= workdir=
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | (node:2621) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | (Use `node --trace-deprecation ...` to show where the warning was created)
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | With the provided path, there will be 2 files uploaded
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | Artifact name is valid!
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   | Root directory input is valid!
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   ❗  ::error::Unable to get the ACTIONS_RUNTIME_TOKEN env variable
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   ❌  Failure - Main Upload artifact [5.271895112s]
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ] exitcode '1': failure
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ] ⭐ Run Complete job
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ]   ✅  Success - Complete job
+[multiarch/Go Multi-Arch/Build darwin/amd64-3  ] 🏁  Job failed
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ] ⭐ Run Set up job
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ] 🚀  Start image=catthehacker/ubuntu:act-latest
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   🐳  docker pull image=catthehacker/ubuntu:act-latest platform= username= forcePull=true
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   🐳  docker create image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   🐳  docker run image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   🐳  docker exec cmd=[node --no-warnings -e console.log(process.execPath)] user= workdir=
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   ✅  Success - Set up job
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   ☁  git clone 'https://github.com/actions/setup-go' # ref=v5
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   ☁  git clone 'https://github.com/actions/upload-artifact' # ref=v4
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ] 🧪  Matrix: map[platform:windows/amd64]
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ] ⭐ Run Main actions/checkout@v4
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   🐳  docker cp src=/home/bunker-4e1b506a/qa-scheduler/. dst=/home/bunker-4e1b506a/qa-scheduler
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   ✅  Success - Main actions/checkout@v4 [9.71702314s]
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ] ⭐ Run Main actions/setup-go@v5
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   🐳  docker cp src=/home/bunker-4e1b506a/.cache/act/actions-setup-go@v5/ dst=/var/run/act/actions/actions-setup-go@v5/
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   🐳  docker exec cmd=[/opt/acttoolcache/node/24.23.0/x64/bin/node /var/run/act/actions/actions-setup-go@v5/dist/setup/index.js] user= workdir=
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | Setup go version spec 1.26.11
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | Found in cache @ /opt/hostedtoolcache/go/1.26.11/x64
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | (node:30) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | (Use `node --trace-deprecation ...` to show where the warning was created)
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | Added go to the path
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | Successfully set up Go version 1.26.11
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | [command]/opt/hostedtoolcache/go/1.26.11/x64/bin/go env GOMODCACHE
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | [command]/opt/hostedtoolcache/go/1.26.11/x64/bin/go env GOCACHE
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | /root/go/pkg/mod
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | /root/.cache/go-build
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   ⚙  ***
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | dist/schedulerd_darwin_arm64: Mach-O 64-bit arm64 executable, flags:<|DYLDLINK|PIE>
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | Cache Size: ~336 MB (351825661 B)
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | [command]/usr/bin/tar -xf /tmp/188a4e0b-e701-47fa-aa83-7013cce93ba6/cache.tzst -P -C /home/bunker-4e1b506a/qa-scheduler --use-compress-program unzstd
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   ✅  Success - Main Build [4m9.705598368s]
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ] ⭐ Run Main Upload artifact
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   🐳  docker cp src=/home/bunker-4e1b506a/.cache/act/actions-upload-artifact@v4/ dst=/var/run/act/actions/actions-upload-artifact@v4/
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   🐳  docker exec cmd=[/opt/acttoolcache/node/24.23.0/x64/bin/node /var/run/act/actions/actions-upload-artifact@v4/dist/upload/index.js] user= workdir=
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | (node:2621) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | (Use `node --trace-deprecation ...` to show where the warning was created)
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | With the provided path, there will be 2 files uploaded
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | Artifact name is valid!
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   | Root directory input is valid!
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   ❗  ::error::Unable to get the ACTIONS_RUNTIME_TOKEN env variable
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   ❌  Failure - Main Upload artifact [6.568827543s]
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ] exitcode '1': failure
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ] ⭐ Run Complete job
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ]   ✅  Success - Complete job
+[multiarch/Go Multi-Arch/Build darwin/arm64-4  ] 🏁  Job failed
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ] ⭐ Run Set up job
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ] 🚀  Start image=catthehacker/ubuntu:act-latest
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   🐳  docker pull image=catthehacker/ubuntu:act-latest platform= username= forcePull=true
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   🐳  docker create image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   🐳  docker run image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   🐳  docker exec cmd=[node --no-warnings -e console.log(process.execPath)] user= workdir=
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   ✅  Success - Set up job
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   ☁  git clone 'https://github.com/actions/setup-go' # ref=v5
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   ☁  git clone 'https://github.com/actions/upload-artifact' # ref=v4
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ] 🧪  Matrix: map[platform:windows/arm64]
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ] ⭐ Run Main actions/checkout@v4
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   🐳  docker cp src=/home/bunker-4e1b506a/qa-scheduler/. dst=/home/bunker-4e1b506a/qa-scheduler
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | dist/schedulerd_linux_arm64: ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), statically linked, Go BuildID=tYC8l9njB-HDBgIf6n2e/TEzoAnzwTw28iYPTm4PR/hT4_KL4idqLDug9AXW3N/h-aIDbeK3qW3O84MSQ6M, BuildID[sha1]=4e66a1b7afcb23a6d72abfc8b1e34daf10578a83, stripped
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   ✅  Success - Main Build [4m20.997283885s]
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ] ⭐ Run Main Upload artifact
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   🐳  docker cp src=/home/bunker-4e1b506a/.cache/act/actions-upload-artifact@v4/ dst=/var/run/act/actions/actions-upload-artifact@v4/
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   🐳  docker exec cmd=[/opt/acttoolcache/node/24.23.0/x64/bin/node /var/run/act/actions/actions-upload-artifact@v4/dist/upload/index.js] user= workdir=
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   ✅  Success - Main actions/checkout@v4 [5.88208929s]
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ] ⭐ Run Main actions/setup-go@v5
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | (node:2420) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | (Use `node --trace-deprecation ...` to show where the warning was created)
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | With the provided path, there will be 2 files uploaded
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | Artifact name is valid!
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   | Root directory input is valid!
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   ❗  ::error::Unable to get the ACTIONS_RUNTIME_TOKEN env variable
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | Cache restored successfully
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   🐳  docker cp src=/home/bunker-4e1b506a/.cache/act/actions-setup-go@v5/ dst=/var/run/act/actions/actions-setup-go@v5/
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   ❌  Failure - Main Upload artifact [2.200374665s]
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ] exitcode '1': failure
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | Cache restored from key: setup-go-linux-x64-ubuntu20-go-1.26.11-fe06d7f1411e98642f84c591337a8770dfaac9a3ebd6291b30640660939d4cc8
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   ❓ add-matcher /run/act/actions/actions-setup-go@v5/matchers.json
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | go version go1.26.11 linux/amd64
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | 
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   ❓  ::group::go env
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ] ⭐ Run Complete job
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ]   ✅  Success - Complete job
+[multiarch/Go Multi-Arch/Build linux/arm64-2   ] 🏁  Job failed
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | AR='ar'
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | CC='gcc'
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | CGO_CFLAGS='-O2 -g'
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | CGO_CPPFLAGS=''
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | CGO_CXXFLAGS='-O2 -g'
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | CGO_ENABLED='1'
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | CGO_FFLAGS='-O2 -g'
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | CGO_LDFLAGS='-O2 -g'
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | CXX='g++'
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GCCGO='gccgo'
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GO111MODULE=''
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GOAMD64='v1'
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GOARCH='amd64'
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GOAUTH='netrc'
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GOBIN=''
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GOCACHE='/root/.cache/go-build'
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GOCACHEPROG=''
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GODEBUG=''
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GOENV='/root/.config/go/env'
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GOEXE=''
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GOEXPERIMENT=''
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GOFIPS140='off'
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GOFLAGS=''
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GOGCCFLAGS='-fPIC -m64 -pthread -Wl,--no-gc-sections -fmessage-length=0 -ffile-prefix-map=/tmp/go-build2540442814=/tmp/go-build -gno-record-gcc-switches'
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GOHOSTARCH='amd64'
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GOHOSTOS='linux'
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GOINSECURE=''
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GOMOD='/home/bunker-4e1b506a/qa-scheduler/go.mod'
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GOMODCACHE='/root/go/pkg/mod'
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GONOPROXY=''
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GONOSUMDB=''
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GOOS='linux'
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GOPATH='/root/go'
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GOPRIVATE=''
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GOPROXY='https://proxy.golang.org,direct'
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GOROOT='/opt/hostedtoolcache/go/1.26.11/x64'
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GOSUMDB='sum.golang.org'
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GOTELEMETRY='local'
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GOTELEMETRYDIR='/root/.config/go/telemetry'
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GOTMPDIR=''
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GOTOOLCHAIN='auto'
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GOTOOLDIR='/opt/hostedtoolcache/go/1.26.11/x64/pkg/tool/linux_amd64'
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GOVCS=''
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GOVERSION='go1.26.11'
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | GOWORK=''
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | PKG_CONFIG='pkg-config'
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | 
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   ❓  ::endgroup::
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   ✅  Success - Main actions/setup-go@v5 [28.223299008s]
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   ⚙  ::set-output:: go-version=1.26.11
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   ⚙  ::set-output:: cache-hit=true
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   ⚙  ::add-path:: /opt/hostedtoolcache/go/1.26.11/x64/bin
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   ⚙  ::add-path:: /root/go/bin
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ] ⭐ Run Main Build
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   🐳  docker exec cmd=[bash -e /var/run/act/workflow/2] user= workdir=
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   🐳  docker exec cmd=[/opt/acttoolcache/node/24.23.0/x64/bin/node /var/run/act/actions/actions-setup-go@v5/dist/setup/index.js] user= workdir=
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | Setup go version spec 1.26.11
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | (node:31) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | (Use `node --trace-deprecation ...` to show where the warning was created)
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | Found in cache @ /opt/hostedtoolcache/go/1.26.11/x64
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | Added go to the path
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | Successfully set up Go version 1.26.11
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | dist/schedulerd_linux_amd64: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), statically linked, Go BuildID=3K-1Ae-UAF2I_EMjDta4/O2a1mTGemQmXLHjTgIb3/ipWRjDp1_6yQlDRj6U_x/Rr9cOh4FV7_E9naD9Tvl, BuildID[sha1]=55020fe9797ad69e2da33cae085c40a79e95e3ce, stripped
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | [command]/opt/hostedtoolcache/go/1.26.11/x64/bin/go env GOMODCACHE
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | [command]/opt/hostedtoolcache/go/1.26.11/x64/bin/go env GOCACHE
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | /root/go/pkg/mod
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | /root/.cache/go-build
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   ⚙  ***
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   ✅  Success - Main Build [4m20.662095519s]
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ] ⭐ Run Main Upload artifact
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   🐳  docker cp src=/home/bunker-4e1b506a/.cache/act/actions-upload-artifact@v4/ dst=/var/run/act/actions/actions-upload-artifact@v4/
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   🐳  docker exec cmd=[/opt/acttoolcache/node/24.23.0/x64/bin/node /var/run/act/actions/actions-upload-artifact@v4/dist/upload/index.js] user= workdir=
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | (node:2563) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | (Use `node --trace-deprecation ...` to show where the warning was created)
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | With the provided path, there will be 2 files uploaded
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | Artifact name is valid!
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   | Root directory input is valid!
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   ❗  ::error::Unable to get the ACTIONS_RUNTIME_TOKEN env variable
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   ❌  Failure - Main Upload artifact [604.766835ms]
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ] exitcode '1': failure
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ] ⭐ Run Complete job
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ]   ✅  Success - Complete job
+[multiarch/Go Multi-Arch/Build linux/amd64-1   ] 🏁  Job failed
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | Cache Size: ~336 MB (351825661 B)
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | [command]/usr/bin/tar -xf /tmp/cbb811e8-46d2-4aeb-a477-26502b3dce03/cache.tzst -P -C /home/bunker-4e1b506a/qa-scheduler --use-compress-program unzstd
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | Cache restored successfully
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | Cache restored from key: setup-go-linux-x64-ubuntu20-go-1.26.11-fe06d7f1411e98642f84c591337a8770dfaac9a3ebd6291b30640660939d4cc8
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   ❓ add-matcher /run/act/actions/actions-setup-go@v5/matchers.json
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | go version go1.26.11 linux/amd64
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | 
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   ❓  ::group::go env
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | AR='ar'
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | CC='gcc'
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | CGO_CFLAGS='-O2 -g'
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | CGO_CPPFLAGS=''
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | CGO_CXXFLAGS='-O2 -g'
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | CGO_ENABLED='1'
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | CGO_FFLAGS='-O2 -g'
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | CGO_LDFLAGS='-O2 -g'
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | CXX='g++'
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GCCGO='gccgo'
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GO111MODULE=''
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GOAMD64='v1'
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GOARCH='amd64'
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GOAUTH='netrc'
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GOBIN=''
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GOCACHE='/root/.cache/go-build'
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GOCACHEPROG=''
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GODEBUG=''
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GOENV='/root/.config/go/env'
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GOEXE=''
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GOEXPERIMENT=''
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GOFIPS140='off'
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GOFLAGS=''
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GOGCCFLAGS='-fPIC -m64 -pthread -Wl,--no-gc-sections -fmessage-length=0 -ffile-prefix-map=/tmp/go-build1077420347=/tmp/go-build -gno-record-gcc-switches'
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GOHOSTARCH='amd64'
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GOHOSTOS='linux'
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GOINSECURE=''
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GOMOD='/home/bunker-4e1b506a/qa-scheduler/go.mod'
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GOMODCACHE='/root/go/pkg/mod'
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GONOPROXY=''
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GONOSUMDB=''
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GOOS='linux'
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GOPATH='/root/go'
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GOPRIVATE=''
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GOPROXY='https://proxy.golang.org,direct'
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GOROOT='/opt/hostedtoolcache/go/1.26.11/x64'
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GOSUMDB='sum.golang.org'
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GOTELEMETRY='local'
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GOTELEMETRYDIR='/root/.config/go/telemetry'
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GOTMPDIR=''
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GOTOOLCHAIN='auto'
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GOTOOLDIR='/opt/hostedtoolcache/go/1.26.11/x64/pkg/tool/linux_amd64'
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GOVCS=''
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GOVERSION='go1.26.11'
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | GOWORK=''
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | PKG_CONFIG='pkg-config'
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | 
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   ❓  ::endgroup::
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   ✅  Success - Main actions/setup-go@v5 [30.326370079s]
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   ⚙  ::set-output:: cache-hit=true
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   ⚙  ::set-output:: go-version=1.26.11
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   ⚙  ::add-path:: /opt/hostedtoolcache/go/1.26.11/x64/bin
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   ⚙  ::add-path:: /root/go/bin
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ] ⭐ Run Main Build
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   🐳  docker exec cmd=[bash -e /var/run/act/workflow/2] user= workdir=
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | dist/schedulerd_windows_amd64.exe: PE32+ executable for MS Windows 6.01 (console), x86-64, 8 sections
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   ✅  Success - Main Build [1m43.294019721s]
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ] ⭐ Run Main Upload artifact
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   🐳  docker cp src=/home/bunker-4e1b506a/.cache/act/actions-upload-artifact@v4/ dst=/var/run/act/actions/actions-upload-artifact@v4/
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   🐳  docker exec cmd=[/opt/acttoolcache/node/24.23.0/x64/bin/node /var/run/act/actions/actions-upload-artifact@v4/dist/upload/index.js] user= workdir=
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | (node:2527) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | (Use `node --trace-deprecation ...` to show where the warning was created)
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | With the provided path, there will be 2 files uploaded
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | Artifact name is valid!
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   | Root directory input is valid!
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   ❗  ::error::Unable to get the ACTIONS_RUNTIME_TOKEN env variable
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   ❌  Failure - Main Upload artifact [5.213035197s]
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ] exitcode '1': failure
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ] ⭐ Run Complete job
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ]   ✅  Success - Complete job
+[multiarch/Go Multi-Arch/Build windows/amd64-5 ] 🏁  Job failed
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | dist/schedulerd_windows_arm64.exe: PE32+ executable for MS Windows 6.01 (console), ARM64, 6 sections
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   ✅  Success - Main Build [1m30.430429199s]
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ] ⭐ Run Main Upload artifact
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   🐳  docker cp src=/home/bunker-4e1b506a/.cache/act/actions-upload-artifact@v4/ dst=/var/run/act/actions/actions-upload-artifact@v4/
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   🐳  docker exec cmd=[/opt/acttoolcache/node/24.23.0/x64/bin/node /var/run/act/actions/actions-upload-artifact@v4/dist/upload/index.js] user= workdir=
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | (node:2525) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | (Use `node --trace-deprecation ...` to show where the warning was created)
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | With the provided path, there will be 2 files uploaded
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | Artifact name is valid!
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   | Root directory input is valid!
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   ❗  ::error::Unable to get the ACTIONS_RUNTIME_TOKEN env variable
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   ❌  Failure - Main Upload artifact [551.154747ms]
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ] exitcode '1': failure
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ] ⭐ Run Complete job
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ]   ✅  Success - Complete job
+[multiarch/Go Multi-Arch/Build windows/arm64-6 ] 🏁  Job failed
+[multiarch/Go Multi-Arch/Verify (arm64, native)] 🚧  Skipping unsupported platform -- Try running with `-P ubuntu-24.04-arm=...`
+[CI/lint              ] ⭐ Run Set up job
+[CI/lint              ] 🚀  Start image=catthehacker/ubuntu:act-latest
+[CI/lint              ]   🐳  docker pull image=catthehacker/ubuntu:act-latest platform= username= forcePull=true
+[CI/lint              ]   🐳  docker create image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[CI/lint              ]   🐳  docker run image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[CI/lint              ]   🐳  docker exec cmd=[node --no-warnings -e console.log(process.execPath)] user= workdir=
+[CI/lint              ]   ✅  Success - Set up job
+[CI/lint              ]   ☁  git clone 'https://github.com/actions/setup-go' # ref=v5
+[CI/lint              ]   ☁  git clone 'https://github.com/actions/cache' # ref=v4
+[CI/lint              ]   ☁  git clone 'https://github.com/golangci/golangci-lint-action' # ref=v7
+[CI/lint              ] ⭐ Run Main actions/checkout@v4
+[CI/lint              ]   🐳  docker cp src=/home/bunker-4e1b506a/qa-scheduler/. dst=/home/bunker-4e1b506a/qa-scheduler
+[CI/lint              ]   ✅  Success - Main actions/checkout@v4 [728.955942ms]
+[CI/lint              ] ⭐ Run Main actions/setup-go@v5
+[CI/lint              ]   🐳  docker cp src=/home/bunker-4e1b506a/.cache/act/actions-setup-go@v5/ dst=/var/run/act/actions/actions-setup-go@v5/
+[CI/lint              ]   🐳  docker exec cmd=[/opt/acttoolcache/node/24.23.0/x64/bin/node /var/run/act/actions/actions-setup-go@v5/dist/setup/index.js] user= workdir=
+[CI/lint              ]   | Setup go version spec 1.26.11
+[CI/lint              ]   | Found in cache @ /opt/hostedtoolcache/go/1.26.11/x64
+[CI/lint              ]   | (node:32) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+[CI/lint              ]   | (Use `node --trace-deprecation ...` to show where the warning was created)
+[CI/lint              ]   | Added go to the path
+[CI/lint              ]   | Successfully set up Go version 1.26.11
+[CI/lint              ]   | [command]/opt/hostedtoolcache/go/1.26.11/x64/bin/go env GOCACHE
+[CI/lint              ]   | [command]/opt/hostedtoolcache/go/1.26.11/x64/bin/go env GOMODCACHE
+[CI/lint              ]   | /root/.cache/go-build
+[CI/lint              ]   | /root/go/pkg/mod
+[CI/lint              ]   ⚙  ***
+[CI/lint              ]   | Cache Size: ~336 MB (351825661 B)
+[CI/lint              ]   | [command]/usr/bin/tar -xf /tmp/2a3416ce-afed-47a3-8b5d-d4fdd50cac83/cache.tzst -P -C /home/bunker-4e1b506a/qa-scheduler --use-compress-program unzstd
+[CI/lint              ]   | Cache restored successfully
+[CI/lint              ]   | Cache restored from key: setup-go-linux-x64-ubuntu20-go-1.26.11-fe06d7f1411e98642f84c591337a8770dfaac9a3ebd6291b30640660939d4cc8
+[CI/lint              ]   ❓ add-matcher /run/act/actions/actions-setup-go@v5/matchers.json
+[CI/lint              ]   | go version go1.26.11 linux/amd64
+[CI/lint              ]   | 
+[CI/lint              ]   ❓  ::group::go env
+[CI/lint              ]   | AR='ar'
+[CI/lint              ]   | CC='gcc'
+[CI/lint              ]   | CGO_CFLAGS='-O2 -g'
+[CI/lint              ]   | CGO_CPPFLAGS=''
+[CI/lint              ]   | CGO_CXXFLAGS='-O2 -g'
+[CI/lint              ]   | CGO_ENABLED='1'
+[CI/lint              ]   | CGO_FFLAGS='-O2 -g'
+[CI/lint              ]   | CGO_LDFLAGS='-O2 -g'
+[CI/lint              ]   | CXX='g++'
+[CI/lint              ]   | GCCGO='gccgo'
+[CI/lint              ]   | GO111MODULE=''
+[CI/lint              ]   | GOAMD64='v1'
+[CI/lint              ]   | GOARCH='amd64'
+[CI/lint              ]   | GOAUTH='netrc'
+[CI/lint              ]   | GOBIN=''
+[CI/lint              ]   | GOCACHE='/root/.cache/go-build'
+[CI/lint              ]   | GOCACHEPROG=''
+[CI/lint              ]   | GODEBUG=''
+[CI/lint              ]   | GOENV='/root/.config/go/env'
+[CI/lint              ]   | GOEXE=''
+[CI/lint              ]   | GOEXPERIMENT=''
+[CI/lint              ]   | GOFIPS140='off'
+[CI/lint              ]   | GOFLAGS=''
+[CI/lint              ]   | GOGCCFLAGS='-fPIC -m64 -pthread -Wl,--no-gc-sections -fmessage-length=0 -ffile-prefix-map=/tmp/go-build1413955612=/tmp/go-build -gno-record-gcc-switches'
+[CI/lint              ]   | GOHOSTARCH='amd64'
+[CI/lint              ]   | GOHOSTOS='linux'
+[CI/lint              ]   | GOINSECURE=''
+[CI/lint              ]   | GOMOD='/home/bunker-4e1b506a/qa-scheduler/go.mod'
+[CI/lint              ]   | GOMODCACHE='/root/go/pkg/mod'
+[CI/lint              ]   | GONOPROXY=''
+[CI/lint              ]   | GONOSUMDB=''
+[CI/lint              ]   | GOOS='linux'
+[CI/lint              ]   | GOPATH='/root/go'
+[CI/lint              ]   | GOPRIVATE=''
+[CI/lint              ]   | GOPROXY='https://proxy.golang.org,direct'
+[CI/lint              ]   | GOROOT='/opt/hostedtoolcache/go/1.26.11/x64'
+[CI/lint              ]   | GOSUMDB='sum.golang.org'
+[CI/lint              ]   | GOTELEMETRY='local'
+[CI/lint              ]   | GOTELEMETRYDIR='/root/.config/go/telemetry'
+[CI/lint              ]   | GOTMPDIR=''
+[CI/lint              ]   | GOTOOLCHAIN='auto'
+[CI/lint              ]   | GOTOOLDIR='/opt/hostedtoolcache/go/1.26.11/x64/pkg/tool/linux_amd64'
+[CI/lint              ]   | GOVCS=''
+[CI/lint              ]   | GOVERSION='go1.26.11'
+[CI/lint              ]   | GOWORK=''
+[CI/lint              ]   | PKG_CONFIG='pkg-config'
+[CI/lint              ]   | 
+[CI/lint              ]   ❓  ::endgroup::
+[CI/lint              ]   ✅  Success - Main actions/setup-go@v5 [5.411546634s]
+[CI/lint              ]   ⚙  ::set-output:: go-version=1.26.11
+[CI/lint              ]   ⚙  ::set-output:: cache-hit=true
+[CI/lint              ]   ⚙  ::add-path:: /opt/hostedtoolcache/go/1.26.11/x64/bin
+[CI/lint              ]   ⚙  ::add-path:: /root/go/bin
+[CI/lint              ] ⭐ Run Main actions/cache@v4
+[CI/lint              ]   🐳  docker cp src=/home/bunker-4e1b506a/.cache/act/actions-cache@v4/ dst=/var/run/act/actions/actions-cache@v4/
+[CI/lint              ]   🐳  docker exec cmd=[/opt/acttoolcache/node/24.23.0/x64/bin/node /var/run/act/actions/actions-cache@v4/dist/restore/index.js] user= workdir=
+[CI/lint              ]   | (node:89) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+[CI/lint              ]   | (Use `node --trace-deprecation ...` to show where the warning was created)
+[CI/lint              ]   | Cache not found for input keys: golangci-lint-bin-v2.15.0-Linux-X64-go1.26.11
+[CI/lint              ]   ✅  Success - Main actions/cache@v4 [1.596527436s]
+[CI/lint              ] ⭐ Run Main Install pinned golangci-lint on cache miss
+[CI/lint              ]   🐳  docker exec cmd=[bash -e /var/run/act/workflow/3] user= workdir=
+[CI/lint              ]   | go: downloading github.com/golangci/golangci-lint/v2 v2.15.0
+[CI/lint              ]   | go: downloading charm.land/lipgloss/v2 v2.0.6
+[CI/lint              ]   | go: downloading github.com/fatih/color v1.19.0
+[CI/lint              ]   | go: downloading github.com/gofrs/flock v0.13.1
+[CI/lint              ]   | go: downloading github.com/ldez/grignotin v0.10.1
+[CI/lint              ]   | go: downloading github.com/pelletier/go-toml/v2 v2.4.3
+[CI/lint              ]   | go: downloading github.com/spf13/cobra v1.10.2
+[CI/lint              ]   | go: downloading github.com/spf13/pflag v1.0.10
+[CI/lint              ]   | go: downloading github.com/spf13/viper v1.12.0
+[CI/lint              ]   | go: downloading go.yaml.in/yaml/v3 v3.0.5
+[CI/lint              ]   | go: downloading golang.org/x/mod v0.42.0
+[CI/lint              ]   | go: downloading github.com/pelletier/go-toml v1.9.5
+[CI/lint              ]   | go: downloading golang.org/x/tools v0.52.0
+[CI/lint              ]   | go: downloading github.com/go-viper/mapstructure/v2 v2.5.0
+[CI/lint              ]   | go: downloading github.com/alecthomas/chroma/v2 v2.27.0
+[CI/lint              ]   | go: downloading github.com/rogpeppe/go-internal v1.16.0
+[CI/lint              ]   | go: downloading github.com/hashicorp/go-version v1.9.0
+[CI/lint              ]   | go: downloading github.com/mitchellh/go-homedir v1.1.0
+[CI/lint              ]   | go: downloading github.com/mattn/go-colorable v0.1.16
+[CI/lint              ]   | go: downloading github.com/sirupsen/logrus v1.10.2
+[CI/lint              ]   | go: downloading github.com/stretchr/testify v1.12.1
+[CI/lint              ]   | go: downloading github.com/go-xmlfmt/xmlfmt v1.1.3
+[CI/lint              ]   | go: downloading github.com/golangci/revgrep v0.8.0
+[CI/lint              ]   | go: downloading github.com/golangci/plugin-module-register v0.1.2
+[CI/lint              ]   | go: downloading golang.org/x/text v0.41.0
+[CI/lint              ]   | go: downloading github.com/mattn/go-isatty v0.0.22
+[CI/lint              ]   | go: downloading golang.org/x/sync v0.24.0
+[CI/lint              ]   | go: downloading github.com/daixiang0/gci v0.13.7
+[CI/lint              ]   | go: downloading github.com/golangci/gofmt v0.0.0-20260820135601-e84e05053792
+[CI/lint              ]   | go: downloading mvdan.cc/gofumpt v0.12.0
+[CI/lint              ]   | go: downloading github.com/golangci/golines v0.16.0
+[CI/lint              ]   | go: downloading github.com/charmbracelet/colorprofile v0.4.3
+[CI/lint              ]   | go: downloading github.com/charmbracelet/ultraviolet v0.0.0-20260811164956-006e29f97886
+[CI/lint              ]   | go: downloading github.com/charmbracelet/x/ansi v0.11.8
+[CI/lint              ]   | go: downloading github.com/charmbracelet/x/term v0.2.2
+[CI/lint              ]   | go: downloading github.com/clipperhouse/displaywidth v0.11.0
+[CI/lint              ]   | go: downloading github.com/lucasb-eyer/go-colorful v1.4.1
+[CI/lint              ]   | go: downloading github.com/rivo/uniseg v0.4.7
+[CI/lint              ]   | go: downloading github.com/fsnotify/fsnotify v1.9.0
+[CI/lint              ]   | go: downloading github.com/mitchellh/mapstructure v1.5.0
+[CI/lint              ]   | go: downloading github.com/spf13/afero v1.15.0
+[CI/lint              ]   | go: downloading github.com/spf13/cast v1.5.0
+[CI/lint              ]   | go: downloading github.com/spf13/jwalterweatherman v1.1.0
+[CI/lint              ]   | go: downloading go.augendre.info/arangolint v0.4.0
+[CI/lint              ]   | go: downloading github.com/alingse/asasalint v0.0.11
+[CI/lint              ]   | go: downloading github.com/golangci/asciicheck v0.5.0
+[CI/lint              ]   | go: downloading github.com/breml/bidichk v0.3.4
+[CI/lint              ]   | go: downloading github.com/timakin/bodyclose v0.0.0-20260723120731-857993a2939c
+[CI/lint              ]   | go: downloading github.com/golangci/canonicalheader v0.0.0-20260928145534-e18e5c5a078f
+[CI/lint              ]   | go: downloading github.com/ClickHouse/clickhouse-go-linter v1.2.1
+[CI/lint              ]   | go: downloading github.com/sivchari/containedctx v1.0.3
+[CI/lint              ]   | go: downloading github.com/kkHAIKE/contextcheck v1.1.6
+[CI/lint              ]   | go: downloading github.com/karamaru-alpha/copyloopvar v1.2.2
+[CI/lint              ]   | go: downloading github.com/bkielbasa/cyclop v1.2.3
+[CI/lint              ]   | go: downloading gitlab.com/bosi/decorder v0.4.2
+[CI/lint              ]   | go: downloading github.com/sourcegraph/go-diff v0.9.0
+[CI/lint              ]   | go: downloading github.com/OpenPeeDeeP/depguard/v2 v2.2.1
+[CI/lint              ]   | go: downloading github.com/golangci/swaggoswag v0.0.0-20250504205917-77f2aca3143e
+[CI/lint              ]   | go: downloading github.com/golangci/dupl v0.0.0-20260401084720-c99c5cf5c202
+[CI/lint              ]   | go: downloading github.com/Abirdcfly/dupword v0.1.8
+[CI/lint              ]   | go: downloading github.com/charithe/durationcheck v0.0.11
+[CI/lint              ]   | go: downloading github.com/manuelarte/embeddedstructfieldcheck v0.4.0
+[CI/lint              ]   | go: downloading github.com/Djarvur/go-err113 v0.1.1
+[CI/lint              ]   | go: downloading github.com/kisielk/errcheck v1.30.0
+[CI/lint              ]   | go: downloading github.com/breml/errchkjson v0.4.1
+[CI/lint              ]   | go: downloading github.com/Antonboom/errname v1.1.2
+[CI/lint              ]   | go: downloading codeberg.org/polyfloyd/go-errorlint v1.9.0
+[CI/lint              ]   | go: downloading github.com/nishanths/exhaustive v0.15.0
+[CI/lint              ]   | go: downloading dev.gaijin.team/go/exhaustruct/v4 v4.0.0
+[CI/lint              ]   | go: downloading dev.gaijin.team/go/exhaustruct/v5 v5.2.0
+[CI/lint              ]   | go: downloading github.com/ldez/exptostd v0.4.5
+[CI/lint              ]   | go: downloading go.augendre.info/fatcontext v0.10.1
+[CI/lint              ]   | go: downloading github.com/ashanbrown/forbidigo/v2 v2.3.1
+[CI/lint              ]   | go: downloading github.com/gostaticanalysis/forcetypeassert v0.2.0
+[CI/lint              ]   | go: downloading github.com/manuelarte/funcorder v0.6.0
+[CI/lint              ]   | go: downloading github.com/ultraware/funlen v0.2.0
+[CI/lint              ]   | go: downloading github.com/nunnatsa/ginkgolinter v0.24.0
+[CI/lint              ]   | go: downloading 4d63.com/gocheckcompilerdirectives v1.4.0
+[CI/lint              ]   | go: downloading 4d63.com/gochecknoglobals v0.2.2
+[CI/lint              ]   | go: downloading github.com/alecthomas/go-check-sumtype v0.5.1-0.20260828200218-ae6904d28606
+[CI/lint              ]   | go: downloading github.com/uudashr/gocognit v1.3.0
+[CI/lint              ]   | go: downloading github.com/jgautheron/goconst v1.11.0
+[CI/lint              ]   | go: downloading github.com/go-critic/go-critic v0.15.0
+[CI/lint              ]   | go: downloading github.com/quasilyte/go-ruleguard/dsl v0.3.23
+[CI/lint              ]   | go: downloading github.com/fzipp/gocyclo v0.6.0
+[CI/lint              ]   | go: downloading github.com/godoc-lint/godoc-lint v0.11.4
+[CI/lint              ]   | go: downloading github.com/tetafro/godot v1.5.6
+[CI/lint              ]   | go: downloading github.com/quasilyte/go-ruleguard v0.4.5
+[CI/lint              ]   | go: downloading github.com/matoous/godox v1.1.0
+[CI/lint              ]   | go: downloading github.com/denis-tingaikin/go-header v0.5.0
+[CI/lint              ]   | go: downloading github.com/ldez/gomoddirectives v0.10.0
+[CI/lint              ]   | go: downloading github.com/Masterminds/semver/v3 v3.5.0
+[CI/lint              ]   | go: downloading github.com/ryancurrah/gomodguard v1.4.1
+[CI/lint              ]   | go: downloading github.com/ryancurrah/gomodguard/v2 v2.1.3
+[CI/lint              ]   | go: downloading github.com/golangci/go-printf-func-name v0.1.1
+[CI/lint              ]   | go: downloading github.com/securego/gosec/v2 v2.29.0
+[CI/lint              ]   | go: downloading github.com/xen0n/gosmopolitan v1.3.0
+[CI/lint              ]   | go: downloading github.com/leonklingele/grouper v1.1.2
+[CI/lint              ]   | go: downloading github.com/uudashr/iface v1.5.3
+[CI/lint              ]   | go: downloading github.com/julz/importas v0.2.0
+[CI/lint              ]   | go: downloading github.com/macabu/inamedparam v0.2.0
+[CI/lint              ]   | go: downloading github.com/gordonklaus/ineffassign v0.2.0
+[CI/lint              ]   | go: downloading github.com/sashamelentyev/interfacebloat v1.1.0
+[CI/lint              ]   | go: downloading github.com/ckaznocha/intrange v0.3.1
+[CI/lint              ]   | go: downloading github.com/AdminBenni/iota-mixing v1.0.0
+[CI/lint              ]   | go: downloading github.com/butuzov/ireturn v0.4.1
+[CI/lint              ]   | go: downloading github.com/timonwong/loggercheck v0.13.0
+[CI/lint              ]   | go: downloading github.com/yagipy/maintidx v1.0.0
+[CI/lint              ]   | go: downloading github.com/ashanbrown/makezero/v2 v2.2.1
+[CI/lint              ]   | go: downloading github.com/butuzov/mirror v1.3.3
+[CI/lint              ]   | go: downloading github.com/golangci/misspell v0.8.0
+[CI/lint              ]   | go: downloading github.com/tommy-muehle/go-mnd/v2 v2.5.1
+[CI/lint              ]   | go: downloading go-simpler.org/musttag v0.14.0
+[CI/lint              ]   | go: downloading github.com/alexkohler/nakedret/v2 v2.0.6
+[CI/lint              ]   | go: downloading github.com/nakabonne/nestif v0.3.1
+[CI/lint              ]   | go: downloading github.com/gostaticanalysis/nilerr v0.1.2
+[CI/lint              ]   | go: downloading github.com/alingse/nilnesserr v0.2.0
+[CI/lint              ]   | go: downloading github.com/Antonboom/nilnil v1.1.2
+[CI/lint              ]   | go: downloading github.com/ssgreg/nlreturn/v2 v2.2.1
+[CI/lint              ]   | go: downloading github.com/sonatard/noctx v0.5.1
+[CI/lint              ]   | go: downloading github.com/AlwxSin/noinlineerr v1.0.6
+[CI/lint              ]   | go: downloading github.com/firefart/nonamedreturns v1.0.8
+[CI/lint              ]   | go: downloading github.com/stbenjam/no-sprintf-host-port v0.3.1
+[CI/lint              ]   | go: downloading github.com/kunwardeep/paralleltest v1.0.16
+[CI/lint              ]   | go: downloading github.com/catenacyber/perfsprint v0.10.1
+[CI/lint              ]   | go: downloading github.com/alexkohler/prealloc v1.1.0
+[CI/lint              ]   | go: downloading github.com/nishanths/predeclared v0.3.0
+[CI/lint              ]   | go: downloading github.com/yeya24/promlinter v0.3.0
+[CI/lint              ]   | go: downloading github.com/ghostiam/protogetter v1.0.1
+[CI/lint              ]   | go: downloading github.com/curioswitch/go-reassign v0.3.0
+[CI/lint              ]   | go: downloading github.com/raeperd/recvcheck v0.3.1
+[CI/lint              ]   | go: downloading github.com/mgechev/revive v1.17.1
+[CI/lint              ]   | go: downloading github.com/golangci/rowserrcheck v0.0.0-20261005233414-e0740d52dee8
+[CI/lint              ]   | go: downloading go-simpler.org/sloglint v0.12.0
+[CI/lint              ]   | go: downloading github.com/jjti/go-spancheck v0.6.5
+[CI/lint              ]   | go: downloading github.com/ryanrolds/sqlclosecheck v0.6.0
+[CI/lint              ]   | go: downloading honnef.co/go/tools v0.8.2
+[CI/lint              ]   | go: downloading github.com/4meepo/tagalign v1.4.4
+[CI/lint              ]   | go: downloading github.com/ldez/tagliatelle v0.8.0
+[CI/lint              ]   | go: downloading github.com/maratori/testableexamples v1.0.1
+[CI/lint              ]   | go: downloading github.com/Antonboom/testifylint v1.6.4
+[CI/lint              ]   | go: downloading github.com/maratori/testpackage v1.1.2
+[CI/lint              ]   | go: downloading github.com/kulti/thelper v0.7.1
+[CI/lint              ]   | go: downloading github.com/moricho/tparallel v0.3.2
+[CI/lint              ]   | go: downloading github.com/golangci/unconvert v0.0.0-20250410112200-a129a6e6413e
+[CI/lint              ]   | go: downloading mvdan.cc/unparam v0.0.0-20260823230713-2fa3d841b0c8
+[CI/lint              ]   | go: downloading github.com/MirrexOne/unqueryvet v1.5.4
+[CI/lint              ]   | go: downloading github.com/sashamelentyev/usestdlibvars v1.29.0
+[CI/lint              ]   | go: downloading github.com/ldez/usetesting v0.5.0
+[CI/lint              ]   | go: downloading github.com/blizzy78/varnamelen v0.8.0
+[CI/lint              ]   | go: downloading github.com/sanposhiho/wastedassign/v2 v2.1.0
+[CI/lint              ]   | go: downloading github.com/ultraware/whitespace v0.2.0
+[CI/lint              ]   | go: downloading github.com/tomarrell/wrapcheck/v2 v2.13.0
+[CI/lint              ]   | go: downloading github.com/bombsimon/wsl/v4 v4.7.0
+[CI/lint              ]   | go: downloading github.com/bombsimon/wsl/v5 v5.9.0
+[CI/lint              ]   | go: downloading github.com/ykadowak/zerologlint v0.1.5
+[CI/lint              ]   | go: downloading github.com/stretchr/objx v0.5.3
+[CI/lint              ]   | go: downloading gopkg.in/yaml.v3 v3.0.1
+[CI/lint              ]   | go: downloading github.com/hexops/gotextdiff v1.0.3
+[CI/lint              ]   | go: downloading go.uber.org/zap v1.27.0
+[CI/lint              ]   | go: downloading github.com/dave/dst v0.28.0
+[CI/lint              ]   | go: downloading github.com/xo/terminfo v1.0.0
+[CI/lint              ]   | go: downloading github.com/charmbracelet/x/termios v0.1.1
+[CI/lint              ]   | go: downloading github.com/charmbracelet/x/windows v0.2.2
+[CI/lint              ]   | go: downloading github.com/muesli/cancelreader v0.2.2
+[CI/lint              ]   | go: downloading github.com/clipperhouse/uax29/v2 v2.7.0
+[CI/lint              ]   | go: downloading github.com/mattn/go-runewidth v0.0.24
+[CI/lint              ]   | go: downloading github.com/subosito/gotenv v1.4.1
+[CI/lint              ]   | go: downloading github.com/hashicorp/hcl v1.0.0
+[CI/lint              ]   | go: downloading gopkg.in/ini.v1 v1.67.0
+[CI/lint              ]   | go: downloading github.com/magiconair/properties v1.8.6
+[CI/lint              ]   | go: downloading github.com/gostaticanalysis/analysisutil v0.7.1
+[CI/lint              ]   | go: downloading github.com/go-toolsmith/astcast v1.1.0
+[CI/lint              ]   | go: downloading github.com/gobwas/glob v0.2.3
+[CI/lint              ]   | go: downloading dev.gaijin.team/go/golib v0.8.1
+[CI/lint              ]   | go: downloading github.com/google/go-cmp v0.7.0
+[CI/lint              ]   | go: downloading github.com/go-toolsmith/astcopy v1.1.0
+[CI/lint              ]   | go: downloading github.com/go-toolsmith/astequal v1.2.0
+[CI/lint              ]   | go: downloading github.com/go-toolsmith/astfmt v1.1.0
+[CI/lint              ]   | go: downloading github.com/go-toolsmith/astp v1.1.0
+[CI/lint              ]   | go: downloading github.com/go-toolsmith/strparse v1.1.0
+[CI/lint              ]   | go: downloading github.com/go-toolsmith/typep v1.1.0
+[CI/lint              ]   | go: downloading github.com/quasilyte/regex/syntax v0.0.0-20210819130434-b3f0c404a727
+[CI/lint              ]   | go: downloading github.com/ccojocar/zxcvbn-go v1.0.4
+[CI/lint              ]   | go: downloading github.com/gostaticanalysis/comment v1.5.0
+[CI/lint              ]   | go: downloading github.com/ettle/strcase v0.2.0
+[CI/lint              ]   | go: downloading github.com/prometheus/client_golang v1.12.1
+[CI/lint              ]   | go: downloading github.com/prometheus/client_model v0.2.0
+[CI/lint              ]   | go: downloading github.com/fatih/structtag v1.2.0
+[CI/lint              ]   | go: downloading github.com/alfatraining/structtag v1.0.0
+[CI/lint              ]   | go: downloading github.com/hashicorp/go-immutable-radix/v2 v2.1.0
+[CI/lint              ]   | go: downloading github.com/dlclark/regexp2/v2 v2.2.1
+[CI/lint              ]   | go: downloading github.com/ldez/structtags v0.6.1
+[CI/lint              ]   | go: downloading go.uber.org/multierr v1.10.0
+[CI/lint              ]   | go: downloading golang.org/x/exp/typeparams v0.0.0-20260811152304-ee035b5b010f
+[CI/lint              ]   | go: downloading github.com/quasilyte/gogrep v0.5.0
+[CI/lint              ]   | go: downloading github.com/quasilyte/stdinfo v0.0.0-20220114132959-f7386bf02567
+[CI/lint              ]   | go: downloading codeberg.org/chavacava/garif v0.2.1
+[CI/lint              ]   | go: downloading golang.org/x/exp v0.0.0-20250620022241-b7579e27df2b
+[CI/lint              ]   | go: downloading github.com/golang/protobuf v1.5.3
+[CI/lint              ]   | go: downloading github.com/beorn7/perks v1.0.1
+[CI/lint              ]   | go: downloading github.com/cespare/xxhash/v2 v2.3.0
+[CI/lint              ]   | go: downloading github.com/prometheus/common v0.32.1
+[CI/lint              ]   | go: downloading github.com/prometheus/procfs v0.7.3
+[CI/lint              ]   | go: downloading google.golang.org/protobuf v1.36.12
+[CI/lint              ]   | go: downloading github.com/hashicorp/golang-lru/v2 v2.0.7
+[CI/lint              ]   | go: downloading github.com/dlclark/regexp2 v1.12.0
+[CI/lint              ]   | go: downloading github.com/matttproud/golang_protobuf_extensions v1.0.1
+[CI/lint              ]   ✅  Success - Main Install pinned golangci-lint on cache miss [2m33.211367482s]
+[CI/lint              ]   ⚙  ::add-path:: /root/.cache/golangci-lint-bin/v2.15.0
+[CI/lint              ] ⭐ Run Main golangci-lint
+[CI/lint              ]   🐳  docker cp src=/home/bunker-4e1b506a/.cache/act/golangci-golangci-lint-action@v7/ dst=/var/run/act/actions/golangci-golangci-lint-action@v7/
+[CI/lint              ]   🐳  docker exec cmd=[/opt/acttoolcache/node/24.23.0/x64/bin/node /var/run/act/actions/golangci-golangci-lint-action@v7/dist/run/index.js] user= workdir=
+[CI/lint              ]   ❓  ::group::prepare environment
+[CI/lint              ]   | Checking for go.mod: go.mod
+[CI/lint              ]   | (node:8528) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+[CI/lint              ]   | (Use `node --trace-deprecation ...` to show where the warning was created)
+[CI/lint              ]   | Cache not found for input keys: golangci-lint.cache-Linux-2970-a9c25965a5469692e955de8fd95ca8cce69a60aa, golangci-lint.cache-Linux-2970-
+[CI/lint              ]   | Prepared env in 21ms
+[CI/lint              ]   ❓  ::endgroup::
+[CI/lint              ]   ❓  ::group::run golangci-lint
+[CI/lint              ]   | Running [/root/.cache/golangci-lint-bin/v2.15.0/golangci-lint config path] in [/home/bunker-4e1b506a/qa-scheduler] ...
+[CI/lint              ]   | Running [/root/.cache/golangci-lint-bin/v2.15.0/golangci-lint config verify] in [/home/bunker-4e1b506a/qa-scheduler] ...
+[CI/lint              ]   | Running [/root/.cache/golangci-lint-bin/v2.15.0/golangci-lint run  --timeout=5m] in [/home/bunker-4e1b506a/qa-scheduler] ...
+[CI/lint              ]   | 0 issues.
+[CI/lint              ]   | 
+[CI/lint              ]   | golangci-lint found no issues
+[CI/lint              ]   | Ran golangci-lint in 43739ms
+[CI/lint              ]   ❓  ::endgroup::
+[CI/lint              ]   ✅  Success - Main golangci-lint [44.821084167s]
+[CI/lint              ]   ⚙  ::add-path:: /root/.cache/golangci-lint-bin/v2.15.0
+[CI/lint              ] ⭐ Run Post golangci-lint
+[CI/lint              ]   🐳  docker exec cmd=[/opt/acttoolcache/node/24.23.0/x64/bin/node /var/run/act/actions/golangci-golangci-lint-action@v7/dist/post_run/index.js] user= workdir=
+[CI/lint              ]   | (node:13454) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+[CI/lint              ]   | (Use `node --trace-deprecation ...` to show where the warning was created)
+[CI/lint              ]   | [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/bunker-4e1b506a/qa-scheduler --files-from manifest.txt --use-compress-program zstdmt
+[CI/lint              ]   | Cache Size: ~0 MB (339886 B)
+[CI/lint              ]   | Cache saved successfully
+[CI/lint              ]   | Saved cache for golangci-lint from paths '/root/.cache/golangci-lint' in 110ms
+[CI/lint              ]   ✅  Success - Post golangci-lint [375.827629ms]
+[CI/lint              ] ⭐ Run Post actions/cache@v4
+[CI/lint              ]   🐳  docker exec cmd=[/opt/acttoolcache/node/24.23.0/x64/bin/node /var/run/act/actions/actions-cache@v4/dist/save/index.js] user= workdir=
+[CI/lint              ]   | (node:13481) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+[CI/lint              ]   | (Use `node --trace-deprecation ...` to show where the warning was created)
+[CI/lint              ]   | [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/bunker-4e1b506a/qa-scheduler --files-from manifest.txt --use-compress-program zstdmt
+[CI/lint              ]   | Cache Size: ~31 MB (32262873 B)
+[CI/lint              ]   | Cache saved successfully
+[CI/lint              ]   | Cache saved with key: golangci-lint-bin-v2.15.0-Linux-X64-go1.26.11
+[CI/lint              ]   ✅  Success - Post actions/cache@v4 [478.623843ms]
+[CI/lint              ] ⭐ Run Post actions/setup-go@v5
+[CI/lint              ]   🐳  docker exec cmd=[/opt/acttoolcache/node/24.23.0/x64/bin/node /var/run/act/actions/actions-setup-go@v5/dist/cache-save/index.js] user= workdir=
+[CI/lint              ]   | (node:13508) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+[CI/lint              ]   | (Use `node --trace-deprecation ...` to show where the warning was created)
+[CI/lint              ]   | [command]/opt/hostedtoolcache/go/1.26.11/x64/bin/go env GOCACHE
+[CI/lint              ]   | [command]/opt/hostedtoolcache/go/1.26.11/x64/bin/go env GOMODCACHE
+[CI/lint              ]   | /root/.cache/go-build
+[CI/lint              ]   | /root/go/pkg/mod
+[CI/lint              ]   | [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/bunker-4e1b506a/qa-scheduler --files-from manifest.txt --use-compress-program zstdmt
+[CI/lint              ]   | Cache Size: ~535 MB (561275602 B)
+[CI/lint              ]   | Cache saved successfully
+[CI/lint              ]   | Cache saved with the key: setup-go-Linux-x64-ubuntu20-go-1.26.11-fe06d7f1411e98642f84c591337a8770dfaac9a3ebd6291b30640660939d4cc8
+[CI/lint              ]   ✅  Success - Post actions/setup-go@v5 [7.331883992s]
+[CI/lint              ] ⭐ Run Complete job
+[CI/lint              ] Cleaning up container for job lint
+[CI/lint              ]   ✅  Success - Complete job
+[CI/lint              ] 🏁  Job succeeded
+[CI/govulncheck       ] ⭐ Run Set up job
+[CI/govulncheck       ] 🚀  Start image=catthehacker/ubuntu:act-latest
+[CI/govulncheck       ]   🐳  docker pull image=catthehacker/ubuntu:act-latest platform= username= forcePull=true
+[CI/govulncheck       ]   🐳  docker create image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[CI/govulncheck       ]   🐳  docker run image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[CI/govulncheck       ]   🐳  docker exec cmd=[node --no-warnings -e console.log(process.execPath)] user= workdir=
+[CI/govulncheck       ]   ✅  Success - Set up job
+[CI/govulncheck       ]   ☁  git clone 'https://github.com/actions/setup-go' # ref=v5
+[CI/govulncheck       ]   ☁  git clone 'https://github.com/actions/cache' # ref=v4
+[CI/govulncheck       ] ⭐ Run Main actions/checkout@v4
+[CI/govulncheck       ]   🐳  docker cp src=/home/bunker-4e1b506a/qa-scheduler/. dst=/home/bunker-4e1b506a/qa-scheduler
+[CI/govulncheck       ]   ✅  Success - Main actions/checkout@v4 [957.725527ms]
+[CI/govulncheck       ] ⭐ Run Main actions/setup-go@v5
+[CI/govulncheck       ]   🐳  docker cp src=/home/bunker-4e1b506a/.cache/act/actions-setup-go@v5/ dst=/var/run/act/actions/actions-setup-go@v5/
+[CI/govulncheck       ]   🐳  docker exec cmd=[/opt/acttoolcache/node/24.23.0/x64/bin/node /var/run/act/actions/actions-setup-go@v5/dist/setup/index.js] user= workdir=
+[CI/govulncheck       ]   | Setup go version spec 1.26.11
+[CI/govulncheck       ]   | Found in cache @ /opt/hostedtoolcache/go/1.26.11/x64
+[CI/govulncheck       ]   | (node:32) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+[CI/govulncheck       ]   | (Use `node --trace-deprecation ...` to show where the warning was created)
+[CI/govulncheck       ]   | Added go to the path
+[CI/govulncheck       ]   | Successfully set up Go version 1.26.11
+[CI/govulncheck       ]   | [command]/opt/hostedtoolcache/go/1.26.11/x64/bin/go env GOMODCACHE
+[CI/govulncheck       ]   | [command]/opt/hostedtoolcache/go/1.26.11/x64/bin/go env GOCACHE
+[CI/govulncheck       ]   | /root/go/pkg/mod
+[CI/govulncheck       ]   | /root/.cache/go-build
+[CI/govulncheck       ]   ⚙  ***
+[CI/govulncheck       ]   | Cache Size: ~535 MB (561275602 B)
+[CI/govulncheck       ]   | [command]/usr/bin/tar -xf /tmp/fddd7f52-52b2-4db7-a889-edd0730ed8ae/cache.tzst -P -C /home/bunker-4e1b506a/qa-scheduler --use-compress-program unzstd
+[CI/govulncheck       ]   | Cache restored successfully
+[CI/govulncheck       ]   | Cache restored from key: setup-go-linux-x64-ubuntu20-go-1.26.11-fe06d7f1411e98642f84c591337a8770dfaac9a3ebd6291b30640660939d4cc8
+[CI/govulncheck       ]   ❓ add-matcher /run/act/actions/actions-setup-go@v5/matchers.json
+[CI/govulncheck       ]   | go version go1.26.11 linux/amd64
+[CI/govulncheck       ]   | 
+[CI/govulncheck       ]   ❓  ::group::go env
+[CI/govulncheck       ]   | AR='ar'
+[CI/govulncheck       ]   | CC='gcc'
+[CI/govulncheck       ]   | CGO_CFLAGS='-O2 -g'
+[CI/govulncheck       ]   | CGO_CPPFLAGS=''
+[CI/govulncheck       ]   | CGO_CXXFLAGS='-O2 -g'
+[CI/govulncheck       ]   | CGO_ENABLED='1'
+[CI/govulncheck       ]   | CGO_FFLAGS='-O2 -g'
+[CI/govulncheck       ]   | CGO_LDFLAGS='-O2 -g'
+[CI/govulncheck       ]   | CXX='g++'
+[CI/govulncheck       ]   | GCCGO='gccgo'
+[CI/govulncheck       ]   | GO111MODULE=''
+[CI/govulncheck       ]   | GOAMD64='v1'
+[CI/govulncheck       ]   | GOARCH='amd64'
+[CI/govulncheck       ]   | GOAUTH='netrc'
+[CI/govulncheck       ]   | GOBIN=''
+[CI/govulncheck       ]   | GOCACHE='/root/.cache/go-build'
+[CI/govulncheck       ]   | GOCACHEPROG=''
+[CI/govulncheck       ]   | GODEBUG=''
+[CI/govulncheck       ]   | GOENV='/root/.config/go/env'
+[CI/govulncheck       ]   | GOEXE=''
+[CI/govulncheck       ]   | GOEXPERIMENT=''
+[CI/govulncheck       ]   | GOFIPS140='off'
+[CI/govulncheck       ]   | GOFLAGS=''
+[CI/govulncheck       ]   | GOGCCFLAGS='-fPIC -m64 -pthread -Wl,--no-gc-sections -fmessage-length=0 -ffile-prefix-map=/tmp/go-build2191294982=/tmp/go-build -gno-record-gcc-switches'
+[CI/govulncheck       ]   | GOHOSTARCH='amd64'
+[CI/govulncheck       ]   | GOHOSTOS='linux'
+[CI/govulncheck       ]   | GOINSECURE=''
+[CI/govulncheck       ]   | GOMOD='/home/bunker-4e1b506a/qa-scheduler/go.mod'
+[CI/govulncheck       ]   | GOMODCACHE='/root/go/pkg/mod'
+[CI/govulncheck       ]   | GONOPROXY=''
+[CI/govulncheck       ]   | GONOSUMDB=''
+[CI/govulncheck       ]   | GOOS='linux'
+[CI/govulncheck       ]   | GOPATH='/root/go'
+[CI/govulncheck       ]   | GOPRIVATE=''
+[CI/govulncheck       ]   | GOPROXY='https://proxy.golang.org,direct'
+[CI/govulncheck       ]   | GOROOT='/opt/hostedtoolcache/go/1.26.11/x64'
+[CI/govulncheck       ]   | GOSUMDB='sum.golang.org'
+[CI/govulncheck       ]   | GOTELEMETRY='local'
+[CI/govulncheck       ]   | GOTELEMETRYDIR='/root/.config/go/telemetry'
+[CI/govulncheck       ]   | GOTMPDIR=''
+[CI/govulncheck       ]   | GOTOOLCHAIN='auto'
+[CI/govulncheck       ]   | GOTOOLDIR='/opt/hostedtoolcache/go/1.26.11/x64/pkg/tool/linux_amd64'
+[CI/govulncheck       ]   | GOVCS=''
+[CI/govulncheck       ]   | GOVERSION='go1.26.11'
+[CI/govulncheck       ]   | GOWORK=''
+[CI/govulncheck       ]   | PKG_CONFIG='pkg-config'
+[CI/govulncheck       ]   | 
+[CI/govulncheck       ]   ❓  ::endgroup::
+[CI/govulncheck       ]   ✅  Success - Main actions/setup-go@v5 [5.253064525s]
+[CI/govulncheck       ]   ⚙  ::set-output:: cache-hit=true
+[CI/govulncheck       ]   ⚙  ::set-output:: go-version=1.26.11
+[CI/govulncheck       ]   ⚙  ::add-path:: /opt/hostedtoolcache/go/1.26.11/x64/bin
+[CI/govulncheck       ]   ⚙  ::add-path:: /root/go/bin
+[CI/govulncheck       ] ⭐ Run Main actions/cache@v4
+[CI/govulncheck       ]   🐳  docker cp src=/home/bunker-4e1b506a/.cache/act/actions-cache@v4/ dst=/var/run/act/actions/actions-cache@v4/
+[CI/govulncheck       ]   🐳  docker exec cmd=[/opt/acttoolcache/node/24.23.0/x64/bin/node /var/run/act/actions/actions-cache@v4/dist/restore/index.js] user= workdir=
+[CI/govulncheck       ]   | (node:90) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+[CI/govulncheck       ]   | (Use `node --trace-deprecation ...` to show where the warning was created)
+[CI/govulncheck       ]   | Cache not found for input keys: govulncheck-bin-v1.7.0-Linux-X64-go1.26.11
+[CI/govulncheck       ]   ✅  Success - Main actions/cache@v4 [722.819233ms]
+[CI/govulncheck       ] ⭐ Run Main Install pinned govulncheck v1.7.0 on cache miss
+[CI/govulncheck       ]   🐳  docker exec cmd=[bash -e /var/run/act/workflow/3] user= workdir=
+[CI/govulncheck       ]   | go: downloading golang.org/x/vuln v1.7.0
+[CI/govulncheck       ]   | go: downloading golang.org/x/telemetry v0.0.0-20260811182544-a038080d80e5
+[CI/govulncheck       ]   | go: downloading golang.org/x/mod v0.39.0
+[CI/govulncheck       ]   | go: downloading golang.org/x/tools v0.49.0
+[CI/govulncheck       ]   | go: downloading golang.org/x/sync v0.22.0
+[CI/govulncheck       ]   ✅  Success - Main Install pinned govulncheck v1.7.0 on cache miss [9.3439356s]
+[CI/govulncheck       ]   ⚙  ::add-path:: /root/.cache/govulncheck-bin/v1.7.0
+[CI/govulncheck       ] ⭐ Run Main Toolchain + scanner identity (verdict evidence)
+[CI/govulncheck       ]   🐳  docker exec cmd=[bash -e /var/run/act/workflow/4] user= workdir=
+[CI/govulncheck       ]   | go version go1.26.11 linux/amd64
+[CI/govulncheck       ]   | /root/.cache/govulncheck-bin/v1.7.0/govulncheck: go1.26.11
+[CI/govulncheck       ]   | 	path	golang.org/x/vuln/cmd/govulncheck
+[CI/govulncheck       ]   | 	mod	golang.org/x/vuln	v1.7.0	h1:4MQBuhmXbz2uepNJrf3v+aaZLGDqw1JluwYboegA1qg=
+[CI/govulncheck       ]   | 	dep	golang.org/x/mod	v0.39.0	h1:UF5zwQdCRRUpHfyPwr7d4UrGiVeldIsogtzWVnczL74=
+[CI/govulncheck       ]   | 	dep	golang.org/x/sync	v0.22.0	h1:SZjpbeLmrCk4xhRSZFNZW5gFUeCeFgjekvI/+gfScek=
+[CI/govulncheck       ]   | 	dep	golang.org/x/telemetry	v0.0.0-20260811182544-a038080d80e5	h1:ZUSxONxc981v7AW7QUg+I9WwZzSTTJ019ENBYr5pV/Q=
+[CI/govulncheck       ]   | 	dep	golang.org/x/tools	v0.49.0	h1:3NI7VXzL9+1WZD52Dx2ttoPwD5DWrFGpl9mFZDlmisI=
+[CI/govulncheck       ]   | 	build	-buildmode=exe
+[CI/govulncheck       ]   | 	build	-compiler=gc
+[CI/govulncheck       ]   | 	build	DefaultGODEBUG=cryptocustomrand=1,httpservecontentmaxranges=1,tlssecpmlkem=0,urlstrictcolons=0
+[CI/govulncheck       ]   | 	build	CGO_ENABLED=1
+[CI/govulncheck       ]   | 	build	CGO_CFLAGS=
+[CI/govulncheck       ]   | 	build	CGO_CPPFLAGS=
+[CI/govulncheck       ]   | 	build	CGO_CXXFLAGS=
+[CI/govulncheck       ]   | 	build	CGO_LDFLAGS=
+[CI/govulncheck       ]   | 	build	GOARCH=amd64
+[CI/govulncheck       ]   | 	build	GOOS=linux
+[CI/govulncheck       ]   | 	build	GOAMD64=v1
+[CI/govulncheck       ]   ✅  Success - Main Toolchain + scanner identity (verdict evidence) [115.541278ms]
+[CI/govulncheck       ] ⭐ Run Main govulncheck — source mode ./...
+[CI/govulncheck       ]   🐳  docker exec cmd=[bash -e /var/run/act/workflow/5] user= workdir=
+[CI/govulncheck       ]   | No vulnerabilities found.
+[CI/govulncheck       ]   ✅  Success - Main govulncheck — source mode ./... [5.205479897s]
+[CI/govulncheck       ] ⭐ Run Main Build schedulerd artifact (same job, same toolchain)
+[CI/govulncheck       ]   🐳  docker exec cmd=[bash -e /var/run/act/workflow/6] user= workdir=
+[CI/govulncheck       ]   | mkdir -p "bin"
+[CI/govulncheck       ]   | go build -ldflags "-s -w -X github.com/coding-hermes/scheduler/internal/version.Version=dev-052b5278 -X github.com/coding-hermes/scheduler/internal/version.Commit=052b5278 -X github.com/coding-hermes/scheduler/internal/version.BuildDate=2026-12-08T01:23:56Z" -o "bin/schedulerd" ./cmd/schedulerd/
+[CI/govulncheck       ] Reevaluate condition  due to cancellation
+[CI/govulncheck       ]   ❌  Failure - Main Build schedulerd artifact (same job, same toolchain) [614.544684ms]
+[CI/govulncheck       ] context canceled
+Get "http://%2Frun%2Fbunker%2F4e1b506a%2Fdocker.sock/v1.54/containers/17f58ea9a4f6f76f54fb255ffbfb492843680dea8f71e735fcbe6419ba4db7c2/archive?path=%2Fvar%2Frun%2Fact%2Fworkflow%2FSUMMARY.md": context canceled
+Get "http://%2Frun%2Fbunker%2F4e1b506a%2Fdocker.sock/v1.54/containers/17f58ea9a4f6f76f54fb255ffbfb492843680dea8f71e735fcbe6419ba4db7c2/archive?path=%2Fvar%2Frun%2Fact%2Fworkflow%2Fpathcmd.txt": context canceled
+[CI/govulncheck       ] Result condition keepStepRunning=false
+[CI/govulncheck       ] ⭐ Run Complete job
+[CI/govulncheck       ]   ❌  Failure - Complete job
+[CI/govulncheck       ] 🏁  Job failed
+Error: context canceled

@@ -1,0 +1,9 @@
+SELFTEST: PASS green-arm: green stub names config for both cases -> probe exits 0
+SELFTEST: PASS red-arm-A: silent-boot stub -> probe exits nonzero with diagnostic
+SELFTEST: PASS red-arm-B: bare-stack stub -> probe exits nonzero with diagnostic
+SELFTEST: PASS self-provision-arm: stub go builds fake binary -> probe proceeds past provisioning
+SELFTEST: PASS self-provision-arm: failing stub go -> probe exits 2 with step-naming diagnostic
+SELFTEST: PASS explicit-$1-arm: missing explicit path refused with PROBE-ERROR exit 2
+SELFTEST: PASS empty-$1-arm: empty $1 falls back to default path and self-provisions
+SELFTEST: RESULT total=7 pass=7 fail=0
+RC=0

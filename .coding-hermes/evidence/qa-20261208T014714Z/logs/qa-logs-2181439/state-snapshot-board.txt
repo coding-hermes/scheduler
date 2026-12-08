@@ -1,0 +1,4 @@
+./.coding-hermes/board/board.jsonl
+./.coding-hermes/board/events.jsonl
+./.coding-hermes/board/fixtures.jsonl
+./.coding-hermes/board/tasks.jsonl

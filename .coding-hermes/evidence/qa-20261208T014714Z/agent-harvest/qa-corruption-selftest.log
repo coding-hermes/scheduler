@@ -1,0 +1,7 @@
+SELFTEST: PASS arm=observed-refusal
+SELFTEST: PASS arm=silent-boot-misbehavior
+SELFTEST: PASS arm=build-gap
+SELFTEST: PASS arm=self-provision-and-bootstrap
+SELFTEST: PASS arm=timeout-misbehavior
+SELFTEST: RESULT=PASS arms=5
+RC=0

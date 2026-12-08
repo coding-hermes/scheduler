@@ -1,0 +1,34 @@
+PARENT_CAP=unlimited
+SUBSHELL_CAP=3145728
+CAP_EFFECTIVE=3145728 CAP_REQUESTED=3145728
+ok  	github.com/coding-hermes/scheduler/cmd/backfill-commit-signals	4.413s
+ok  	github.com/coding-hermes/scheduler/cmd/cooldown-residue	1.926s
+ok  	github.com/coding-hermes/scheduler/cmd/destaudit	0.429s
+ok  	github.com/coding-hermes/scheduler/cmd/migrate	0.005s
+?   	github.com/coding-hermes/scheduler/cmd/queueprobe	[no test files]
+ok  	github.com/coding-hermes/scheduler/cmd/reason-code-repair	0.906s
+?   	github.com/coding-hermes/scheduler/cmd/reconcile-ticks	[no test files]
+ok  	github.com/coding-hermes/scheduler/cmd/retention-deferrals	0.562s
+ok  	github.com/coding-hermes/scheduler/cmd/scheduler-dispatch	1.656s
+ok  	github.com/coding-hermes/scheduler/cmd/scheduler-query	13.200s
+ok  	github.com/coding-hermes/scheduler/cmd/schedulerd	31.626s
+ok  	github.com/coding-hermes/scheduler/internal/agentlog	0.703s
+ok  	github.com/coding-hermes/scheduler/internal/api	92.270s
+ok  	github.com/coding-hermes/scheduler/internal/blocks	0.167s
+ok  	github.com/coding-hermes/scheduler/internal/bus	5.312s
+ok  	github.com/coding-hermes/scheduler/internal/clock	0.703s
+ok  	github.com/coding-hermes/scheduler/internal/config	23.168s
+ok  	github.com/coding-hermes/scheduler/internal/cooldownaudit	0.475s
+ok  	github.com/coding-hermes/scheduler/internal/dashboard	68.756s
+ok  	github.com/coding-hermes/scheduler/internal/database	190.875s
+ok  	github.com/coding-hermes/scheduler/internal/docscheck	0.030s
+ok  	github.com/coding-hermes/scheduler/internal/execution	0.006s
+ok  	github.com/coding-hermes/scheduler/internal/foreman	28.937s
+ok  	github.com/coding-hermes/scheduler/internal/lanehook	19.991s
+ok  	github.com/coding-hermes/scheduler/internal/mcp	57.210s
+ok  	github.com/coding-hermes/scheduler/internal/remote	0.515s
+ok  	github.com/coding-hermes/scheduler/internal/scheduler	210.286s
+ok  	github.com/coding-hermes/scheduler/internal/sync	34.267s
+ok  	github.com/coding-hermes/scheduler/internal/target	0.002s
+ok  	github.com/coding-hermes/scheduler/internal/version	0.008s
+ok  	github.com/coding-hermes/scheduler/schemas/execution	0.059s

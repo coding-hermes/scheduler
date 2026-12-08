@@ -1,0 +1,11 @@
+PROBE: binary=bin/schedulerd
+PROBE: absent-config path=/tmp/tmp.cEwF8hsZ0e/absent/fleet.toml
+PROBE: invalid-config path=/tmp/tmp.cEwF8hsZ0e/invalid/fleet.toml
+PROBE: case=absent-config running schedulerd...
+  daemon: 2026/12/07 20:45:34 FATAL: foreman routing policy: stat /tmp/tmp.cEwF8hsZ0e/absent/fleet.toml: no such file or directory
+PROBE: PASS case=absent-config — exit=1 with a diagnostic naming the config path
+PROBE: case=invalid-config running schedulerd...
+  daemon: 2026/12/07 20:45:34 FATAL: foreman routing policy: decode config /tmp/tmp.cEwF8hsZ0e/invalid/fleet.toml: toml: line 2: expected '.' or ']' to end table name, but got '\n' instead
+PROBE: PASS case=invalid-config — exit=1 with a diagnostic naming the config path
+PROBE: RESULT=PASS — both error paths fail loudly and name the config binary=bin/schedulerd
+RC=0

@@ -1,0 +1,6 @@
+COLLECT-ADOPT reason=recent tick-death-orphan agent=4e1b506a new_tick_pid=3340047
+EVIDENCE-DIR=/home/kara/.hermes/qa/evidence/scheduler/qa-20261208T014714Z
+EVIDENCE-LOGS=/home/kara/.hermes/qa/evidence/scheduler/qa-20261208T014714Z/logs
+EVIDENCE-SHA256=73492ddb5889e43829ee258ee16198cd471ddeb2ceffa5e017ef475695bb9f1e EVIDENCE-ROWS=30
+→ QA collect complete — evidence: /home/kara/.hermes/cache/scratch/coding-hermes-scheduler-qa-2026-12-08-00-26-22/bunker-evidence.jsonl
+COLLECTED agent=4e1b506a rows=26 evidence=/home/kara/.hermes/cache/scratch/coding-hermes-scheduler-qa-2026-12-08-00-26-22/bunker-evidence.jsonl

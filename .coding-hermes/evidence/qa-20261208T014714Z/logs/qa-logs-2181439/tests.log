@@ -1,0 +1,31 @@
+ok  	github.com/coding-hermes/scheduler/cmd/backfill-commit-signals	4.208s
+ok  	github.com/coding-hermes/scheduler/cmd/cooldown-residue	2.520s
+ok  	github.com/coding-hermes/scheduler/cmd/destaudit	0.786s
+ok  	github.com/coding-hermes/scheduler/cmd/migrate	0.015s
+?   	github.com/coding-hermes/scheduler/cmd/queueprobe	[no test files]
+ok  	github.com/coding-hermes/scheduler/cmd/reason-code-repair	1.318s
+?   	github.com/coding-hermes/scheduler/cmd/reconcile-ticks	[no test files]
+ok  	github.com/coding-hermes/scheduler/cmd/retention-deferrals	0.884s
+ok  	github.com/coding-hermes/scheduler/cmd/scheduler-dispatch	2.090s
+ok  	github.com/coding-hermes/scheduler/cmd/scheduler-query	13.803s
+ok  	github.com/coding-hermes/scheduler/cmd/schedulerd	38.274s
+ok  	github.com/coding-hermes/scheduler/internal/agentlog	0.718s
+ok  	github.com/coding-hermes/scheduler/internal/api	253.186s
+ok  	github.com/coding-hermes/scheduler/internal/blocks	0.097s
+ok  	github.com/coding-hermes/scheduler/internal/bus	5.466s
+ok  	github.com/coding-hermes/scheduler/internal/clock	0.700s
+ok  	github.com/coding-hermes/scheduler/internal/config	13.583s
+ok  	github.com/coding-hermes/scheduler/internal/cooldownaudit	0.352s
+ok  	github.com/coding-hermes/scheduler/internal/dashboard	158.433s
+ok  	github.com/coding-hermes/scheduler/internal/database	354.970s
+ok  	github.com/coding-hermes/scheduler/internal/docscheck	0.003s
+ok  	github.com/coding-hermes/scheduler/internal/execution	0.005s
+ok  	github.com/coding-hermes/scheduler/internal/foreman	39.083s
+ok  	github.com/coding-hermes/scheduler/internal/lanehook	247.266s
+ok  	github.com/coding-hermes/scheduler/internal/mcp	167.812s
+ok  	github.com/coding-hermes/scheduler/internal/remote	0.708s
+ok  	github.com/coding-hermes/scheduler/internal/scheduler	349.774s
+ok  	github.com/coding-hermes/scheduler/internal/sync	90.615s
+ok  	github.com/coding-hermes/scheduler/internal/target	0.069s
+ok  	github.com/coding-hermes/scheduler/internal/version	0.015s
+ok  	github.com/coding-hermes/scheduler/schemas/execution	0.384s

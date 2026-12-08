@@ -1,0 +1,11 @@
+HARNESS-COMPOSE=ok
+HARNESS_NODE=ok
+teardown project=scheduler: removed compose leftovers before the docker legs:
+teardown: rm battery container 17f58ea9a4f6
+teardown: rm battery container 73db0388d2b7
+teardown: rm battery container 77004c3633de
+teardown: rm battery container 77c82c4c39eb
+teardown: rm battery container b37373d01453
+teardown: rm battery container c13b8be3b724
+teardown: rm battery container debb952dcc15
+CELLS-DONE

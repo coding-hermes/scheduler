@@ -1,0 +1,16 @@
+agent=4e1b506a
+server=bunker-drs-01
+evidence=/home/kara/.hermes/cache/scratch/coding-hermes-scheduler-qa-2026-12-08-00-26-22/bunker-evidence.jsonl
+launched=2026-12-08T00:34:11Z
+keep=0
+project=scheduler
+phase=launched
+target=scheduler
+runner=scheduler-qa
+identity_source=origin-remote
+repo=/home/kara/coding-hermes-scheduler/coding-herms-scheduler
+tmpdir=/home/bunker-4e1b506a/.bunker-qa/tmp
+tmp_filesystem=/dev/nvme0n1p3
+tmp_available_bytes=1737219796992
+tested_sha=036f9ea4c71e48a83cbc60d7025f28fd9c752ff2
+tested_dirty=1

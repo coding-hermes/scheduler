@@ -1,0 +1,2 @@
+./docs/evidence/sched-shutdown-001-foreman-verification.jsonl
+./ops/ci-fixture-board.jsonl
