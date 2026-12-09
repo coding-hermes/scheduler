@@ -1,5 +1,7 @@
 # SCHED-GAP-16929 ops remeasure — coding-hermes-scheduler-ops-2026-12-09-21-36-28
 
+CORRECTION: The analysis below overstates the evidence. The volume census is a point-in-time stock, not proof of the source of disk growth or of the historical 101 GB delta. Docker's reclaimable designation and no current container reference do not establish ownership, abandonment, or regenerability. Only one runner volume's labels were inspected; the 14-volume total, ownership, and ability to regenerate the entire pool were not verified. A past sibling commit and load average do not prove an active wave. The cron's earlier OK status does not establish free space at its sample time, nor does it prove the durability criterion including idempotence. Criterion 4 remains unproven; criterion 2 is partially verified only. Do not execute the deletion commands below: pool regenerability is unproven and the destructive action was denied by the unattended consent gate. No reclaim was performed.
+
 Lane: coding-hermes-scheduler-ops. Published base this fire: `origin/main` = `8d39f988`
 (fetched, rc=0). All commands below are quoted as run; everything read-only. No lane was
 disabled or parked, `scheduler.db` was not touched, nothing was deleted.
