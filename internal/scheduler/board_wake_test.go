@@ -927,3 +927,69 @@ func TestBoardWake_ElapsedCooldownWakeStillAdmits(t *testing.T) {
 		t.Fatalf("an ON-SCHEDULE wake admission recorded cooldown_remaining_s=%.0f, want 0", remaining)
 	}
 }
+
+// TestBoardWake_Stale429CannotAdmitOtherLane combines a real wake with stale retry history.
+func TestBoardWake_Stale429CannotAdmitOtherLane(t *testing.T) {
+	db := newTestDB(t)
+	satWD, _ := gap1660BoardDir(t, `{"id":"S1","status":"pending","title":"satellite work"}`)
+	taskWD, taskBoard := gap1660BoardDir(t, `{"id":"T1","status":"pending","title":"wake target work"}`)
+
+	if _, err := db.Exec(`INSERT INTO namespaces (id, weight, max_concurrent, admission_mode) VALUES ('gap16928-ns', 10, 0, 'cooldown')`); err != nil {
+		t.Fatal(err)
+	}
+
+	const sat, wakeLane = "gap16928coollane", "gap16928wakelane"
+	// The satellite: cooldown-mode builder, 3600s cooldown, last tick 5
+	// minutes ago — 3300s of its cooldown are still live.
+	insertGap1660Project(t, db, sat, satWD, 3600, database.AdmissionModeCooldown)
+	gap1660SetLastCompleted(t, db, sat, 5*time.Minute)
+	// A stale 429 must not turn another lane's wake into a retry entitlement.
+	nowTime := time.Now().UTC()
+	for _, row := range []struct{ id, status, stamp, errText string }{
+		{"stale-429", "deferred", nowTime.Add(-48 * time.Hour).Format(time.RFC3339), gatewayRateLimitedStamp},
+		{"recent-complete", "completed", nowTime.Add(-5 * time.Minute).Format(time.RFC3339), ""},
+	} {
+		if _, err := db.Exec(`INSERT INTO ticks (id,project_name,status,spawned_at,completed_at,created_at,error) VALUES (?,?,?,?,?,?,?)`, row.id, sat, row.status, row.stamp, row.stamp, row.stamp, row.errText); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// The wake target: tasks mode, board with work, cooldown long elapsed.
+	// A RUNNING tick row keeps it out of the forced pass (running lanes are
+	// never re-packed), so the satellite is the pass's only candidate — the
+	// deterministic consumer of the stamp.
+	insertGap1660Project(t, db, wakeLane, taskWD, 90, database.AdmissionModeTasks)
+	gap1660SetLastCompleted(t, db, wakeLane, 24*time.Hour)
+	now := time.Now().UTC().Format(time.RFC3339)
+	if _, err := db.Exec(`INSERT INTO ticks (id, project_name, status, created_at) VALUES (?, ?, 'running', ?)`,
+		"gap16928-wake-running", wakeLane, now); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`UPDATE projects SET namespace_id = 'gap16928-ns' WHERE name IN (?, ?)`, sat, wakeLane); err != nil {
+		t.Fatal(err)
+	}
+
+	l, w := gap16928NSLoopAndWatcher(t, db)
+	defer l.Stop()
+	defer w.Stop()
+
+	gap1660WakeNow(t, w, wakeLane, taskWD, taskBoard)
+
+	deadline := time.Now().Add(3 * time.Second)
+	for l.LastEvalTime().IsZero() && time.Now().Before(deadline) {
+		time.Sleep(20 * time.Millisecond)
+	}
+	if l.LastEvalTime().IsZero() {
+		t.Fatal("wake did not trigger evaluation")
+	}
+	time.Sleep(300 * time.Millisecond)
+
+	if wakes := wakeEvents(t, db); len(wakes) == 0 {
+		t.Fatal("no board_wake event recorded — the wake never fired, so the assertion below would be vacuous")
+	}
+
+	if reasons := gap1660TickReasons(t, db, sat); len(reasons) != 2 {
+		t.Fatalf("cooldown satellite admitted %d tick(s) from a board write on ANOTHER lane (admit_reasons=%v, its own row carried 3300s of live cooldown) — a board write may not admit a cooldown lane ahead of its cooldown (SCHED-GAP-16928)",
+			len(reasons), reasons)
+	}
+}
