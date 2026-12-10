@@ -139,11 +139,12 @@ func loadGatewayRateLimitedRetries(db *sql.DB) map[string]gatewayRateLimitedRetr
 	// Only lanes with a gateway deferral can possibly produce an entry. Still
 	// inspect every terminal row in those lanes, including malformed stamps.
 	rows, err := db.Query(`SELECT t.project_name, t.completed_at,
-       CASE WHEN t.status='deferred' AND substr(COALESCE(t.error,''),1,21)='gateway_rate_limited:' THEN 1 ELSE 0 END
+       CASE WHEN t.status='deferred' AND substr(COALESCE(t.error,''),1,length(?))=? THEN 1 ELSE 0 END
  FROM ticks t JOIN projects p ON p.name=t.project_name
  WHERE p.enabled=1 AND t.status IN ('completed','failed','timeout','aborted','deferred')
  AND t.project_name IN (SELECT candidate.project_name FROM ticks candidate
-   WHERE candidate.status='deferred' AND substr(COALESCE(candidate.error,''),1,21)='gateway_rate_limited:')`)
+   WHERE candidate.status='deferred' AND substr(COALESCE(candidate.error,''),1,length(?))=?)`,
+		gatewayRateLimitedMarker, gatewayRateLimitedMarker, gatewayRateLimitedMarker, gatewayRateLimitedMarker)
 	if err != nil {
 		log.Printf("GATEWAY-RETRY: lookup failed: %v", err)
 		return out
