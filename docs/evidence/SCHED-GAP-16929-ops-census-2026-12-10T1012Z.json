@@ -1,0 +1,125 @@
+{
+  "schema": "coding-hermes-ops/host-census/v1",
+  "measured_at_utc": "2026-12-10T10:12:27Z",
+  "measured_by": "coding-hermes-scheduler-ops-2026-12-10-10-01-14",
+  "host": "karaHermes-mde-7840hs",
+  "board": {
+    "repo": "/home/kara/coding-hermes-scheduler/coding-herms-scheduler",
+    "tip": "ca554fae",
+    "tip_full": "ca554faeb54a8637114f3e89a52e0968d37e3927",
+    "base_tree": "65f32ece7911fc8ec3886d6299579abb99bcf494",
+    "counts": {"pending": 83, "blocked": 12, "complete": 936, "in_progress": 0}
+  },
+  "root_fs": {
+    "device": "/dev/nvme0n1p2",
+    "command": "df -Pk / | tail -1",
+    "samples_5": [
+      {"used_kb": 1574940100, "avail_kb": 248064224, "cap": "87%"},
+      {"used_kb": 1574942368, "avail_kb": 248061956, "cap": "87%"},
+      {"used_kb": 1574944412, "avail_kb": 248059912, "cap": "87%"},
+      {"used_kb": 1574706572, "avail_kb": 248297752, "cap": "87%"},
+      {"used_kb": 1574707728, "avail_kb": 248296596, "cap": "87%"}
+    ],
+    "free_pct_final": 12.93,
+    "avail_gib_final": 236.8,
+    "criterion_3_threshold_pct": 20.0,
+    "criterion_3": "FAIL",
+    "trajectory": [
+      {"at": "2026-12-09T21:36Z", "free_pct": 14.1},
+      {"at": "2026-12-10T02:08Z", "free_pct": 11.4},
+      {"at": "2026-12-10T08:08Z", "free_pct": 10.80, "avail_kb": 207482932},
+      {"at": "2026-12-10T10:12Z", "free_pct": 12.93, "avail_kb": 248296596}
+    ]
+  },
+  "home_kara_census_gib": {
+    "command": "timeout 300 du -xhd1 /home/kara | sort -h | tail -14",
+    "note": "top-14 of the depth-1 listing; the trailing total line was not retained, use df used_kb as the authoritative root total",
+    "dust": 1.0,
+    "entries": {
+      "/home/kara/worktrees": 85,
+      "/home/kara/.local": 81,
+      "/home/kara/.lmstudio": 71,
+      "/home/kara/.cache": 50,
+      "/home/kara/dexdat-memory": 45,
+      "/home/kara/fleet-image": 23,
+      "/home/kara/scratch": 17,
+      "/home/kara/comfy": 17,
+      "/home/kara/duckbrain": 14,
+      "/home/kara/duckbrain-backups": 14,
+      "/home/kara/worktree-hygiene": 13,
+      "/home/kara/.sabnzbd": 13,
+      "/home/kara/go": 11,
+      "/home/kara/.duckbrain-live": 9.2
+    }
+  },
+  "var_census_gib": {
+    "command": "timeout 200 du -xhd1 /var | sort -h | tail -8",
+    "total": 70,
+    "previous_total_at_2026-12-10T08:08Z": 113,
+    "entries": {"/var/log": 33, "/var/tmp": 28, "/var/lib": 6.5, "/var/backups": 0.93, "/var/cache": 0.88, "/var/crash": 0.6, "/var/snap": 0.011}
+  },
+  "gocache": {
+    "command": "du -x -sh /home/kara/.cache/go-build",
+    "gib": 8.1,
+    "bound_gib": 40,
+    "criterion_1_gocache_arm": "MET",
+    "previous": [{"at": "2026-12-09", "gib": 1.6}, {"at": "2026-12-10T08:08Z", "gib": 8.0}]
+  },
+  "worktrees": {
+    "root": "/home/kara/worktrees",
+    "dirs": 714,
+    "du_gib_sh": 87,
+    "du_gib_xhd1": 85,
+    "distinct_parent_repos": 47,
+    "previous": {"at": "2026-12-09", "dirs": 786, "gib": 72},
+    "scheduler_repo_subset": {
+      "scope": "worktrees registered to coding-herms-scheduler that exist under /home/kara/worktrees",
+      "total": 62,
+      "ahead0": 43,
+      "clean_worktree": 51,
+      "no_ignored_or_untracked": 18,
+      "content_identical_to_current_base_tree": 0,
+      "all_reap_law_arms": 0,
+      "merged_and_clean": {"count": 40, "gib": 1.2},
+      "finding": "the reap law's content_identical arm compares each HEAD tree to the CURRENT origin/main tree, which no branch merged at an older base can satisfy; the arm is inert by construction, and the strictly eligible set for this repo is 0 trees. Even the looser merged+clean set is only 1.2 GiB, so deleting this repo's trees cannot move the pool."
+    },
+    "stale_admin_entries": {"command": "git worktree prune --dry-run -v", "lines": 8}
+  },
+  "backup_cycle": {
+    "stage_root": "/var/tmp/hermes-backup-stage",
+    "stage_bytes_now": 4096,
+    "stage_gib_at_2026-12-10T08:08Z": 44,
+    "stage_dir_mtime_local": "2026-12-10T03:41",
+    "lock_file_bytes": 0,
+    "producer_processes": 0,
+    "probe": "pgrep -af 'backup-tiered-v3|staging-reaper' -> no rows",
+    "verdict": "the 00:00 cycle finished at 03:41 local, well before the 06:00 slot; its own start-of-run wipe released the 44 GiB staging copies. No cycle was missed.",
+    "reaper": "staging-reaper.service ran 05:00:01 -> 05:00:33 local (journal), finished OK"
+  },
+  "schedulerd": {
+    "unit": "coding-hermes-scheduler.service (systemctl --user)",
+    "active": "active",
+    "pid": 1023023,
+    "nrestarts": 0,
+    "listen": "127.0.0.1:9090",
+    "health_http": 200,
+    "note": "an earlier probe used the SYSTEM scope (systemctl is-active schedulerd -> inactive) and read as a fault; the unit is a USER unit and was never down. Corrected here so no later fire repeats the false alarm.",
+    "last_status_probe": {"active_projects": 214, "active_ticks": 13}
+  },
+  "crons": {
+    "gocache_guard": {"id": "ed496c069c41", "name": "GOCACHE headroom bound (SCHED-GAP-16929)", "script": "gocache-headroom-guard.sh", "schedule": "0 */4 * * *", "enabled": true, "last_run": "2026-12-10T04:00:25", "last_status": "error", "failure_streak": 3, "last_error": "DISK ALERT: root free 13% (floor 15%) after gocache trim 7GB->7GB; gocache bound 40GB", "reading": "the job is not broken: trim is idempotent (7GB->7GB) and it exits 1 by design when root free is under 15%. It is telling the truth about the disk."},
+    "worktree_hygiene_weekly": {"id": "9a718ab9e0d4", "schedule": "every sunday 4am", "last_run": "2026-12-06T04:09:27", "last_status": "ok"},
+    "worktree_compact": {"id": "6e3f894d46bf", "schedule": "every day at 9:30am", "last_run": "2026-12-09T09:30:44", "last_status": "ok"},
+    "reading": "a scheduled reaper exists (criterion 2 worktree arm is not absent), but a weekly cadence against a pool that grew 72->87 GiB in ~2 days cannot hold the line; cadence, not existence, is the gap"
+  },
+  "unmeasured": [
+    "/var/lib/docker (root-only; no non-interactive sudo probe available this fire)",
+    "per-directory delta against a prior machine-readable baseline: THIS FILE IS THE FIRST one, so the next fire is the first that can compute a real delta",
+    "/home/kara total: only the top-14 depth-1 entries were retained"
+  ],
+  "regenerability": {
+    "worktrees": "regenerable from their branches; merged+clean subset verified ahead=0 and ancestor of origin/main before any removal",
+    "gocache": "regenerable (go build cache)",
+    "backup_stage": "owned by the 00:00 cycle; not touched by this fire"
+  }
+}
