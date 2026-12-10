@@ -150,7 +150,7 @@ func (c *Client) SetAgentIdentity(agentID string, key ed25519.PrivateKey) {
 	if c == nil {
 		return
 	}
-	if strings.TrimSpace(agentID) == "" || len(key) != ed25519.PrivateKeySize {
+	if strings.TrimSpace(agentID) == "" || len(key) != ed25519.PrivateKeySize || !bytes.Equal(key, ed25519.NewKeyFromSeed(key[:ed25519.SeedSize])) {
 		c.inboxAgentID = ""
 		c.agentKey = nil
 		return

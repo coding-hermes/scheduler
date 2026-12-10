@@ -273,7 +273,7 @@ func TestDocsSynthesizedDirectivePinnedToMeasuredDryRun(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	code := runAt([]string{
 		"auger", "--lane", "docs", "--board", "/srv/b",
-		"--corr-id", "q-docs-synthesis", "--scheduler-id", "sched-docs", "--dry-run",
+		"--corr-id", "0190a000-0000-7000-8000-000000000004", "--scheduler-id", "sched-docs", "--dry-run",
 	}, &stdout, &stderr, func() time.Time { return time.Unix(0, 0) })
 	if code != 0 {
 		t.Fatalf("synthesized-directive dry run exit %d, want 0\nstderr=%s", code, stderr.String())

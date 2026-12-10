@@ -90,9 +90,8 @@ flags:
   --lane <lane>          lane whose work this is (required)
   --board <ref>          board reference the agent resolves (path, or path@host)
   --workdir <ref>        workdir reference the agent resolves
-  --corr-id <id>         correlation id (default: minted unique; reused as the
-                         relay's request id + idempotency key, so retrying the
-                         SAME id is safe)
+  --corr-id <id>         canonical UUIDv7 attempt ID (default: minted unique);
+                         reused for correlation and idempotency on retries
   --text <directive>     what the node's harness is asked to carry (inline).
                          Without --text and --text-file the CLI synthesizes
                          [Scheduler dispatch] Carry out lane "<lane>" using
@@ -104,10 +103,10 @@ flags:
   --scheduler-id <id>    sender identity (env SCHEDULER_ID; default %s)
   --reply-to <id>        reply inbox identity (env CRIER_REPLY_TO; config [crier].reply_to)
   --config <path>        TOML config file (env SCHEDULER_CONFIG)
-  --dry-run              print the endpoint + exact body, send nothing
+  --dry-run              print a representative body for a new attempt, send nothing
   --json                 print the receipt as JSON
 
-env: CRIER_URL, CRIER_AUTH_TOKEN (the credential — never a flag), SCHEDULER_ID, CRIER_REPLY_TO, SCHEDULER_CONFIG
+env: CRIER_URL, CRIER_AUTH_TOKEN, CRIER_AGENT_ID, CRIER_AGENT_KEY_FILE, SCHEDULER_ID, CRIER_REPLY_TO, SCHEDULER_CONFIG
 
 exit: 0 accepted; 1 not accepted (refused / unknown target / unreachable); 2 usage
 `, defaultRelayURL, defaultSchedulerID())
@@ -200,8 +199,29 @@ func runAt(argv []string, stdout, stderr io.Writer, now func() time.Time) int {
 	// Reuse the rendered correlation id so a retry of this exact command is
 	// the SAME idempotency key (one key, one message).
 	item.CorrID = corr
+	var rendered struct {
+		Payload struct {
+			RunID string `json:"run_id"`
+		} `json:"payload"`
+	}
+	if err := json.Unmarshal(body, &rendered); err != nil {
+		return 1
+	}
+	item.RunID = rendered.Payload.RunID
 
 	client := bus.NewClient(true, url, token, sfid, bus.WithClock(func() time.Time { return dispatchNow }))
+	identity := strings.TrimSpace(envOr("CRIER_AGENT_ID"))
+	keyPath := strings.TrimSpace(envOr("CRIER_AGENT_KEY_FILE"))
+	if identity == "" || keyPath == "" {
+		_, _ = fmt.Fprintln(stderr, "scheduler-dispatch: CRIER_AGENT_ID and CRIER_AGENT_KEY_FILE are required")
+		return 1
+	}
+	key, keyErr := bus.LoadAgentKeyFile(keyPath)
+	if keyErr != nil {
+		_, _ = fmt.Fprintln(stderr, "scheduler-dispatch: invalid or unreadable signing key")
+		return 1
+	}
+	client.SetAgentIdentity(identity, key)
 	receipt, err := client.Dispatch(context.Background(), agent, item)
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "scheduler-dispatch: NOT dispatched: %v\n", err)

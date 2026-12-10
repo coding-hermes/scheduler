@@ -34,6 +34,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 type liveRelay struct {
@@ -136,13 +138,18 @@ func TestLiveDispatchHandsAWorkItemToAnAgentInbox(t *testing.T) {
 		}
 	})
 
+	corrID, err := uuid.NewV7()
+	if err != nil {
+		t.Fatalf("generate correlation id: %v", err)
+	}
+
 	// 2 · Dispatch a work item through the SHIPPED bus client.
 	client := NewClient(true, relay.url, relay.token, "live-proof-sched")
 	item := WorkItem{
 		Lane:    "sched-dispatch-proof",
 		Board:   "/home/kara/auger/.coding-hermes/board/tasks.jsonl",
 		Workdir: "/home/kara/auger",
-		CorrID:  fmt.Sprintf("q-live-proof-%d", time.Now().UnixNano()),
+		CorrID:  corrID.String(),
 	}
 	receipt, err := client.Dispatch(context.Background(), agentID, item)
 	if err != nil {

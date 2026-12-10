@@ -205,11 +205,18 @@ func (p *SlotPool) dispatchRemote(ctx context.Context, proj PackedProject, tickI
 	// the near end is still waiting for.
 	timeout := p.spawner.effectiveTickTimeout(proj)
 
+	runID, err := bus.NewDispatchRunID()
+	if err != nil {
+		return nil, fmt.Errorf("mint dispatch run identity: %w", err)
+	}
 	item := bus.WorkItem{
+		CorrID:  runID,
+		RunID:   runID,
 		Lane:    proj.Name,
 		Board:   board,
 		Workdir: workdir,
-		CorrID:  client.NextCorrID(),
+		// BuildDispatch mints a UUIDv7 attempt identity; use it as the
+		// correlation and idempotency key throughout the dispatch path.
 		// The scheduler's OWN inbox: the proven fleet dispatcher answers
 		// payload.reply_to, so naming ourselves is what makes the reply
 		// arrive where the correlation id can be matched.

@@ -23,7 +23,7 @@ func TestDispatchToUsesExplicitBaseURL(t *testing.T) {
 	defer configured.Close()
 
 	c := newDispatchClient(t, configured.URL)
-	item := WorkItem{Lane: "helix", Workdir: "/tmp/helix", CorrID: "q-explicit-1"}
+	item := WorkItem{Lane: "helix", Workdir: "/tmp/helix", CorrID: "0190a000-0000-7000-8000-000000000001"}
 
 	if _, err := c.DispatchTo(context.Background(), explicit.URL, "helix-agent", item); err != nil {
 		t.Fatalf("DispatchTo(explicit): %v", err)

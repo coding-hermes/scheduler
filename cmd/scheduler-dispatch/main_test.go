@@ -2,17 +2,36 @@ package main
 
 import (
 	"bytes"
+	"crypto/ed25519"
+	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
+	"encoding/pem"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
 )
+
+func setTestIdentity(t *testing.T) {
+	t.Helper()
+	priv := ed25519.NewKeyFromSeed(make([]byte, ed25519.SeedSize))
+	der, err := x509.MarshalPKCS8PrivateKey(priv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "key.pem")
+	if err := os.WriteFile(path, pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der}), 0600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("CRIER_AGENT_ID", "scheduler-sched-cli")
+	t.Setenv("CRIER_AGENT_KEY_FILE", path)
+}
 
 func TestSplitPositionalsKeepsFlagValuesOutOfThePositionals(t *testing.T) {
 	cases := []struct {
@@ -76,7 +95,7 @@ func TestRunDryRunRendersTheWireBodyWithoutSending(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	code := run([]string{
 		"agent-7", "--lane", "auger", "--board", "/b/tasks.jsonl", "--workdir", "/w",
-		"--corr-id", "q-cli-1", "--url", srv.URL, "--scheduler-id", "sched-cli", "--reply-to", "sched-inbox", "--dry-run",
+		"--corr-id", "0190a000-0000-7000-8000-000000000005", "--url", srv.URL, "--scheduler-id", "sched-cli", "--reply-to", "sched-inbox", "--dry-run",
 	}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("exit %d, want 0\nstderr=%s", code, stderr.String())
@@ -88,7 +107,7 @@ func TestRunDryRunRendersTheWireBodyWithoutSending(t *testing.T) {
 	if !strings.Contains(out, "POST "+srv.URL+"/agents/agent-7/inbox") {
 		t.Errorf("dry run does not name the endpoint:\n%s", out)
 	}
-	if !strings.Contains(out, "q-cli-1") {
+	if !strings.Contains(out, "0190a000-0000-7000-8000-000000000005") {
 		t.Errorf("dry run does not carry the correlation id:\n%s", out)
 	}
 	body := out[strings.Index(out, "body: ")+len("body: "):]
@@ -105,8 +124,8 @@ func TestRunDryRunRendersTheWireBodyWithoutSending(t *testing.T) {
 	if req.Sender != "scheduler-sched-cli" {
 		t.Errorf("sender = %q", req.Sender)
 	}
-	if req.RequestID != "q-cli-1" || req.IdempotencyKey != "q-cli-1" {
-		t.Errorf("correlation carriers = %q / %q, want q-cli-1 on both", req.RequestID, req.IdempotencyKey)
+	if req.RequestID != "0190a000-0000-7000-8000-000000000005" || req.IdempotencyKey != "0190a000-0000-7000-8000-000000000005" {
+		t.Errorf("correlation carriers = %q / %q, want 0190a000-0000-7000-8000-000000000005 on both", req.RequestID, req.IdempotencyKey)
 	}
 	if req.Payload["lane"] != "auger" || req.Payload["board"] != "/b/tasks.jsonl" || req.Payload["workdir"] != "/w" {
 		t.Errorf("payload = %v", req.Payload)
@@ -117,6 +136,7 @@ func TestRunDryRunRendersTheWireBodyWithoutSending(t *testing.T) {
 }
 
 func TestRunAcceptedDispatchPrintsReceipt(t *testing.T) {
+	setTestIdentity(t)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/agents/agent-7/inbox" {
 			t.Errorf("deliver path = %s", r.URL.Path)
@@ -144,6 +164,7 @@ func TestRunAcceptedDispatchPrintsReceipt(t *testing.T) {
 }
 
 func TestRunRefusedDispatchExitsOne(t *testing.T) {
+	setTestIdentity(t)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNotFound)
 		_, _ = w.Write([]byte(`{"error":"agent not found: \"agent-7\""}`))
@@ -172,7 +193,7 @@ func TestRunDirectiveReachesTheWireAsTextB64(t *testing.T) {
 	const directive = "read the board, pick the top open row, work it"
 	code := run([]string{
 		"agent-7", "--lane", "code-factory", "--board", "/b/tasks.jsonl",
-		"--corr-id", "q-cli-text", "--scheduler-id", "sched-cli", "--reply-to", "sched-inbox",
+		"--corr-id", "0190a000-0000-7000-8000-000000000006", "--scheduler-id", "sched-cli", "--reply-to", "sched-inbox",
 		"--text", directive, "--dry-run",
 	}, &stdout, &stderr)
 	if code != 0 {
@@ -255,7 +276,7 @@ func TestRunTextFileIsTheDocumentedCarrierForALongPrompt(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	code := run([]string{
 		"agent-7", "--lane", "code-factory", "--board", "/b/tasks.jsonl",
-		"--corr-id", "q-cli-file", "--scheduler-id", "sched-cli", "--reply-to", "sched-inbox",
+		"--corr-id", "0190a000-0000-7000-8000-000000000007", "--scheduler-id", "sched-cli", "--reply-to", "sched-inbox",
 		"--text-file", p, "--dry-run",
 	}, &stdout, &stderr)
 	if code != 0 {
@@ -325,6 +346,7 @@ func TestRunReplyTargetUsesFlagThenEnvThenConfig(t *testing.T) {
 }
 
 func TestRunBuildsCorrelatableDispatchWithRenderedDirective(t *testing.T) {
+	setTestIdentity(t)
 	var wireBody []byte
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		wireBody, _ = io.ReadAll(r.Body)
@@ -336,7 +358,7 @@ func TestRunBuildsCorrelatableDispatchWithRenderedDirective(t *testing.T) {
 	args := make([]string, 0, 16)
 	args = append(args,
 		"agent-7", "--lane", "auger", "--board", "/b/tasks.jsonl",
-		"--workdir", "/w", "--corr-id", "q-fields-1", "--reply-to", "scheduler-inbox",
+		"--workdir", "/w", "--corr-id", "0190a000-0000-7000-8000-000000000008", "--reply-to", "scheduler-inbox",
 		"--scheduler-id", "sched-cli", "--url", srv.URL,
 	)
 	now := func() time.Time { return time.Unix(0, 0) }
@@ -349,9 +371,21 @@ func TestRunBuildsCorrelatableDispatchWithRenderedDirective(t *testing.T) {
 		t.Fatalf("dry run exit %d: %s", code, dryErr.String())
 	}
 	dryBody := strings.TrimSpace(dryOut.String()[strings.Index(dryOut.String(), "body: ")+len("body: "):])
-	t.Logf("rendered body: %s", dryBody)
-	if string(wireBody) != dryBody {
-		t.Fatalf("dry-run body differs from wire body:\nwire=%s\ndry=%s", wireBody, dryBody)
+	var wire, dry map[string]any
+	if err := json.Unmarshal(wireBody, &wire); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal([]byte(dryBody), &dry); err != nil {
+		t.Fatal(err)
+	}
+	// A caller-supplied correlation ID is also the run ID on both paths.
+	wp := wire["payload"].(map[string]any)
+	dp := dry["payload"].(map[string]any)
+	if wp["run_id"] != wp["corr_id"] || dp["run_id"] != dp["corr_id"] {
+		t.Fatalf("run IDs must match correlation IDs: wire=%v dry=%v", wp, dp)
+	}
+	if !reflect.DeepEqual(wire, dry) {
+		t.Fatal("dry-run and wire fields differ")
 	}
 	var req struct {
 		Payload map[string]any `json:"payload"`

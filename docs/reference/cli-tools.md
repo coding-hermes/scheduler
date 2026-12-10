@@ -681,9 +681,8 @@ flags:
   --lane <lane>          lane whose work this is (required)
   --board <ref>          board reference the agent resolves (path, or path@host)
   --workdir <ref>        workdir reference the agent resolves
-  --corr-id <id>         correlation id (default: minted unique; reused as the
-                         relay's request id + idempotency key, so retrying the
-                         SAME id is safe)
+  --corr-id <id>         canonical UUIDv7 attempt ID (default: minted unique);
+                         reused for correlation and idempotency on retries
   --text <directive>     what the node's harness is asked to carry (inline).
                          Without --text and --text-file the CLI synthesizes
                          [Scheduler dispatch] Carry out lane "<lane>" using
@@ -695,10 +694,10 @@ flags:
   --scheduler-id <id>    sender identity (env SCHEDULER_ID; default karaHermes-mde-7840hs)
   --reply-to <id>        reply inbox identity (env CRIER_REPLY_TO; config [crier].reply_to)
   --config <path>        TOML config file (env SCHEDULER_CONFIG)
-  --dry-run              print the endpoint + exact body, send nothing
+  --dry-run              print a representative body for a new attempt, send nothing
   --json                 print the receipt as JSON
 
-env: CRIER_URL, CRIER_AUTH_TOKEN (the credential — never a flag), SCHEDULER_ID, CRIER_REPLY_TO, SCHEDULER_CONFIG
+env: CRIER_URL, CRIER_AUTH_TOKEN, CRIER_AGENT_ID, CRIER_AGENT_KEY_FILE, SCHEDULER_ID, CRIER_REPLY_TO, SCHEDULER_CONFIG
 
 exit: 0 accepted; 1 not accepted (refused / unknown target / unreachable); 2 usage
 ```
@@ -750,7 +749,9 @@ argument into a positional and produced a phantom usage error (`main.go:288-293`
 | Variable | Read at | Effect |
 |----------|---------|--------|
 | `CRIER_URL` | `main.go:167` | relay base URL; overridden by `--url`; consulted before the config file's `[crier].url` |
-| `CRIER_AUTH_TOKEN` | `main.go:170` | relay credential, sent as `Authorization: Bearer *** **only when non-empty** |
+| `CRIER_AUTH_TOKEN` | `main.go:170` | relay bearer credential, sent only when non-empty |
+| `CRIER_AGENT_ID` | `main.go` | registered sender identity; required for real dispatch |
+| `CRIER_AGENT_KEY_FILE` | `main.go` | registered sender's PKCS#8 Ed25519 private key path; required for real dispatch |
 | `SCHEDULER_ID` | `main.go:68,168` | sender identity; overridden by `--scheduler-id`, else the short hostname, else the literal `scheduler` |
 | `CRIER_REPLY_TO` | `main.go:169` | the reply target (`payload.reply_to`); overridden by `--reply-to`, consulted before the config file's `[crier].reply_to`; all three sources empty ⇒ exit 2 |
 | `SCHEDULER_CONFIG` | `main.go:154` | TOML config file path; overridden by `--config` |

@@ -30,8 +30,11 @@ package scheduler
 import (
 	"bytes"
 	"context"
+	"crypto/ed25519"
+	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
+	"encoding/pem"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -80,11 +83,21 @@ func runBinaryOnScratchBus(t *testing.T, bin string, args ...string) (string, in
 		}
 		keep = append(keep, kv)
 	}
+	private := ed25519.NewKeyFromSeed(make([]byte, ed25519.SeedSize))
+	der, err := x509.MarshalPKCS8PrivateKey(private)
+	if err != nil {
+		t.Fatal(err)
+	}
+	keyPath := filepath.Join(t.TempDir(), "agent.pem")
+	if err := os.WriteFile(keyPath, pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der}), 0600); err != nil {
+		t.Fatal(err)
+	}
+	keep = append(keep, "CRIER_AGENT_ID=test-sched-inbox", "CRIER_AGENT_KEY_FILE="+keyPath)
 	var stdout, stderr bytes.Buffer
 	cmd := exec.Command(bin, args...)
 	cmd.Env = keep
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
-	err := cmd.Run()
+	err = cmd.Run()
 	code := 0
 	if err != nil {
 		exit, ok := err.(*exec.ExitError)
@@ -129,7 +142,7 @@ func TestDispatchE2E_BinaryHandOutOnScratchBusIsCompletedByAKeyedReply(t *testin
 	relay.agentOK = &yes
 	_, pool, _, gatewayHits, _ := newDispatchTestRig(t, relay, true)
 
-	const cliCorr = "q-cli-e2e-16983"
+	const cliCorr = "0190a000-0000-7000-8000-000000000009"
 
 	// ── the surface refuses to emit an uncorrelatable hand-out at all ──
 	// The original defect (SCHED-GAP-16983's premise): a hand-out with no

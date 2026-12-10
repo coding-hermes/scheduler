@@ -2,6 +2,7 @@ package bus
 
 import (
 	"context"
+	"crypto/ed25519"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -121,7 +122,9 @@ func assertNoTaskMember(t *testing.T, body []byte) {
 func newDispatchClient(t *testing.T, url string, opts ...Option) *Client {
 	fixed := time.Date(2026, 10, 2, 15, 30, 0, 0, time.UTC)
 	opts = append([]Option{WithClock(func() time.Time { return fixed })}, opts...)
-	return NewClient(true, url, "relay-token", "sched-a", opts...)
+	c := NewClient(true, url, "relay-token", "sched-a", opts...)
+	c.SetAgentIdentity("scheduler-sched-a", ed25519.NewKeyFromSeed(make([]byte, ed25519.SeedSize)))
+	return c
 }
 
 func TestDispatchPayloadNeverContainsTaskID(t *testing.T) {
@@ -183,7 +186,7 @@ func TestDispatchPayloadNeverContainsTaskID(t *testing.T) {
 	wantKeys := map[string]bool{
 		"kind": true, "lane": true, "board": true, "workdir": true,
 		"corr_id": true, "scheduler_id": true, "issued_at": true, "text_b64": true,
-		"limits": true,
+		"limits": true, "run_id": true, "idempotency_key": true, "brief": true,
 	}
 	for k, v := range req.Payload {
 		if !wantKeys[k] {
@@ -252,21 +255,21 @@ func TestDispatchCarriesCallerCorrID(t *testing.T) {
 
 	c := newDispatchClient(t, srv.URL)
 	receipt, err := c.Dispatch(context.Background(), "agent-7", WorkItem{
-		Lane: "helix", Workdir: "/home/kara/helix", CorrID: "q-caller-42",
+		Lane: "helix", Workdir: "/home/kara/helix", CorrID: "0190a000-0000-7000-8000-000000000002",
 	})
 	if err != nil {
 		t.Fatalf("Dispatch: %v", err)
 	}
-	if receipt.CorrID != "q-caller-42" {
-		t.Fatalf("receipt corr = %q, want the caller's q-caller-42", receipt.CorrID)
+	if receipt.CorrID != "0190a000-0000-7000-8000-000000000002" {
+		t.Fatalf("receipt corr = %q, want the caller's 0190a000-0000-7000-8000-000000000002", receipt.CorrID)
 	}
 	var req dispatchRequest
 	if err := json.Unmarshal(rec.first(t).body, &req); err != nil {
 		t.Fatalf("unmarshal: %v", err)
 	}
 	for _, got := range []string{req.RequestID, req.IdempotencyKey, req.Payload["corr_id"].(string)} {
-		if got != "q-caller-42" {
-			t.Errorf("correlation member = %q, want q-caller-42 on all three carriers", got)
+		if got != "0190a000-0000-7000-8000-000000000002" {
+			t.Errorf("correlation member = %q, want 0190a000-0000-7000-8000-000000000002 on all three carriers", got)
 		}
 	}
 }
@@ -472,7 +475,7 @@ func TestDispatchParsesIdempotentReplay(t *testing.T) {
 	defer srv.Close()
 
 	c := newDispatchClient(t, srv.URL)
-	receipt, err := c.Dispatch(context.Background(), "agent-7", WorkItem{Lane: "helix", Workdir: "/w", CorrID: "q-retry"})
+	receipt, err := c.Dispatch(context.Background(), "agent-7", WorkItem{Lane: "helix", Workdir: "/w", CorrID: "0190a000-0000-7000-8000-000000000003"})
 	if err != nil {
 		t.Fatalf("Dispatch: %v", err)
 	}

@@ -47,7 +47,10 @@ package bus
 import (
 	"bytes"
 	"context"
+	"crypto/ed25519"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -56,6 +59,9 @@ import (
 	"net/url"
 	"strings"
 	"time"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
 )
 
 // KindWorkDispatch is the payload `kind` stamped on every dispatched work
@@ -114,6 +120,8 @@ type WorkItem struct {
 	// Empty means Dispatch mints one; either way the receipt echoes it and
 	// the same value is sent as the request id and the idempotency key.
 	CorrID string
+	// RunID identifies one attempt. Reuse it with CorrID for a transport retry.
+	RunID string
 	// ReplyTo is the bus identity the ANSWER must be addressed to
 	// (SCHED-GAP-1710). The fleet's proven dispatcher honours
 	// payload.reply_to when it delivers the agent's answer, so a dispatch
@@ -255,6 +263,15 @@ type DispatchReceipt struct {
 	Status string
 }
 
+// NewDispatchRunID creates one UUIDv7 identity before the first handout.
+func NewDispatchRunID() (string, error) {
+	id, err := uuid.NewV7()
+	if err != nil {
+		return "", err
+	}
+	return id.String(), nil
+}
+
 // BuildDispatch is the PURE (no-I/O) rendering of one dispatch: the exact
 // endpoint and body Dispatch will POST, plus the correlation id the attempt
 // carries. It validates the target and the work item, so an invalid
@@ -272,13 +289,54 @@ func BuildDispatch(baseURL, schedulerID, agentID string, item WorkItem, now time
 		return "", nil, "", verr
 	}
 	if item.CorrID == "" {
-		// A caller that left the correlation id empty gets a unique one;
-		// the scheduler id + wall-nano + counter shape survives a restart
-		// (docs/federation-query-spec.md §2.5).
-		item.CorrID = fmt.Sprintf("q-%s-%d-%016d", sanitizeTopicToken(schedulerID), now.UnixNano(), queryCorrCounter.Add(1))
+		if item.RunID != "" {
+			return "", nil, "", errors.New("bus: run_id requires matching corr_id")
+		}
+		id, idErr := uuid.NewV7()
+		if idErr != nil {
+			return "", nil, "", fmt.Errorf("bus: mint dispatch run identity: %w", idErr)
+		}
+		item.CorrID = id.String()
+	}
+	id, parseErr := uuid.Parse(item.CorrID)
+	if parseErr != nil || id.Version() != 7 || id.Variant() != uuid.RFC4122 || id.String() != item.CorrID {
+		return "", nil, "", errors.New("bus: corr_id must be canonical UUIDv7")
+	}
+	if item.RunID != "" && item.RunID != item.CorrID {
+		return "", nil, "", errors.New("bus: run_id must match corr_id")
+	}
+	item.RunID = item.CorrID
+	payload := item.payload(schedulerID, now)
+	payload["run_id"] = item.RunID
+	payload["idempotency_key"] = item.CorrID
+	if item.Text != "" {
+		if !utf8.ValidString(item.Text) || !utf8.ValidString(item.Workdir) {
+			return "", nil, "", errors.New("bus: dispatch brief must be UTF-8")
+		}
+		// This producer emits only string/null task fields and empty arrays. JSON
+		// keys are fixed ASCII, so this is the complete JCS projection for it.
+		task := map[string]any{"project_id": nil, "round_id": nil, "task_id": nil, "attempt_id": nil, "repo": nil, "ref": nil, "workdir": nil, "gate": nil, "vars": map[string]any{}}
+		if item.Workdir != "" {
+			task["workdir"] = item.Workdir
+		}
+		brief := map[string]any{"attachments": []any{}, "criteria": []any{}, "directive": item.Text, "schema_version": "cf.brief-input.v1", "skills": []any{}, "task": task}
+		var canonical bytes.Buffer
+		enc := json.NewEncoder(&canonical)
+		enc.SetEscapeHTML(false)
+		if err := enc.Encode(brief); err != nil {
+			return "", nil, "", err
+		}
+		b := bytes.TrimSuffix(canonical.Bytes(), []byte("\n"))
+		// encoding/json escapes these codepoints unlike JCS. Refuse rather than
+		// publishing a digest that the worker will reject.
+		if strings.ContainsAny(item.Text+item.Workdir, "\u2028\u2029") {
+			return "", nil, "", errors.New("bus: unsupported brief Unicode separator")
+		}
+		sum := sha256.Sum256(b)
+		payload["brief"] = map[string]any{"digest": hex.EncodeToString(sum[:])}
 	}
 	raw, merr := json.Marshal(dispatchRequest{
-		Payload:        item.payload(schedulerID, now),
+		Payload:        payload,
 		Sender:         "scheduler-" + schedulerID,
 		RequestID:      item.CorrID,
 		IdempotencyKey: item.CorrID,
@@ -330,7 +388,19 @@ func (c *Client) DispatchTo(ctx context.Context, baseURL, agentID string, item W
 	if err != nil {
 		return DispatchReceipt{}, err
 	}
+	if !c.InboxEnabled() {
+		return DispatchReceipt{}, ErrAgentIdentityMissing
+	}
 
+	var envelope dispatchRequest
+	if err := json.Unmarshal(body, &envelope); err != nil {
+		return DispatchReceipt{}, err
+	}
+	envelope.Sender = c.inboxAgentID
+	body, err = json.Marshal(envelope)
+	if err != nil {
+		return DispatchReceipt{}, err
+	}
 	dctx, cancel := context.WithTimeout(ctx, dispatchTimeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(dctx, http.MethodPost, endpoint, bytes.NewReader(body))
@@ -341,9 +411,15 @@ func (c *Client) DispatchTo(ctx context.Context, baseURL, agentID string, item W
 	if c.token != "" {
 		req.Header.Set("Authorization", "Bearer "+c.token)
 	}
-	if c.agentID != "" {
-		req.Header.Set("X-Agent-ID", c.agentID)
-	}
+	ts := fmt.Sprint(c.now().Unix())
+	digest := sha256.Sum256(body)
+	hexDigest := hex.EncodeToString(digest[:])
+	transcript := req.Method + "\n" + req.URL.Path + "\n" + ts + "\nsha256:" + hexDigest
+	signature := ed25519.Sign(c.agentKey, []byte(transcript))
+	req.Header.Set("X-Agent-ID", c.inboxAgentID)
+	req.Header.Set("X-Agent-Ts", ts)
+	req.Header.Set("X-Agent-Sig", hex.EncodeToString(signature))
+	req.Header.Set("X-Agent-Body-SHA256", hexDigest)
 
 	// The shared http.Client carries publishTimeout (5s), which would cut a
 	// blocking-webhook accept short. Copy it with the wider dispatch bound
