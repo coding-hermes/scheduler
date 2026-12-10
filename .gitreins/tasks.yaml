@@ -8047,3 +8047,15 @@ tasks:
   status: complete
   created_at: '2026-12-08T02:20:58.001134+00:00'
   completed_at: '2026-12-08T02:24:50.325213+00:00'
+- id: CF-AUTH-001
+  title: Sign scheduler Crier inbox dispatch POSTs with sender identity and body digest
+  criteria:
+  - 'PROOF: go test ./internal/bus -count=1 passes at 8049c156; TestDispatchSignatureAndSenderMatchConfiguredIdentity
+    verifies Ed25519 X-Agent-Ts/X-Agent-Sig over method+path+timestamp+sha256 body
+    digest against a signature-enforcing receiver, and TestDispatchRequiresSigningIdentityBeforeNetwork
+    proves missing identity fails closed with no network call. FAILIF: DispatchTo
+    posts without signature headers, signs with a mismatched identity, or any bus
+    test fails.'
+  status: complete
+  created_at: '2026-12-10T22:03:51.776932+00:00'
+  completed_at: '2026-12-10T22:07:22.113443+00:00'
