@@ -34,7 +34,6 @@ import (
 	"database/sql"
 	"hash/fnv"
 	"log"
-	"strings"
 	"time"
 )
 
@@ -128,91 +127,104 @@ func gatewayRetryDueIn(retries map[string]gatewayRateLimitedRetry, lane string, 
 	return ok && gatewayRetryDue(gr, now)
 }
 
-// loadGatewayRateLimitedRetries returns the retry state of every ENABLED
-// lane whose last terminal tick is a DEFERRED row carrying the
-// gateway_rate_limited marker (error LIKE 'gateway_rate_limited:%'). The
-// same MAX(completed_at) row idiom loadHostFailureLanes uses picks the last
-// terminal tick per lane. Two-phase (collect, then streak reads): every
-// SQLite statement serializes through ONE connection (PERF-001-R3), so no
-// second query may run while this function's own cursor is open.
-//
-// Fail-closed to normal cadence: a nil DB, a query error, an unparseable
-// timestamp or a lane with a non-marker last tick all leave the map entry
-// absent — pre-17096 pacing everywhere.
+// loadGatewayRateLimitedRetries examines terminal history before matching the
+// marker. Compare parsed instants, not SQLite text or millisecond timestamps:
+// deployed stores contain offsets and fractional timestamps. An unorderable
+// terminal quarantines that lane to ordinary cadence.
 func loadGatewayRateLimitedRetries(db *sql.DB) map[string]gatewayRateLimitedRetry {
 	out := make(map[string]gatewayRateLimitedRetry)
 	if db == nil {
 		return out
 	}
-	rows, err := db.Query(`
-		SELECT t.project_name, t.completed_at
-		  FROM ticks t
-		 WHERE t.project_name IN (
-		       SELECT name FROM projects WHERE enabled = 1
-		   )
-		   AND t.status = 'deferred'
-		   AND t.error LIKE ?
-		   AND t.completed_at IS NOT NULL
-		 GROUP BY t.project_name
-		 HAVING t.completed_at = MAX(t.completed_at)`,
-		gatewayRateLimitedMarker+"%")
+	// Only lanes with a gateway deferral can possibly produce an entry. Still
+	// inspect every terminal row in those lanes, including malformed stamps.
+	rows, err := db.Query(`SELECT t.project_name, t.completed_at,
+       CASE WHEN t.status='deferred' AND substr(COALESCE(t.error,''),1,length(?))=? THEN 1 ELSE 0 END
+ FROM ticks t JOIN projects p ON p.name=t.project_name
+ WHERE p.enabled=1 AND t.status IN ('completed','failed','timeout','aborted','deferred')
+ AND t.project_name IN (SELECT candidate.project_name FROM ticks candidate
+   WHERE candidate.status='deferred' AND substr(COALESCE(candidate.error,''),1,length(?))=?)`,
+		gatewayRateLimitedMarker, gatewayRateLimitedMarker, gatewayRateLimitedMarker, gatewayRateLimitedMarker)
 	if err != nil {
-		log.Printf("GATEWAY-RETRY: rate-limited deferral lookup failed (fail-closed to normal cadence): %v", err)
+		log.Printf("GATEWAY-RETRY: lookup failed: %v", err)
 		return out
 	}
-	type laneDeferral struct {
-		lane string
-		at   time.Time
+	defer rows.Close()
+	type terminal struct {
+		at       time.Time
+		gateway  bool
+		conflict bool
 	}
-	var lanes []laneDeferral
+	history := make(map[string][]terminal)
+	unknown := make(map[string]bool)
 	for rows.Next() {
-		var lane, compStr string
-		if err := rows.Scan(&lane, &compStr); err != nil {
+		var lane string
+		var stamp sql.NullString
+		var gateway int
+		var h terminal
+		if err := rows.Scan(&lane, &stamp, &gateway); err != nil {
+			return map[string]gatewayRateLimitedRetry{}
+		}
+		if !stamp.Valid {
+			unknown[lane] = true
 			continue
 		}
-		comp, err := time.Parse(time.RFC3339, compStr)
-		if err != nil {
-			continue // unparseable timestamp: fail closed, no entry
+		var parseErr error
+		for _, layout := range []string{time.RFC3339Nano, "2006-01-02 15:04:05.999999999-07:00", "2006-01-02 15:04:05.999999999"} {
+			h.at, parseErr = time.Parse(layout, stamp.String)
+			if parseErr == nil {
+				break
+			}
 		}
-		lanes = append(lanes, laneDeferral{lane: lane, at: comp})
+		if parseErr != nil {
+			unknown[lane] = true
+			continue
+		}
+		h.gateway = gateway != 0
+		list := history[lane]
+		i := 0
+		for i < len(list) && list[i].at.After(h.at) {
+			i++
+		}
+		if i < len(list) && list[i].at.Equal(h.at) {
+			// Equal completion instants do not establish attempt order, even
+			// when both rows have the same classification.
+			list[i].conflict = true
+		} else if i < GatewayRateLimitedRetryCap {
+			list = append(list, terminal{})
+			copy(list[i+1:], list[i:])
+			list[i] = h
+			if len(list) > GatewayRateLimitedRetryCap {
+				list = list[:GatewayRateLimitedRetryCap]
+			}
+		}
+		history[lane] = list
 	}
-	rows.Close()
-	for _, ld := range lanes {
-		out[ld.lane] = gatewayRateLimitedRetry{
-			DueAt:  gatewayRateLimitedDueAt(ld.at, ld.lane),
-			Streak: gatewayRateLimitedStreak(db, ld.lane),
+	if err := rows.Err(); err != nil {
+		return map[string]gatewayRateLimitedRetry{}
+	}
+	for lane, list := range history {
+		if unknown[lane] {
+			continue
+		}
+		streak := 0
+		ambiguous := false
+		for _, h := range list {
+			if h.conflict {
+				ambiguous = true
+				break
+			}
+			if !h.gateway {
+				break
+			}
+			streak++
+			if streak >= GatewayRateLimitedRetryCap {
+				break
+			}
+		}
+		if !ambiguous && streak > 0 {
+			out[lane] = gatewayRateLimitedRetry{DueAt: gatewayRateLimitedDueAt(list[0].at, lane), Streak: streak}
 		}
 	}
 	return out
-}
-
-// gatewayRateLimitedStreak counts the trailing consecutive
-// gateway_rate_limited deferrals for one lane (bounded read: the last 4
-// terminal rows are enough to prove anywhere in [1, cap+1] — a 4 means the
-// cap is exceeded either way). A read failure fails CLOSED to normal
-// cadence: it returns the CAP, never a retry-eligible streak.
-func gatewayRateLimitedStreak(db *sql.DB, lane string) int {
-	rows, err := db.Query(`
-		SELECT status, COALESCE(error, '')
-		  FROM ticks
-		 WHERE project_name = ? AND status = 'deferred' AND completed_at IS NOT NULL
-		 ORDER BY completed_at DESC
-		 LIMIT ?`, lane, GatewayRateLimitedRetryCap+1)
-	if err != nil {
-		log.Printf("GATEWAY-RETRY: streak read failed for %s (fail-closed to normal cadence): %v", lane, err)
-		return GatewayRateLimitedRetryCap
-	}
-	defer rows.Close()
-	streak := 0
-	for rows.Next() {
-		var status, errText string
-		if err := rows.Scan(&status, &errText); err != nil {
-			break
-		}
-		if status != "deferred" || !strings.HasPrefix(errText, gatewayRateLimitedMarker) {
-			break
-		}
-		streak++
-	}
-	return streak
 }
