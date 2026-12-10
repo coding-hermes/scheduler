@@ -1,0 +1,40 @@
+{
+  "tick_id": "coding-hermes-scheduler-foreman-2026-12-10-02-04-55",
+  "block": "SCHED-GAP-17131",
+  "wave_id": "coding-hermes-scheduler-foreman-2026-12-10-02-04-55",
+  "composed_at": "2026-12-10T07:20:00Z",
+  "slots": 6,
+  "wave_size": 3,
+  "slot_note": "nproc=16, loadavg 5.77 -> slots=min(6,16-6)=6; only 3 independent executable rows selected; CFG-LIVESVC-1 (top DRIVE) skipped as deferred-only, QA-CHS-210 block rows route out of this repo (bunker-qa generator seam / owner-gated ssh).",
+  "worker_seat": {"model": "morph-kimik31", "provider": "morph"},
+  "tasks": [
+    {
+      "row": "DOGFOOD-033",
+      "worktree": "/home/kara/worktrees/coding-herms-scheduler-DOGFOOD-033",
+      "branch": "wt/DOGFOOD-033",
+      "base_sha": "d3eb7c0c",
+      "seam": "internal/scheduler (sim clock coupling)",
+      "brief": "/tmp/brief-chs-DOGFOOD-033-20261210.txt",
+      "lifecycle": "pending gitreins task create"
+    },
+    {
+      "row": "SCHED-GAP-16927-R2",
+      "worktree": "/home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-16927-R2",
+      "branch": "wt/SCHED-GAP-16927-R2",
+      "base_sha": "d3eb7c0c",
+      "seam": "internal/bus (query budget mechanism)",
+      "brief": "/tmp/brief-chs-SCHED-GAP-16927-R2-20261210.txt",
+      "lifecycle": "pending gitreins task create"
+    },
+    {
+      "row": "README-28",
+      "worktree": "/home/kara/worktrees/coding-herms-scheduler-README-28",
+      "branch": "wt/README-28",
+      "base_sha": "d3eb7c0c",
+      "seam": "README.md only",
+      "brief": "/tmp/brief-chs-README-28-20261210.txt",
+      "lifecycle": "pending gitreins task create"
+    }
+  ],
+  "status": "dispatching"
+}
