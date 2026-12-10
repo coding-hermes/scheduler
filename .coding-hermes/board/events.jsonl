@@ -2404,3 +2404,4 @@
 {"event_type": "task_updated", "actor": "foreman", "task_id": "DOGFOOD-033", "id": 1796259640199064756, "timestamp": "2026-12-10T09:58:01Z", "detail": "{\"status\":\"pending\"}"}
 {"event_type": "task_updated", "actor": "foreman", "task_id": "SCHED-GAP-16927-R2", "id": 1796259640199064757, "timestamp": "2026-12-10T09:58:05Z", "detail": "{\"status\":\"pending\"}"}
 {"event_type": "task_updated", "actor": "foreman", "task_id": "README-28", "id": 1796259640199064758, "timestamp": "2026-12-10T09:58:09Z", "detail": "{\"status\":\"pending\"}"}
+{"event_type": "task_updated", "actor": "foreman", "task_id": "SCHED-GAP-162", "id": 1796259640199064759, "timestamp": "2026-12-10T15:11:23Z", "detail": "{\"status\":\"blocked\"}"}
