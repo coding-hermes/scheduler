@@ -2423,3 +2423,4 @@
 {"event_type": "task_completed", "actor": "foreman", "task_id": "SCHED-GAP-1702-R3", "id": 1796259640199064775, "timestamp": "2026-12-11T05:16:05Z", "detail": "{\"status\":\"complete\",\"evidence_run_id\":\"e1c6bea2\"}"}
 {"event_type": "task_completed", "actor": "foreman", "task_id": "README-25", "id": 1796259640199064776, "timestamp": "2026-12-11T05:25:03Z", "detail": "{\"status\":\"complete\",\"evidence_run_id\":\"372121fa\"}"}
 {"event_type": "task_completed", "actor": "foreman", "task_id": "README-17-R2", "id": 1796259640199064777, "timestamp": "2026-12-11T05:26:15Z", "detail": "{\"status\":\"complete\",\"evidence_run_id\":\"8cc11c12\"}"}
+{"event_type": "task_completed", "actor": "foreman", "task_id": "DOGFOOD-033", "id": 1796259640199064778, "timestamp": "2026-12-11T05:43:04Z", "detail": "{\"status\":\"complete\",\"evidence_run_id\":\"cd27d892\"}"}
