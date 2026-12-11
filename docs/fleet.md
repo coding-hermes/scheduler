@@ -1,37 +1,35 @@
 # Coding Hermes Fleet — Live Status
 
-**Generated 2026-12-08 02:44 UTC from the live schedulerd API** (`GET http://127.0.0.1:9090/api/v1/status` + `/api/v1/projects`). Do not edit by hand — run `python3 docs/regenerate_fleet.py` to refresh.
+**Generated 2026-12-11 05:15 UTC from the live schedulerd API** (`GET http://127.0.0.1:9090/api/v1/status` + `/api/v1/projects`). Do not edit by hand — run `python3 docs/regenerate_fleet.py` to refresh.
 
 ## Settings (live)
 
 | Setting | Value |
 |---------|-------|
-| Active projects (enabled) | 238 |
-| Total projects (incl. disabled) | 743 |
-| Active ticks | 14 |
+| Active projects (enabled) | 215 |
+| Total projects (incl. disabled) | 744 |
+| Active ticks | 12 |
 | Budget | 100 |
-| Last evaluation | 2026-12-08T02:43:44Z |
-| Recent outcomes | completed=56541, failed=53011, timeout=4174 |
-| DuckBrain sync | reachable=False, spooled_pending=10028 |
+| Last evaluation | 2026-12-11T05:15:16Z |
+| Recent outcomes | completed=60381, failed=53177, timeout=4175 |
+| DuckBrain sync | reachable=True, spooled_pending=0 |
 
-## Fleet (743 projects, 238 enabled)
+## Fleet (744 projects, 215 enabled)
 
-### Enabled (238)
+### Enabled (215)
 
 | Project | Priority | Weight | Cooldown | Namespace |
 |---------|----------|--------|----------|-----------|
 | bunker-foreman | 10 | 15 | 3600s | coding-hermes |
 | coding-hermes-scheduler-foreman | 10 | 15 | 3600s | coding-hermes |
 | consensus-foreman | 10 | 15 | 3600s | coding-hermes |
-| crier-foreman | 10 | 15 | 900s | coding-hermes |
+| dagger-v2-foreman | 10 | 10 | 21600s | coding-hermes |
 | duckbrain-foreman | 10 | 10 | 3600s | coding-hermes |
 | guard-foreman | 10 | 10 | 21600s | coding-hermes |
 | h3-foreman | 10 | 15 | 21600s | coding-hermes |
 | mischief-foreman | 10 | 10 | 7200s | coding-hermes |
 | muster-foreman | 10 | 15 | 3600s | coding-hermes |
-| musterflow-foreman | 10 | 15 | 7200s | coding-hermes |
 | task-router-foreman | 10 | 10 | 3600s | coding-hermes |
-| trouble-foreman | 10 | 10 | 7200s | coding-hermes |
 | warpfs-foreman | 10 | 15 | 21600s | coding-hermes |
 | h3-pm | 9 | 3 | 86400s | pm |
 | code-factory-foreman | 8 | 10 | 3600s | code-factory |
@@ -40,8 +38,6 @@
 | auger-pm | 6 | 4 | 86400s | pm |
 | bunker-ops | 6 | 3 | 86400s | ops |
 | bunker-pm | 6 | 3 | 86400s | pm |
-| chimera-v2-ops | 6 | 3 | 86400s | ops |
-| chimera-v2-pm | 6 | 3 | 86400s | pm |
 | coding-hermes-scheduler-ops | 6 | 3 | 86400s | ops |
 | coding-hermes-scheduler-pm | 6 | 3 | 86400s | pm |
 | consensus-ops | 6 | 3 | 86400s | ops |
@@ -79,12 +75,6 @@
 | chd-dogfood | 5 | 3 | 21600s | dogfood |
 | chd-foreman | 5 | 3 | 7200s | - |
 | chd-sync | 5 | 3 | 21600s | duckbrain-sync |
-| chimera-v2-docs | 5 | 3 | 604800s | docs |
-| chimera-v2-dogfood | 5 | 3 | 259200s | dogfood |
-| chimera-v2-foreman | 5 | 10 | 3600s | coding-hermes |
-| chimera-v2-perf | 5 | 3 | 604800s | perf |
-| chimera-v2-readme | 5 | 3 | 604800s | docs |
-| chimera-v2-sync | 5 | 1 | 21600s | duckbrain-sync |
 | code-factory-docs | 5 | 3 | 604800s | docs |
 | code-factory-perf | 5 | 10 | 604800s | perf |
 | code-factory-readme | 5 | 10 | 604800s | docs |
@@ -146,12 +136,6 @@
 | monitoring-readme | 5 | 3 | 604800s | docs |
 | monitoring-sync | 5 | 3 | 21600s | duckbrain-sync |
 | muster-dogfood | 5 | 3 | 259200s | dogfood |
-| musterflow-docs | 5 | 3 | 604800s | docs |
-| musterflow-dogfood | 5 | 3 | 259200s | dogfood |
-| musterflow-perf | 5 | 3 | 604800s | perf |
-| musterflow-readme | 5 | 3 | 604800s | docs |
-| musterflow-releng | 5 | 3 | 604800s | docs |
-| musterflow-sync | 5 | 1 | 21600s | duckbrain-sync |
 | pulse-docs | 5 | 3 | 604800s | docs |
 | pulse-dogfood | 5 | 3 | 259200s | dogfood |
 | pulse-foreman | 5 | 10 | 21600s | coding-hermes |
@@ -176,8 +160,7 @@
 | chd-pm | 4 | 4 | 21600s | pm |
 | chd-qa | 4 | 4 | 21600s | qa |
 | chd-releng | 4 | 4 | 21600s | releases |
-| chimera-v2-qa | 4 | 4 | 43200s | qa |
-| chimera-v2-review | 4 | 3 | 604800s | review |
+| code-factory-qa | 4 | 4 | 21600s | qa |
 | coding-hermes-scheduler-dogfood | 4 | 4 | 259200s | dogfood |
 | coding-hermes-scheduler-qa | 4 | 4 | 43200s | qa |
 | coding-hermes-scheduler-review | 4 | 3 | 604800s | review |
@@ -219,8 +202,6 @@
 | monitoring-review | 4 | 3 | 604800s | review |
 | muster-qa | 4 | 4 | 43200s | qa |
 | muster-releng | 4 | 4 | 86400s | releases |
-| musterflow-qa | 4 | 4 | 43200s | qa |
-| musterflow-review | 4 | 3 | 604800s | review |
 | operator-releng | 4 | 4 | 86400s | releases |
 | pulse-ops | 4 | 4 | 86400s | ops |
 | pulse-perf | 4 | 3 | 604800s | perf |
@@ -230,7 +211,6 @@
 | task-router-ops | 4 | 4 | 86400s | ops |
 | task-router-qa | 4 | 4 | 43200s | qa |
 | trouble-ops | 4 | 4 | 86400s | ops |
-| trouble-releng | 4 | 4 | 86400s | releases |
 | trouble-review | 4 | 3 | 604800s | review |
 | voice-mode-docs | 4 | 4 | 43200s | qa |
 | voice-mode-ops | 4 | 4 | 43200s | qa |
@@ -243,7 +223,6 @@
 | warpfs-qa | 4 | 4 | 43200s | qa |
 | boardctl-releng | 3 | 2 | 86400s | releases |
 | bunker-releng | 3 | 2 | 86400s | releases |
-| chimera-v2-releng | 3 | 2 | 86400s | releases |
 | coding-hermes-scheduler-releng | 3 | 2 | 86400s | releases |
 | crier-releng | 3 | 2 | 86400s | releases |
 | dagger-v2-releng | 3 | 2 | 86400s | releases |
@@ -252,14 +231,12 @@
 | guard-releng | 3 | 2 | 86400s | releases |
 | h3-releng | 3 | 2 | 86400s | releases |
 | mischief-releng | 3 | 2 | 86400s | releases |
-| musterflow-ops | 3 | 3 | 86400s | ops |
-| musterflow-pm | 3 | 3 | 86400s | pm |
 | release-engineer | 3 | 5 | 604800s | releases |
 | task-router-releng | 3 | 2 | 86400s | releases |
 | warpfs-releng | 3 | 2 | 86400s | releases |
 | doc-writer-ops | 2 | 3 | 86400s | ops |
 
-### Disabled (505)
+### Disabled (529)
 
 | Project | Priority | Weight | Cooldown | Namespace |
 |---------|----------|--------|----------|-----------|
@@ -302,9 +279,19 @@
 | boardctl-pm | 6 | 4 | 86400s | pm |
 | bunker-docs | 5 | 3 | 604800s | docs |
 | bunker-dogfood | 5 | 3 | 259200s | dogfood |
+| chimera-v2-docs | 5 | 3 | 604800s | docs |
+| chimera-v2-dogfood | 5 | 3 | 259200s | dogfood |
+| chimera-v2-foreman | 5 | 10 | 3600s | coding-hermes |
+| chimera-v2-ops | 6 | 3 | 86400s | ops |
+| chimera-v2-perf | 5 | 3 | 604800s | perf |
+| chimera-v2-pm | 6 | 3 | 86400s | pm |
+| chimera-v2-qa | 4 | 4 | 43200s | qa |
+| chimera-v2-readme | 5 | 3 | 604800s | docs |
+| chimera-v2-releng | 3 | 2 | 86400s | releases |
+| chimera-v2-review | 4 | 3 | 604800s | review |
+| chimera-v2-sync | 5 | 1 | 21600s | duckbrain-sync |
 | code-factory-dogfood | 5 | 10 | 259200s | code-factory |
 | code-factory-pm | 5 | 10 | 86400s | code-factory |
-| code-factory-qa | 4 | 4 | 21600s | qa |
 | code-factory-review | 5 | 10 | 604800s | review |
 | coding-hermes-scheduler-docs | 5 | 3 | 604800s | docs |
 | coding-hermes-scheduler-perf | 5 | 3 | 604800s | perf |
@@ -324,9 +311,10 @@
 | consensus-review | 4 | 3 | 604800s | review |
 | consensus-sync | 5 | 1 | 21600s | duckbrain-sync |
 | crier-dogfood | 5 | 3 | 259200s | dogfood |
+| crier-foreman | 10 | 15 | 900s | coding-hermes |
 | crier-perf | 5 | 3 | 604800s | perf |
 | crier-pm | 6 | 3 | 86400s | pm |
-| dagger-v2-foreman | 10 | 10 | 21600s | coding-hermes |
+| dagger-v2-lane-pilot | 5 | 3 | 300s | - |
 | dagger-v2-ops | 6 | 3 | 86400s | ops |
 | dagger-v2-pm | 6 | 3 | 86400s | pm |
 | dagger-v2-sync | 4 | 4 | 21600s | duckbrain-sync |
@@ -550,6 +538,17 @@
 | muster-readme | 5 | 3 | 604800s | docs |
 | muster-review | 4 | 3 | 604800s | review |
 | muster-sync | 5 | 1 | 21600s | duckbrain-sync |
+| musterflow-docs | 5 | 3 | 604800s | docs |
+| musterflow-dogfood | 5 | 3 | 259200s | dogfood |
+| musterflow-foreman | 10 | 15 | 7200s | coding-hermes |
+| musterflow-ops | 3 | 3 | 86400s | ops |
+| musterflow-perf | 5 | 3 | 604800s | perf |
+| musterflow-pm | 3 | 3 | 86400s | pm |
+| musterflow-qa | 4 | 4 | 43200s | qa |
+| musterflow-readme | 5 | 3 | 604800s | docs |
+| musterflow-releng | 5 | 3 | 604800s | docs |
+| musterflow-review | 4 | 3 | 604800s | review |
+| musterflow-sync | 5 | 1 | 21600s | duckbrain-sync |
 | my-project-docs | 5 | 3 | 604800s | docs |
 | my-project-dogfood | 4 | 4 | 259200s | dogfood |
 | my-project-foreman | 5 | 10 | 21600s | coding-hermes |
@@ -739,7 +738,9 @@
 | totalstack-sync | 5 | 1 | 21600s | duckbrain-sync |
 | trouble-docs | 5 | 3 | 604800s | docs |
 | trouble-dogfood | 4 | 3 | 259200s | dogfood |
+| trouble-foreman | 10 | 10 | 7200s | coding-hermes |
 | trouble-qa | 4 | 4 | 43200s | qa |
+| trouble-releng | 4 | 4 | 86400s | releases |
 | trouble-sync | 5 | 1 | 21600s | duckbrain-sync |
 | uhlp-docs | 5 | 3 | 604800s | docs |
 | uhlp-dogfood | 5 | 3 | 259200s | dogfood |
