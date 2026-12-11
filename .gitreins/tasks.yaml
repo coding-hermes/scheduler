@@ -8105,3 +8105,14 @@ tasks:
   status: complete
   created_at: '2026-12-11T07:46:40.231728+00:00'
   completed_at: '2026-12-11T09:29:04.194261+00:00'
+- id: INT-CI-4209
+  title: 'govulncheck RED: bump go toolchain to >=1.26.12'
+  criteria:
+  - go.mod toolchain directive bumped to go1.26.12 or newer in a toolchain-only commit
+    (go.mod/go.sum only); local govulncheck ./... returns rc=0 with zero reachable
+    vulnerabilities and the resolved go version is recorded; go build ./... && go
+    vet ./... pass; the merged-tree short test suite (env -u SCHEDULER_OPERATOR_RESTART_APPROVED
+    go test ./...) passes; commit carries Guard-Run trailer; remote CI govulncheck
+    job green or blocked-noted
+  status: in_progress
+  created_at: '2026-12-11T09:43:39.378016+00:00'
