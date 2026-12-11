@@ -8068,3 +8068,32 @@ tasks:
   status: complete
   created_at: '2026-12-11T04:55:14.407495+00:00'
   completed_at: '2026-12-11T05:25:05.616825+00:00'
+- id: SCHED-GAP-16927-R2
+  title: 'chaos-resource: TestREMOTE009_ResponderFullRoundTrip wall-clock dependence
+    at the 10s budget'
+  criteria:
+  - 'On the merged tree: go test ./internal/bus/ -run TestREMOTE009 -count=5 passes
+    deterministically under simulated host load; the production default queryDefaultBudgetMS=10000
+    in internal/bus/query.go is unchanged; the test no longer relies on a fixed wall-clock
+    budget for its pass/fail (readiness is synchronized or budget is bounded-injected),
+    with a red-proof that the old form is load-sensitive and the new form is not.
+    FAILIF: production default changed, test still requires the full 10s wall-clock
+    to pass, or red-proof omitted.'
+  status: in_progress
+  created_at: '2026-12-11T05:59:35.815727+00:00'
+- id: README-22
+  title: Documented install path installs a USER unit whose ExecStartPre helper is
+    not in the repo (stranger install fails)
+  criteria:
+  - 'On the merged tree: a helper script equivalent to the live ExecStartPre rebuild
+    step exists in-repo (host-agnostic: derives the repo root from its own location,
+    no hardcoded /home/kara paths), the Makefile deploy-install path installs or references
+    the in-repo helper, README documents the in-repo helper as the canonical ExecStartPre
+    target, and the live helper at /home/kara/.hermes/scripts/schedulerd-build.sh
+    is byte-identical to its pre-tick state (live host untouched). Proofs: bash -n
+    passes on the new script; make -n deploy-install output shows the in-repo helper;
+    grep proves no new /home/kara hardcodes in repo files; sha256 of the live helper
+    recorded unchanged. FAILIF: live helper modified, hardcoded host paths introduced,
+    or README/docs left referencing only the out-of-repo path.'
+  status: in_progress
+  created_at: '2026-12-11T05:59:53.492412+00:00'
