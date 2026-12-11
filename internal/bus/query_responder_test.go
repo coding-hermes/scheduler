@@ -121,6 +121,58 @@ func TestREMOTE009_ResponderFullRoundTrip(t *testing.T) {
 	}
 }
 
+// TestREMOTE009_RoundTripSlowResponderRetry is the executable red-proof for
+// SCHED-GAP-16927-R2: a responder that answers SLOWER than any single query
+// budget used to fail the round trip outright — the old single-shot form
+// (BudgetMS=queryDefaultBudgetMS) measurably FAILED with an 11s responder
+// delay (timeout at 10.009s) while the reply path was healthy. The retry
+// form passes the identical delay (11.010s: attempt 1 times out, the late
+// reply completes a later attempt on the same corr_id). This test encodes
+// that property permanently: a 2s responder delay against a 1s budget must
+// still yield a correlated reply within the retry deadline.
+func TestREMOTE009_RoundTripSlowResponderRetry(t *testing.T) {
+	relay := newQueryStubRelay(t)
+	c := NewClient(true, relay.srv.URL, "", "self-slow")
+
+	r := NewQueryResponder(c, func(q QueryEnvelope) ResponseEnvelope {
+		time.Sleep(2 * time.Second) // slower than the 1s per-attempt budget
+		return ResponseEnvelope{
+			CorrID: q.CorrID, Op: q.Op, Peer: "self-slow",
+			Status: "ok", AsOf: "2026-10-01T12:00:00Z", AgeMS: 0,
+			Data:     map[string]any{"answer": true},
+			Gaps:     []FederationGap{},
+			Contract: "1.0.0",
+		}
+	})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go r.Run(ctx)
+	relay.subscribedConn(t, QueryTopic("self-slow"), 2*time.Second)
+
+	deadline := time.Now().Add(30 * time.Second)
+	attempts := 0
+	var got *ResponseEnvelope
+	for {
+		attempts++
+		reply, qerr := c.Query(context.Background(), "self-slow", QueryEnvelope{
+			Op: "queue.get", CorrID: "corr-slow-1", BudgetMS: intPtr(1000),
+		})
+		if qerr == nil {
+			got = &reply
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("slow responder never answered within retry deadline after %d attempts: %v", attempts, qerr)
+		}
+	}
+	if got.CorrID != "corr-slow-1" || got.Status != "ok" {
+		t.Errorf("slow-responder reply drifted: %+v", got)
+	}
+	if attempts < 2 {
+		t.Errorf("attempts = %d, want >= 2 (first attempt must exceed the 1s budget)", attempts)
+	}
+}
+
 // TestREMOTE009_ResponderDefaultTopicWithoutHint proves the correlated
 // default: a query with NO reply_topic hint is answered on
 // fed.reply.<corr_id> (the spec's addressing law, not the hint).
