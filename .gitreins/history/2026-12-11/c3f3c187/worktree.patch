@@ -1,0 +1,26 @@
+diff --git a/.gitreins/tasks.yaml b/.gitreins/tasks.yaml
+index 1c219394..145e9d7a 100644
+--- a/.gitreins/tasks.yaml
++++ b/.gitreins/tasks.yaml
+@@ -8069,7 +8069,7 @@ tasks:
+   created_at: '2026-12-11T04:55:14.407495+00:00'
+   completed_at: '2026-12-11T05:25:05.616825+00:00'
+ - id: SCHED-GAP-16927-R2
+-  title: 'Round-trip REMOTE009 test is budget-independent'
++  title: Round-trip REMOTE009 test is budget-independent
+   criteria:
+   - 'GOMAXPROCS=1 go test ./internal/bus/ -run TestREMOTE009 -count=5 exits ok with
+     the retry-based round trip and the slow-responder red-proof test present. FAILIF:
+@@ -8095,3 +8095,12 @@ tasks:
+   status: complete
+   created_at: '2026-12-11T05:59:53.492412+00:00'
+   completed_at: '2026-12-11T07:32:10.844410+00:00'
++- id: README-26
++  title: README scheduler-dispatch --help exit code is accurate
++  criteria:
++  - 'README.md documents go run ./cmd/scheduler-dispatch --help as exiting 1, matching
++    the live behavior. FAILIF: README.md still claims exit 2 for scheduler-dispatch
++    --help. PROOF: go run ./cmd/scheduler-dispatch --help prints usage to stderr and
++    the shell reports exit status 1'
++  status: in_progress
++  created_at: '2026-12-11T07:46:40.231728+00:00'
