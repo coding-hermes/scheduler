@@ -8092,7 +8092,7 @@ tasks:
     grep proves no new /home/kara hardcodes in repo files; sha256 of the live helper
     recorded unchanged. FAILIF: live helper modified, hardcoded host paths introduced,
     or README/docs left referencing only the out-of-repo path.'
-  status: complete
+  status: in_progress
   created_at: '2026-12-11T05:59:53.492412+00:00'
   completed_at: '2026-12-11T07:32:10.844410+00:00'
 - id: README-26
@@ -8104,4 +8104,4 @@ tasks:
     the shell reports exit status 1'
   status: complete
   created_at: '2026-12-11T07:46:40.231728+00:00'
-  completed_at: '2026-12-11T07:47:08.179876+00:00'
+  completed_at: '2026-12-11T09:29:04.194261+00:00'

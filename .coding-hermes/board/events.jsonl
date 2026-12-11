@@ -2429,3 +2429,6 @@
 {"event_type": "task_completed", "actor": "foreman", "task_id": "README-22", "id": 1796259640199064781, "timestamp": "2026-12-11T07:32:00Z", "detail": "{\"status\":\"complete\",\"evidence_run_id\":\"27072c3b\"}"}
 {"event_type": "task_updated", "actor": "foreman", "task_id": "SCHED-GAP-16927-R2", "id": 1796259640199064782, "timestamp": "2026-12-11T07:46:12Z", "detail": "{\"status\":\"pending\"}"}
 {"event_type": "task_completed", "actor": "foreman", "task_id": "README-26", "id": 1796259640199064783, "timestamp": "2026-12-11T07:47:06Z", "detail": "{\"status\":\"complete\",\"evidence_run_id\":\"c3f3c187\"}"}
+{"event_type": "task_completed", "actor": "foreman", "task_id": "README-26", "id": 1796259640199064784, "timestamp": "2026-12-11T09:29:02Z", "detail": "{\"status\":\"complete\",\"evidence_run_id\":\"03b7876a\"}"}
+{"event_type": "task_updated", "actor": "foreman", "task_id": "SCHED-GAP-16927-R2", "id": 1796259640199064785, "timestamp": "2026-12-11T09:29:16Z", "detail": "{\"status\":\"pending\"}"}
+{"event_type": "task_created", "actor": "foreman", "task_id": "INT-CI-4210", "id": 1796259640199064786, "timestamp": "2026-12-11T09:30:11Z", "detail": "{\"id\":\"INT-CI-4210\",\"status\":\"pending\"}"}
