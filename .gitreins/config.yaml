@@ -37,6 +37,11 @@ pipeline:
         - id: guard
           type: script
           run: "gitreins guard"
+          # INT-CI-4209-adjacent (foreman tick 2026-12-11): the whole-tree gitleaks
+          # scan alone exceeds the 120s pipeline step default on this repo, so the
+          # tier1 guard leg died mid-scan and graded DEGRADED FAIL. 2400s covers
+          # the gitleaks wall plus the go arms inside the guard's own hook budget.
+          timeout: 2400
           on_fail: block
     - id: tier2
       type: ai_eval
