@@ -1,0 +1,68 @@
+{
+  "task_id": "DOGFOOD-033",
+  "task_title": "Fix TestSCHEDGAP1666_SevenDaySimulation clean-machine load failure",
+  "task_criteria": [
+    "Root cause of the 0.64s failure under load named in the commit; test made load-tolerant (or real bug fixed); -run TestSCHEDGAP1666 -count=3 green locally; full short suite green; go build/vet clean"
+  ],
+  "passed": true,
+  "worktree": "/home/kara/worktrees/scheduler-d33",
+  "branch": "wt/d33",
+  "commit": "b686cc945dd4b13de81613c620c1150302fd3f9c",
+  "pass_class": "tier1-only",
+  "tier2_skipped": true,
+  "working_tree_content_fingerprint": "e91eac41355cfee6b30b4bb92e3081717f07a27d1f1343f5217e797c6c5b60b5",
+  "working_tree_dirty_path_count": 0,
+  "items": [],
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/worktrees/scheduler-d33: the guard would",
+      "steps": [
+        {
+          "id": "guard",
+          "type": "script",
+          "passed": true,
+          "output": "WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/worktrees/scheduler-d33: the guard would be cut off mid-run and report a fail-open PASS. Raising this run's budget to 1920s \u2014 set guards.hook_timeout above guards.test_timeout to fix it at the source.\nTier 1: DEGRADED PASS (skips: go_build=No Go files staged, go_lint=No Go files staged, go_tests=No Go files staged)  (test mode: full, scope: staged (index))\n  \u2713 secrets \u2014 clean (gitleaks + builtin cross-check); scanners: nice=nice -n 10\n  ~ go_build \u2014 skipped (No Go files staged)\n  ~ go_lint \u2014 skipped (No Go files staged)\n  ~ go_tests \u2014 skipped (No Go files staged)\n  guard log: /home/kara/worktrees/scheduler-d33/.gitreins/logs/guard-20261211T054148.101433Z.log\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    }
+  },
+  "second_opinion": {
+    "ran": true,
+    "error": "second-opinion judge call failed: LLM request failed after 3 attempts (provider=openai model=glm-5.3-flash url=https://api.z.ai/api/coding/paas/v4/chat/completions key=<GITREINS_LLM_API_KEY>) \u2014 last error: 429 Client Error: Too Many Requests for url: https://api.z.ai/api/coding/paas/v4/chat/completions"
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/worktrees/scheduler-d33: the guard would",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "review_scope": "repo-read",
+  "summary": "Stage tier1: PASS\n    \u2713 guard: WARN: hook_timeout=300s <= test_timeout=1800s in /home/kara/worktrees/scheduler-d33: the guard would\n\nReview scope: repo-read (whole worktree)\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-11T05:41:55.050536",
+  "version": "0.23.0",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-11T05:41:55.170060+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Stamped commit patch (stamped commit only \u2014 not necessarily the full task fix)",
+        "file": "commit.patch",
+        "bytes": 4651,
+        "truncated": false,
+        "source": "git show b686cc945dd4"
+      }
+    ],
+    "task_id": "DOGFOOD-033"
+  }
+}
