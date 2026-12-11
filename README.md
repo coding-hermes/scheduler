@@ -1103,7 +1103,7 @@ code disagree — live in
 
 ```bash
 go run ./cmd/scheduler-query --help       # prints to stderr, exits 0
-go run ./cmd/scheduler-dispatch --help    # prints to stderr, exits 2 (help is a usage outcome there)
+go run ./cmd/scheduler-dispatch --help    # prints to stderr, exits 1 (usage error; live-verified 2026-12-11)
 
 go build -o /tmp/scheduler-query ./cmd/scheduler-query/
 /tmp/scheduler-query peer-a peer.status                 # ask ONE peer over the relay bus
