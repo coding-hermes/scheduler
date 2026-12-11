@@ -1,0 +1,31 @@
+ok  	github.com/coding-hermes/scheduler/cmd/backfill-commit-signals	1.962s
+ok  	github.com/coding-hermes/scheduler/cmd/cooldown-residue	1.023s
+ok  	github.com/coding-hermes/scheduler/cmd/destaudit	0.224s
+ok  	github.com/coding-hermes/scheduler/cmd/migrate	0.012s
+?   	github.com/coding-hermes/scheduler/cmd/queueprobe	[no test files]
+ok  	github.com/coding-hermes/scheduler/cmd/reason-code-repair	0.472s
+?   	github.com/coding-hermes/scheduler/cmd/reconcile-ticks	[no test files]
+ok  	github.com/coding-hermes/scheduler/cmd/retention-deferrals	0.272s
+ok  	github.com/coding-hermes/scheduler/cmd/scheduler-dispatch	0.974s
+ok  	github.com/coding-hermes/scheduler/cmd/scheduler-query	12.208s
+ok  	github.com/coding-hermes/scheduler/cmd/schedulerd	12.512s
+ok  	github.com/coding-hermes/scheduler/internal/agentlog	2.420s
+ok  	github.com/coding-hermes/scheduler/internal/api	58.827s
+ok  	github.com/coding-hermes/scheduler/internal/blocks	0.158s
+ok  	github.com/coding-hermes/scheduler/internal/bus	4.983s
+ok  	github.com/coding-hermes/scheduler/internal/clock	0.554s
+ok  	github.com/coding-hermes/scheduler/internal/config	5.109s
+ok  	github.com/coding-hermes/scheduler/internal/cooldownaudit	0.181s
+ok  	github.com/coding-hermes/scheduler/internal/dashboard	27.659s
+ok  	github.com/coding-hermes/scheduler/internal/database	179.636s
+ok  	github.com/coding-hermes/scheduler/internal/docscheck	0.003s
+ok  	github.com/coding-hermes/scheduler/internal/execution	0.006s
+ok  	github.com/coding-hermes/scheduler/internal/foreman	7.957s
+ok  	github.com/coding-hermes/scheduler/internal/lanehook	57.800s
+ok  	github.com/coding-hermes/scheduler/internal/mcp	24.985s
+ok  	github.com/coding-hermes/scheduler/internal/remote	0.371s
+ok  	github.com/coding-hermes/scheduler/internal/scheduler	203.537s
+ok  	github.com/coding-hermes/scheduler/internal/sync	14.193s
+ok  	github.com/coding-hermes/scheduler/internal/target	0.018s
+ok  	github.com/coding-hermes/scheduler/internal/version	0.012s
+ok  	github.com/coding-hermes/scheduler/schemas/execution	0.106s

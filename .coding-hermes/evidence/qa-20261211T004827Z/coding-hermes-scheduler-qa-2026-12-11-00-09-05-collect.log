@@ -1,0 +1,11 @@
+COLLECT-START 2026-12-11T00:48:26Z
+destroy FAILED: agent 90ceed08 rc=1 server=bunker-mvp (attempt 1/3)
+destroy FAILED: agent 90ceed08 rc=1 server=bunker-mvp (attempt 2/3)
+destroy FAILED: agent 90ceed08 rc=1 server=bunker-mvp (attempt 3/3)
+STILL PRESENT AFTER DESTROY: agent 90ceed08 on bunker-mvp
+EVIDENCE-DIR=/home/kara/.hermes/qa/evidence/scheduler/qa-20261211T004827Z
+EVIDENCE-LOGS=/home/kara/.hermes/qa/evidence/scheduler/qa-20261211T004827Z/logs
+EVIDENCE-SHA256=deb212522527447cdf4318308e47c9c98b4a471bca8447c8cc057f211bb80eef EVIDENCE-ROWS=30
+→ QA collect complete — evidence: /home/kara/.hermes/qa/logs/coding-hermes-scheduler-qa-2026-12-11-00-09-05-evidence.jsonl
+COLLECTED agent=90ceed08 rows=25 evidence=/home/kara/.hermes/qa/logs/coding-hermes-scheduler-qa-2026-12-11-00-09-05-evidence.jsonl
+COLLECT-EXIT=0

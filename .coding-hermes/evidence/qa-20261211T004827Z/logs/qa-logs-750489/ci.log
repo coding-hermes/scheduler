@@ -1,0 +1,60 @@
+QA-6 hygiene: removed stale agent-workspace venv (/home/bunker-90ceed08/qa-scheduler/.venv) before act replay
+time="2026-12-11T00:27:39Z" level=info msg="Using docker host 'unix:///run/bunker/90ceed08/docker.sock', and daemon socket 'unix:///run/bunker/90ceed08/docker.sock'"
+[CI/lint              ] ⭐ Run Set up job
+[CI/lint              ] 🚀  Start image=catthehacker/ubuntu:act-latest
+[CI/lint              ]   🐳  docker pull image=catthehacker/ubuntu:act-latest platform= username= forcePull=true
+[CI/lint              ]   🐳  docker create image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[CI/lint              ]   🐳  docker run image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[CI/lint              ] failed to start container: Error response from daemon: failed to create task for container: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: unable to apply cgroup configuration: unable to start unit "docker-0c91f9007eb8b75992e4f467b9b044eb494cdbe800d5a136830c38d9c358d33c.scope" (properties [{Name:Description Value:"libcontainer container 0c91f9007eb8b75992e4f467b9b044eb494cdbe800d5a136830c38d9c358d33c"} {Name:Slice Value:"user.slice"} {Name:Delegate Value:true} {Name:PIDs Value:@au [784377]} {Name:MemoryAccounting Value:true} {Name:CPUAccounting Value:true} {Name:IOAccounting Value:true} {Name:TasksAccounting Value:true} {Name:DefaultDependencies Value:false}]): Interactive authentication required.
+[CI/lint              ]   ❌  Failure - Set up job
+[CI/lint              ] 🏁  Job failed
+[CI/govulncheck       ] ⭐ Run Set up job
+[CI/govulncheck       ] 🚀  Start image=catthehacker/ubuntu:act-latest
+[CI/govulncheck       ]   🐳  docker pull image=catthehacker/ubuntu:act-latest platform= username= forcePull=true
+[CI/govulncheck       ]   🐳  docker create image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[CI/govulncheck       ]   🐳  docker run image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[CI/govulncheck       ] failed to start container: Error response from daemon: failed to create task for container: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: unable to apply cgroup configuration: unable to start unit "docker-902ef0b607cccf76eb429926c38ab1c4acb71b6ee6e664ba825203f4171d63ab.scope" (properties [{Name:Description Value:"libcontainer container 902ef0b607cccf76eb429926c38ab1c4acb71b6ee6e664ba825203f4171d63ab"} {Name:Slice Value:"user.slice"} {Name:Delegate Value:true} {Name:PIDs Value:@au [784640]} {Name:MemoryAccounting Value:true} {Name:CPUAccounting Value:true} {Name:IOAccounting Value:true} {Name:TasksAccounting Value:true} {Name:DefaultDependencies Value:false}]): Interactive authentication required.
+[CI/govulncheck       ]   ❌  Failure - Set up job
+[CI/govulncheck       ] 🏁  Job failed
+[CI/race-blocks       ] ⭐ Run Set up job
+[CI/race-blocks       ] 🚀  Start image=catthehacker/ubuntu:act-latest
+[CI/race-blocks       ]   🐳  docker pull image=catthehacker/ubuntu:act-latest platform= username= forcePull=true
+[CI/race-blocks       ]   🐳  docker create image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[CI/race-blocks       ]   🐳  docker run image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[CI/race-blocks       ] failed to start container: Error response from daemon: failed to create task for container: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: unable to apply cgroup configuration: unable to start unit "docker-c8ffed28990e1a2aec73a7c6938fd343ebd5fda2f4042d40dcb9efc33a89eb60.scope" (properties [{Name:Description Value:"libcontainer container c8ffed28990e1a2aec73a7c6938fd343ebd5fda2f4042d40dcb9efc33a89eb60"} {Name:Slice Value:"user.slice"} {Name:Delegate Value:true} {Name:PIDs Value:@au [784707]} {Name:MemoryAccounting Value:true} {Name:CPUAccounting Value:true} {Name:IOAccounting Value:true} {Name:TasksAccounting Value:true} {Name:DefaultDependencies Value:false}]): Interactive authentication required.
+[CI/race-blocks       ]   ❌  Failure - Set up job
+[CI/race-blocks       ] 🏁  Job failed
+[CI/race-scheduler    ] ⭐ Run Set up job
+[CI/race-scheduler    ] 🚀  Start image=catthehacker/ubuntu:act-latest
+[CI/race-scheduler    ]   🐳  docker pull image=catthehacker/ubuntu:act-latest platform= username= forcePull=true
+[CI/race-scheduler    ]   🐳  docker create image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[CI/race-scheduler    ]   🐳  docker run image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[CI/race-scheduler    ] failed to start container: Error response from daemon: failed to create task for container: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: unable to apply cgroup configuration: unable to start unit "docker-fcca8344212ec27e003c336c9343021f33e8eeb827aeb4e24ca944db1fb9a1a2.scope" (properties [{Name:Description Value:"libcontainer container fcca8344212ec27e003c336c9343021f33e8eeb827aeb4e24ca944db1fb9a1a2"} {Name:Slice Value:"user.slice"} {Name:Delegate Value:true} {Name:PIDs Value:@au [784776]} {Name:MemoryAccounting Value:true} {Name:CPUAccounting Value:true} {Name:IOAccounting Value:true} {Name:TasksAccounting Value:true} {Name:DefaultDependencies Value:false}]): Interactive authentication required.
+[CI/race-scheduler    ]   ❌  Failure - Set up job
+[CI/race-scheduler    ] 🏁  Job failed
+[CI/Guard-log Evidence] ⭐ Run Set up job
+[CI/Guard-log Evidence] 🚀  Start image=catthehacker/ubuntu:act-latest
+[CI/Guard-log Evidence]   🐳  docker pull image=catthehacker/ubuntu:act-latest platform= username= forcePull=true
+[CI/Guard-log Evidence]   🐳  docker create image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[CI/Guard-log Evidence]   🐳  docker run image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[CI/Guard-log Evidence] failed to start container: Error response from daemon: failed to create task for container: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: unable to apply cgroup configuration: unable to start unit "docker-5a5de57952c3a491a4cf8373ce462e387568659f36f2c71089ac348fb5331a7e.scope" (properties [{Name:Description Value:"libcontainer container 5a5de57952c3a491a4cf8373ce462e387568659f36f2c71089ac348fb5331a7e"} {Name:Slice Value:"user.slice"} {Name:Delegate Value:true} {Name:PIDs Value:@au [784844]} {Name:MemoryAccounting Value:true} {Name:CPUAccounting Value:true} {Name:IOAccounting Value:true} {Name:TasksAccounting Value:true} {Name:DefaultDependencies Value:false}]): Interactive authentication required.
+[CI/Guard-log Evidence]   ❌  Failure - Set up job
+[CI/Guard-log Evidence] 🏁  Job failed
+[CI/build             ] ⭐ Run Set up job
+[CI/build             ] 🚀  Start image=catthehacker/ubuntu:act-latest
+[CI/build             ]   🐳  docker pull image=catthehacker/ubuntu:act-latest platform= username= forcePull=true
+[CI/build             ]   🐳  docker create image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[CI/build             ]   🐳  docker run image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[CI/build             ] failed to start container: Error response from daemon: failed to create task for container: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: unable to apply cgroup configuration: unable to start unit "docker-d98e7b492e99e143086b49565c5e1d1f62f3dbf8ece1ebac3b485e4ea1a5bb5d.scope" (properties [{Name:Description Value:"libcontainer container d98e7b492e99e143086b49565c5e1d1f62f3dbf8ece1ebac3b485e4ea1a5bb5d"} {Name:Slice Value:"user.slice"} {Name:Delegate Value:true} {Name:PIDs Value:@au [784910]} {Name:MemoryAccounting Value:true} {Name:CPUAccounting Value:true} {Name:IOAccounting Value:true} {Name:TasksAccounting Value:true} {Name:DefaultDependencies Value:false}]): Interactive authentication required.
+[CI/build             ]   ❌  Failure - Set up job
+[CI/build             ] 🏁  Job failed
+[CI/multiarch         ]   ☁  git clone 'https://github.com/coding-hermes/.github' # ref=main
+[multiarch/Go Multi-Arch/Verify (amd64)] ⭐ Run Set up job
+[multiarch/Go Multi-Arch/Verify (amd64)] 🚀  Start image=catthehacker/ubuntu:act-latest
+[multiarch/Go Multi-Arch/Verify (amd64)]   🐳  docker pull image=catthehacker/ubuntu:act-latest platform= username= forcePull=true
+[multiarch/Go Multi-Arch/Verify (amd64)]   🐳  docker create image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[multiarch/Go Multi-Arch/Verify (amd64)]   🐳  docker run image=catthehacker/ubuntu:act-latest platform= entrypoint=["tail" "-f" "/dev/null"] cmd=[] network="host"
+[multiarch/Go Multi-Arch/Verify (amd64)] failed to start container: Error response from daemon: failed to create task for container: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: unable to apply cgroup configuration: unable to start unit "docker-615d5abd8737c6ce1de973b74bb95cce1562167129c6bda187ea7595d489ed54.scope" (properties [{Name:Description Value:"libcontainer container 615d5abd8737c6ce1de973b74bb95cce1562167129c6bda187ea7595d489ed54"} {Name:Slice Value:"user.slice"} {Name:Delegate Value:true} {Name:PIDs Value:@au [784977]} {Name:MemoryAccounting Value:true} {Name:CPUAccounting Value:true} {Name:IOAccounting Value:true} {Name:TasksAccounting Value:true} {Name:DefaultDependencies Value:false}]): Interactive authentication required.
+[multiarch/Go Multi-Arch/Verify (amd64)]   ❌  Failure - Set up job
+[multiarch/Go Multi-Arch/Verify (amd64)] 🏁  Job failed
+Error: failed to start container: Error response from daemon: failed to create task for container: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: unable to apply cgroup configuration: unable to start unit "docker-0c91f9007eb8b75992e4f467b9b044eb494cdbe800d5a136830c38d9c358d33c.scope" (properties [{Name:Description Value:"libcontainer container 0c91f9007eb8b75992e4f467b9b044eb494cdbe800d5a136830c38d9c358d33c"} {Name:Slice Value:"user.slice"} {Name:Delegate Value:true} {Name:PIDs Value:@au [784377]} {Name:MemoryAccounting Value:true} {Name:CPUAccounting Value:true} {Name:IOAccounting Value:true} {Name:TasksAccounting Value:true} {Name:DefaultDependencies Value:false}]): Interactive authentication required.

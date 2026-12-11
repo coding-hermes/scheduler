@@ -1,0 +1,3 @@
+Destroying agent 90ceed08 (home 20.1 GB; archiving before delete, deadline 1h29m34s)…
+Agent 90ceed08 destroyed — the daemon finished the teardown after the client's 1h29m34s deadline; it is gone from the daemon's agent list.
+Removed local SSH key /home/kara/.config/bunker/keys/90ceed08

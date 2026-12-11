@@ -1,0 +1,18 @@
+LAUNCHER-START 2026-12-11T00:16:24Z server=bunker-mvp target=scheduler tick=coding-hermes-scheduler-qa-2026-12-11-00-09-05
+TARGET-BINDING repo=/home/kara/coding-hermes-scheduler/coding-herms-scheduler
+  target=scheduler
+  runner=scheduler-qa
+  repo-identity=scheduler (source=origin-remote)
+  evidence-project=scheduler
+  verdict=bound
+→ QA LAUNCH project: scheduler — detached battery on bunker-mvp (ttl 4h)
+→ agent=90ceed08 @ bunker-mvp (tailscale)
+→ CELL fresh-install: sync repo → ~/qa-scheduler
+→ CELL upgrade-prep: previous release tree v1.16.0 -> ~/qa-up-prev
+/home/kara/.hermes/scripts/bunker-qa.sh: line 2160: with:: command not found
+/home/kara/.hermes/scripts/bunker-qa.sh: line 2160: with:: command not found
+→ QA launch complete — no cells waited on locally (phase B: collect --evidence /home/kara/.hermes/qa/logs/coding-hermes-scheduler-qa-2026-12-11-00-09-05-evidence.jsonl)
+Total time: ? | Passed: 0 | Failed: 0 | Audited: 0 | Findings: 0 | NotVerified: 0 — NOTHING AUDITED (0 cells with a verdict; wrapper steps do not count)
+LAUNCHED agent=90ceed08 evidence=/home/kara/.hermes/qa/logs/coding-hermes-scheduler-qa-2026-12-11-00-09-05-evidence.jsonl
+TARGET-PROJECT=scheduler
+EVIDENCE_SHA256=3d509a8ebc5c459b5f10a705f8a8f5c7fd9336c1b0be6a664286635ee112a4ce

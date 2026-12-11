@@ -1,0 +1,39 @@
+2026/12/11 00:32:09 TIME: clock real
+2026/12/11 00:32:09 main.go:623: Instance: db=/home/bunker-90ceed08/.hermes/coding-hermes/scheduler.db listen=127.0.0.1:9090
+2026/12/11 00:32:09 main.go:624: Log file: /home/bunker-90ceed08/.hermes/coding-hermes/scheduler.log
+2026/12/11 00:32:09 integrity.go:201: DB-INTEGRITY: ok db=/home/bunker-90ceed08/.hermes/coding-hermes/scheduler.db detail="quick_check(64) passed (pages=131, budget=262144)"
+2026/12/11 00:32:09 main.go:637: Database: /home/bunker-90ceed08/.hermes/coding-hermes/scheduler.db (WAL mode)
+2026/12/11 00:32:09 main.go:660: Read pool: 4 read-only connections (PERF-001-R3-R3)
+2026/12/11 00:32:09 main.go:685: SCHEDULER: id=bunker-mvp
+2026/12/11 00:32:09 main.go:796: HOOKS: 0 step(s) armed from /home/bunker-90ceed08/.hermes/hooks.toml
+2026/12/11 00:32:09 main.go:823: GATEWAY RETRIES: transient_retry_count=3 (SCHED-GAP-1681; 0 = single attempt)
+2026/12/11 00:32:09 main.go:884: BOARD-STASIS: gate armed (SCHED-GAP-1678) — stale-board builder lanes will not spawn
+2026/12/11 00:32:09 main.go:959: CRIER: bus disabled (no-op)
+2026/12/11 00:32:09 main.go:1223: METERED-BUDGET: enabled=false source=default
+2026/12/11 00:32:09 main.go:1228: AUTO-DISABLE: off (rate=0)
+2026/12/11 00:32:09 main.go:1238: GATEWAY-CLIENT: NOT CONFIGURED — gateway-url=present gateway-key=MISSING; spawns will defer with 'no gateway client and exec fallback disabled' until a client is installed (SCHED-GAP-17097)
+2026/12/11 00:32:09 gateway_health_gate.go:331: GATEWAY-HEALTH-GATE: NOT ARMED (no gateway client) - spawns will not be gated
+2026/12/11 00:32:09 main.go:1409: FEDERATION: no config file at /home/bunker-90ceed08/.hermes/fleet.toml; federation deny-all by default
+2026/12/11 00:32:09 federation_query.go:44: CRIER: federation query responder disabled (no-op)
+2026/12/11 00:32:09 main.go:1458: DEST-STORE: groups=/home/bunker-90ceed08/.hermes/coding-hermes/groups.jsonl approved_policies=0 policy_fingerprint=sha256:e3b0c44298fc1c14
+2026/12/11 00:32:09 loop.go:737: LOOP: starting real eval loop (event-driven, budget=100, max_concurrent=10, debounce=5s) goroutines=8
+2026/12/11 00:32:09 main.go:1957: HTTP: listening on 127.0.0.1:9090
+2026/12/11 00:32:09 main.go:1958:   Dashboard: http://127.0.0.1:9090/
+2026/12/11 00:32:09 main.go:1959:   API:       http://127.0.0.1:9090/api/v1/health
+2026/12/11 00:32:09 main.go:1960:   MCP:       http://127.0.0.1:9090/mcp
+2026/12/11 00:32:09 main.go:1975:   Auth:      FAIL-CLOSED — no operator credential configured; every mutating route answers 503 until SCHEDULER_OPERATOR_TOKEN/[api] operator_token is set
+2026/12/11 00:32:09 duckbrain.go:182: SYNC: DuckBrain sync disabled: no API key configured (set DUCKBRAIN_API_KEY)
+2026/12/11 00:32:09 tick_process.go:1136: DANGLING: startup cleanup — no dead-pid or stale-gateway ticks found (live gateway ticks left running)
+2026/12/11 00:32:09 warmup.go:88: OVERVIEW-WARM: pass 1/4 took 2ms (ciCache 0→0)
+2026/12/11 00:32:09 tick_process.go:1294: QUEUED: startup reap — no stale queued rows (threshold 12h0m0s = 2x tick timeout 6h0m0s)
+2026/12/11 00:32:09 main.go:2047: schedulerd ready — build version=dev sha=unknown built=unknown
+2026/12/11 00:32:09 tick_process.go:1489: DISPATCH: orphan sweep — no abandoned hand-outs
+2026/12/11 00:32:09 main.go:2128: ──────────────────────────────────────────────────
+2026/12/11 00:32:09 main.go:2129: Fleet: 0 projects (0 enabled)
+2026/12/11 00:32:09 main.go:2132: Active ticks: 0
+2026/12/11 00:32:09 main.go:2133: ──────────────────────────────────────────────────
+2026/12/11 00:32:09 packer.go:809: PACKER: nothing packed — checked 0 projects, skipped budget=0 cooldown=0 already-running=0 budget-cap=0 namespace-cap=0 board-unchanged=0, total-running=0/10
+2026/12/11 00:32:09 main.go:2052: Received terminated, shutting down...
+2026/12/11 00:32:09 loop.go:947: LOOP: all in-flight ticks completed
+2026/12/11 00:32:09 loop.go:811: LOOP: stopping
+2026/12/11 00:32:09 main.go:2077: Shutdown complete
