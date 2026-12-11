@@ -1,0 +1,48 @@
+{
+  "tick": "coding-hermes-scheduler-foreman-2026-12-11-05-55-34",
+  "block": "INT-CI-4209",
+  "project": "scheduler",
+  "repo": "/home/kara/coding-hermes-scheduler/coding-herms-scheduler",
+  "base": "origin/main",
+  "base_sha": "d7e21503",
+  "slots": "max(1, min(6, nproc(16) - ceil(loadavg 7.87)=8)) = 6",
+  "wave_budget": 12,
+  "wave_size": 2,
+  "unused_slots_reason": "remaining ready rows in the block share the README.md seam (README-26/28/21), live outside the repo (SCHED-GAP-17013 prune fix targets the Hermes runtime toolchain), or are architecture/live-host rows not committable in-tree this tick (SCHED-GAP-169xx MDP/PRV/remote-exec family)",
+  "worker_model": "morph-kimik31",
+  "worker_provider": "morph",
+  "status": "finished",
+  "finished_at": "2026-12-11T07:40:00Z",
+  "outcome": "2/2 rows merged to main; README-22 closed (judged PASS d8c183c6); SCHED-GAP-16927-R2 implementation merged, row kept open on tier-2 coverage-wrapper FAIL (7f18cef1) after 5 judge attempts; README-26 foreman-direct; workers stopped for unauthorized terra fallback (seat law)",
+  "rows": [
+    {
+      "id": "SCHED-GAP-16927-R2",
+      "worktree": "/home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-16927-R2",
+      "branch": "wt/SCHED-GAP-16927-R2",
+      "brief": "/tmp/brief-20261211-0555-SCHED-GAP-16927-R2.txt",
+      "files": ["internal/bus/query_responder_test.go", "internal/bus/query_test.go"],
+      "seam": "internal/bus test determinism",
+      "gitreins_task": "SCHED-GAP-16927-R2 (created+started)"
+    },
+    {
+      "id": "README-22",
+      "worktree": "/home/kara/worktrees/coding-herms-scheduler-README-22",
+      "branch": "wt/README-22",
+      "brief": "/tmp/brief-20261211-0555-README-22.txt",
+      "files": ["scripts/schedulerd-build.sh", "Makefile", "README.md", "docs/runbook-drain-restart.md"],
+      "seam": "install/docs + new in-repo helper",
+      "gitreins_task": "README-22 (created+started)",
+      "live_helper_sha256_pre": "f525030e406123ce84cbebd182706729d7272ac50c527a3d569c4727eff86e31"
+    }
+  ],
+  "independence": "no depends_on edges between the two rows; disjoint file sets (internal/bus tests vs scripts/Makefile/README/docs); no shared seam",
+  "foreman_direct": [
+    {
+      "id": "README-26",
+      "disposition": "trivial one-file fix (README.md:1106 exits 2 -> 1, live-verified go run exit=1) executed by foreman while workers run"
+    }
+  ],
+  "reaped_preexisting": [
+    {"worktree": "/home/kara/worktrees/coding-herms-scheduler-SCHED-GAP-16927-R2", "was": "spent Dec-9 tree, tip d3eb7c0c ancestor of origin/main, 0 ahead, clean, 0 owners"}
+  ]
+}

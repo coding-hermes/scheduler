@@ -1,0 +1,99 @@
+commit d8c183c64ac301d63f5d78b67e6d43fafe738fbe
+Author:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+AuthorDate: Fri Dec 11 02:22:34 2026 -0500
+Commit:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+CommitDate: Fri Dec 11 02:22:34 2026 -0500
+
+    install: vendor the ExecStartPre rebuild helper into the repo (README-22)
+    
+    - scripts/schedulerd-build.sh: host-agnostic rebuild helper (derives repo
+      root from its own location, GOWORK=off, logged make build, nonzero exit
+      on failure) — the behavior the fleet's live ~/.hermes/scripts helper
+      implements, now shippable with a stranger clone.
+    - Makefile deploy-install wires the system unit to the in-repo helper via
+      a systemd drop-in (ExecStartPre override), so the documented install
+      path no longer depends on an out-of-repo host script.
+    - README documents the drop-in and the system-unit vs fleet-user-unit
+      distinction; runbook no longer names the out-of-repo path as canonical.
+    - Live fleet helper untouched (sha256 f525030e... unchanged pre/post).
+    
+    Dispatched to morph-kimik31@morph; worker silently fell back to an
+    unauthorized gpt-6.1-terra seat and was stopped per seat law; partial
+    work preserved and completed foreman-direct (wave
+    coding-hermes-scheduler-foreman-2026-12-11-05-55-34, block INT-CI-4209).
+---
+ Makefile                      |  2 ++
+ README.md                     |  8 ++++++++
+ docs/runbook-drain-restart.md |  9 ++++++---
+ scripts/schedulerd-build.sh   | 11 +++++++++++
+ 4 files changed, 27 insertions(+), 3 deletions(-)
+
+diff --git a/Makefile b/Makefile
+index 273e3a4f..c5def26e 100644
+--- a/Makefile
++++ b/Makefile
+@@ -135,6 +135,8 @@ migrate-dry: build
+ 
+ deploy-install:
+ 	sudo cp deploy/coding-hermes-scheduler.service /etc/systemd/system/
++	sudo install -d /etc/systemd/system/coding-hermes-scheduler.service.d
++	printf '[Service]\nExecStartPre=\nExecStartPre="%s"\n' "$(CURDIR)/scripts/schedulerd-build.sh" | sudo tee /etc/systemd/system/coding-hermes-scheduler.service.d/rebuild.conf >/dev/null
+ 	sudo systemctl daemon-reload
+ 	sudo systemctl enable coding-hermes-scheduler
+ 
+diff --git a/README.md b/README.md
+index fb2c0f5b..c0477510 100644
+--- a/README.md
++++ b/README.md
+@@ -236,6 +236,14 @@ sudo systemctl enable --now coding-hermes-scheduler
+ sudo systemctl status coding-hermes-scheduler
+ ```
+ 
++`make deploy-install` installs the system unit and a drop-in at
++`/etc/systemd/system/coding-hermes-scheduler.service.d/rebuild.conf` that points
++`ExecStartPre` at the canonical in-repo `scripts/schedulerd-build.sh` in this
++checkout. Keep the checkout in place; the helper builds it with `GOWORK=off`
++and logs to `${TMPDIR:-/tmp}/schedulerd_build.log`. The supplied unit contains
++fleet-specific paths and settings besides `ExecStartPre`: adapt those to your host
++before starting it. This target installs a system unit, not the fleet's user unit.
++
+ The gateway API key is loaded from a 0600 env file (`/etc/coding-hermes/gateway.env` →
+ `API_SERVER_KEY=...`, template: `deploy/gateway.env.example`) via `EnvironmentFile`;
+ `cmd/schedulerd/main.go` defaults `--gateway-key` to `$API_SERVER_KEY`. **Never pass
+diff --git a/docs/runbook-drain-restart.md b/docs/runbook-drain-restart.md
+index eda9e655..88d2e28b 100644
+--- a/docs/runbook-drain-restart.md
++++ b/docs/runbook-drain-restart.md
+@@ -20,9 +20,12 @@ Every command below is tagged:
+ 
+ Two facts drive the whole procedure:
+ 
+-1. **The unit rebuilds from source on every start.** `ExecStartPre=/home/kara/.hermes/scripts/schedulerd-build.sh`
+-   runs `make build` before the daemon starts. A restart **is** a deploy: whatever is on `main` at that
+-   moment becomes the running binary. If your fix is not committed yet, the restart deploys the old code.
++1. **The fleet user unit rebuilds from source on every start.** Its existing host-local
++   `ExecStartPre` helper runs `make build` before the daemon starts. The canonical source for new
++   installs is `scripts/schedulerd-build.sh` in the repo; `make deploy-install` wires the system
++   unit to that checkout through `/etc/systemd/system/coding-hermes-scheduler.service.d/rebuild.conf`.
++   It does not change the fleet user unit or its existing helper. A restart builds the checkout's
++   current contents, including uncommitted changes; verify the checkout before restarting.
+ 2. **"Restarted" is not "deployed".** A restart that loads a binary built before your fix looks
+    completely healthy (`status: ok`, uptime resets, ticks spawn) while the fleet runs pre-fix code.
+    This has happened twice (see §8 Trap B). Steps 5.1–5.5 exist to make that outcome detectable.
+diff --git a/scripts/schedulerd-build.sh b/scripts/schedulerd-build.sh
+new file mode 100755
+index 00000000..f6aa02c9
+--- /dev/null
++++ b/scripts/schedulerd-build.sh
+@@ -0,0 +1,11 @@
++#!/usr/bin/env bash
++set -e
++
++export GOWORK=off
++cd "$(dirname "$0")/.."
++log="${TMPDIR:-/tmp}/schedulerd_build.log"
++make build >"$log" 2>&1 || {
++  echo "BUILD FAILED"
++  tail -20 "$log"
++  exit 1
++}
