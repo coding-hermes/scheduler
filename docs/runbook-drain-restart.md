@@ -20,9 +20,12 @@ Every command below is tagged:
 
 Two facts drive the whole procedure:
 
-1. **The unit rebuilds from source on every start.** `ExecStartPre=/home/kara/.hermes/scripts/schedulerd-build.sh`
-   runs `make build` before the daemon starts. A restart **is** a deploy: whatever is on `main` at that
-   moment becomes the running binary. If your fix is not committed yet, the restart deploys the old code.
+1. **The fleet user unit rebuilds from source on every start.** Its existing host-local
+   `ExecStartPre` helper runs `make build` before the daemon starts. The canonical source for new
+   installs is `scripts/schedulerd-build.sh` in the repo; `make deploy-install` wires the system
+   unit to that checkout through `/etc/systemd/system/coding-hermes-scheduler.service.d/rebuild.conf`.
+   It does not change the fleet user unit or its existing helper. A restart builds the checkout's
+   current contents, including uncommitted changes; verify the checkout before restarting.
 2. **"Restarted" is not "deployed".** A restart that loads a binary built before your fix looks
    completely healthy (`status: ok`, uptime resets, ticks spawn) while the fleet runs pre-fix code.
    This has happened twice (see §8 Trap B). Steps 5.1–5.5 exist to make that outcome detectable.

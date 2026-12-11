@@ -135,6 +135,8 @@ migrate-dry: build
 
 deploy-install:
 	sudo cp deploy/coding-hermes-scheduler.service /etc/systemd/system/
+	sudo install -d /etc/systemd/system/coding-hermes-scheduler.service.d
+	printf '[Service]\nExecStartPre=\nExecStartPre="%s"\n' "$(CURDIR)/scripts/schedulerd-build.sh" | sudo tee /etc/systemd/system/coding-hermes-scheduler.service.d/rebuild.conf >/dev/null
 	sudo systemctl daemon-reload
 	sudo systemctl enable coding-hermes-scheduler
 

@@ -236,6 +236,14 @@ sudo systemctl enable --now coding-hermes-scheduler
 sudo systemctl status coding-hermes-scheduler
 ```
 
+`make deploy-install` installs the system unit and a drop-in at
+`/etc/systemd/system/coding-hermes-scheduler.service.d/rebuild.conf` that points
+`ExecStartPre` at the canonical in-repo `scripts/schedulerd-build.sh` in this
+checkout. Keep the checkout in place; the helper builds it with `GOWORK=off`
+and logs to `${TMPDIR:-/tmp}/schedulerd_build.log`. The supplied unit contains
+fleet-specific paths and settings besides `ExecStartPre`: adapt those to your host
+before starting it. This target installs a system unit, not the fleet's user unit.
+
 The gateway API key is loaded from a 0600 env file (`/etc/coding-hermes/gateway.env` →
 `API_SERVER_KEY=...`, template: `deploy/gateway.env.example`) via `EnvironmentFile`;
 `cmd/schedulerd/main.go` defaults `--gateway-key` to `$API_SERVER_KEY`. **Never pass
