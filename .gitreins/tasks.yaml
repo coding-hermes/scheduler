@@ -8095,5 +8095,6 @@ tasks:
     grep proves no new /home/kara hardcodes in repo files; sha256 of the live helper
     recorded unchanged. FAILIF: live helper modified, hardcoded host paths introduced,
     or README/docs left referencing only the out-of-repo path.'
-  status: in_progress
+  status: complete
   created_at: '2026-12-11T05:59:53.492412+00:00'
+  completed_at: '2026-12-11T07:32:10.844410+00:00'
