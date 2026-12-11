@@ -132,7 +132,38 @@ schedulerd ready
 ```bash
 # Health check
 curl http://127.0.0.1:9090/api/v1/health
-# → {"status":"ok","uptime":"5m","active_ticks":3}
+# Example response (values and stall-census families vary by deployment):
+# {
+#   "active_ticks": 11,
+#   "build_sha": "6ae31fb8",
+#   "build_time": "2026-12-07T15:40:44Z",
+#   "clock": {"mode": "real", "scale": 1},
+#   "db": "connected",
+#   "db_integrity": "unknown",
+#   "db_integrity_detail": "page_count=4668179 exceeds quick_check page budget=262144 (1048576 KiB at the 4 KiB default page size) — integrity NOT verified at boot",
+#   "evaluation_age_seconds": 172.556857859,
+#   "gateway_errors": 20,
+#   "last_evaluation": "2026-12-11T04:59:21Z",
+#   "scheduler_id": "karaHermes-mde-7840hs",
+#   "spawns_exec": 3,
+#   "spawns_http": 4474,
+#   "stall_census": {
+#     "code-factory": {"family": "code-factory", "stalls_24h": 0, "terminal_ticks_24h": 16, "stall_rate_24h": 0, "turn_deadline": "", "exempt_from_turn_deadline": false},
+#     "coding-hermes": {"family": "coding-hermes", "stalls_24h": 0, "terminal_ticks_24h": 201, "stall_rate_24h": 0, "turn_deadline": "", "exempt_from_turn_deadline": false},
+#     "docs": {"family": "docs", "stalls_24h": 0, "terminal_ticks_24h": 18, "stall_rate_24h": 0, "turn_deadline": "", "exempt_from_turn_deadline": false},
+#     "dogfood": {"family": "dogfood", "stalls_24h": 0, "terminal_ticks_24h": 18, "stall_rate_24h": 0, "turn_deadline": "", "exempt_from_turn_deadline": false},
+#     "duckbrain-sync": {"family": "duckbrain-sync", "stalls_24h": 0, "terminal_ticks_24h": 100, "stall_rate_24h": 0, "turn_deadline": "0s", "exempt_from_turn_deadline": true},
+#     "ops": {"family": "ops", "stalls_24h": 0, "terminal_ticks_24h": 47, "stall_rate_24h": 0, "turn_deadline": "", "exempt_from_turn_deadline": false},
+#     "perf": {"family": "perf", "stalls_24h": 0, "terminal_ticks_24h": 2, "stall_rate_24h": 0, "turn_deadline": "", "exempt_from_turn_deadline": false},
+#     "pm": {"family": "pm", "stalls_24h": 0, "terminal_ticks_24h": 42, "stall_rate_24h": 0, "turn_deadline": "", "exempt_from_turn_deadline": false},
+#     "qa": {"family": "qa", "stalls_24h": 0, "terminal_ticks_24h": 73, "stall_rate_24h": 0, "turn_deadline": "2h", "exempt_from_turn_deadline": false},
+#     "releases": {"family": "releases", "stalls_24h": 0, "terminal_ticks_24h": 479, "stall_rate_24h": 0, "turn_deadline": "", "exempt_from_turn_deadline": false},
+#     "review": {"family": "review", "stalls_24h": 0, "terminal_ticks_24h": 14, "stall_rate_24h": 0, "turn_deadline": "", "exempt_from_turn_deadline": false}
+#   },
+#   "status": "ok",
+#   "uptime": "85h21m25.225173002s",
+#   "version": "v1.16.0-799-g6ae31fb8"
+# }
 
 # Fleet status
 curl http://127.0.0.1:9090/api/v1/status | jq '.active_projects'
