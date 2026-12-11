@@ -524,14 +524,15 @@ func TestSCHEDGAP1666_GateDecisionTable(t *testing.T) {
 // schedGap1666Rows renders a board body (one JSON object per line).
 func schedGap1666Rows(lines ...string) []string { return lines }
 
-// schedGap1666WaitSettled blocks until no tick row is queued/running, so a
-// simulated step never runs into the slot pool's dedup on a live tick.
-func schedGap1666WaitSettled(t *testing.T, db *sql.DB, budget time.Duration) {
+// schedGap1666WaitSettled waits for both the tick rows and the spawn
+// goroutines: a spawn reserves its slot before its row exists, and releases
+// the reservation after the row becomes terminal.
+func schedGap1666WaitSettled(t *testing.T, db *sql.DB, pool *SlotPool, budget time.Duration) {
 	t.Helper()
 	deadline := time.Now().Add(budget)
 	for time.Now().Before(deadline) {
 		var n int
-		if err := db.QueryRow(`SELECT COUNT(*) FROM ticks WHERE status IN ('queued','running')`).Scan(&n); err == nil && n == 0 {
+		if err := db.QueryRow(`SELECT COUNT(*) FROM ticks WHERE status IN ('queued','running')`).Scan(&n); err == nil && n == 0 && pool.spawnInflightCount() == 0 {
 			return
 		}
 		time.Sleep(20 * time.Millisecond)
@@ -615,13 +616,16 @@ func TestSCHEDGAP1666_SevenDaySimulation(t *testing.T) {
 	ghostWD, ghostBoard := gap1660BoardDir(t, newRow("G0"))
 	taskWD, taskBoard := gap1660BoardDir(t, perpetual)
 
-	sim := clock.NewSimClockAt(1000, time.Now())
+	sim := clock.NewManualSimClock(time.Now())
+	defer sim.Close()
 	l := NewLoop(db, 30*time.Second, 24*time.Hour, 10, 100, 4)
 	l.noDeliver = true
 	l.SetClock(sim)
 	gw := newResumeGateway(t)
 	gw.wire(l)
-	w := NewBoardWakeWatcher(db, l.ForceEvaluate)
+	// Drive the wake's evaluation synchronously so its board and nudge stamp
+	// cannot change before the pass starts on a busy host.
+	w := NewBoardWakeWatcher(db, l.evaluate)
 	w.SetClock(sim)
 	defer l.Stop()
 	defer w.Stop()
@@ -662,14 +666,14 @@ func TestSCHEDGAP1666_SevenDaySimulation(t *testing.T) {
 			gap1660WriteBoard(t, taskBoard, perpetual, newRow("SIM-REAL-1"))
 			gap1660WakeNow(t, w, tasks, taskWD, taskBoard)
 			taskFlipAdded = true
-			schedGap1666WaitSettled(t, db, 5*time.Second)
+			schedGap1666WaitSettled(t, db, l.slotPool, 5*time.Second)
 		}
 		// A PERPETUAL-ONLY write on the same lane afterwards must not flip
 		// it again: the board holds no admissible work.
 		if hour == 48 {
 			gap1660WriteBoard(t, taskBoard, perpetual)
 			gap1660WakeNow(t, w, tasks, taskWD, taskBoard)
-			schedGap1666WaitSettled(t, db, 5*time.Second)
+			schedGap1666WaitSettled(t, db, l.slotPool, 5*time.Second)
 		}
 
 		// The restarts: the previous instance dies mid-tick for the
@@ -684,11 +688,11 @@ func TestSCHEDGAP1666_SevenDaySimulation(t *testing.T) {
 				"timeout", "", 0)
 			clearParkedEmpty() // a fresh process starts with an empty park registry
 			l.resumeOrphansAtStartup()
-			schedGap1666WaitSettled(t, db, 10*time.Second)
+			schedGap1666WaitSettled(t, db, l.slotPool, 10*time.Second)
 		}
 
 		l.evaluate()
-		schedGap1666WaitSettled(t, db, 10*time.Second)
+		schedGap1666WaitSettled(t, db, l.slotPool, 10*time.Second)
 	}
 
 	if restarts != 3 {
