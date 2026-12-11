@@ -2,7 +2,7 @@ module github.com/coding-hermes/scheduler
 
 go 1.26.0
 
-toolchain go1.26.12
+toolchain go1.27.5
 
 require modernc.org/sqlite v1.62.0
 
