@@ -8059,3 +8059,19 @@ tasks:
   status: complete
   created_at: '2026-12-10T22:03:51.776932+00:00'
   completed_at: '2026-12-10T22:07:22.113443+00:00'
+- id: QA-CHS-190
+  title: 'Full clean-machine battery cannot run the project lint contract: golangci-lint
+    is unavailable and the act lint leg dies in setup-go'
+  criteria:
+  - 'PROOF: fresh-agent full battery qa-20261211T004827Z on bunker agent 90ceed08
+    at product sha d9b5eddd grades cell lint OK with the declared golangci-lint run
+    rc=0 and a non-empty lint log (0 issues) in .coding-hermes/evidence/qa-20261211T004827Z/evidence.jsonl
+    and logs/qa-logs-750489/lint.log, bound to tested_sha d9b5eddd14274f5908cb2c7f1a167e7de5479274
+    and cell token lint; the act setup-go cgroup CI failure is separately classified
+    (ci-pass cell FAIL, ci-act UNVERIFIED, separate blocked row QA-CHS-211) and not
+    represented as complete. FAILIF: evidence from a warm-box or sampled run, an empty
+    lint log, lint rc nonzero on the product tree at the tested sha, or CI coverage
+    silently represented as complete without the separate classification.'
+  status: complete
+  created_at: '2026-12-11T04:38:28.128929+00:00'
+  completed_at: '2026-12-11T04:40:13.636651+00:00'
