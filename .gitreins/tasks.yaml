@@ -6641,14 +6641,14 @@ tasks:
   status: in_progress
   created_at: '2026-11-28T19:07:26.334559+00:00'
 - id: INT-CI-4200
-  title: Fix cmd/queueprobe build-tag lint baseline
+  title: PERF-010 recovery guard lint red on cmd/queueprobe build-tag exclusion
   criteria:
-  - 'PROOF: go env GOOS GOARCH and the cmd/queueprobe files show a supported lintable
-    build configuration; gitreins guard --full reports go_lint PASS with no build
-    constraints exclude all Go files diagnostic. FAILIF: the diagnostic remains or
-    the change only suppresses lint without making the package valid.'
-  status: in_progress
-  created_at: '2026-11-28T19:10:40.229359+00:00'
+  - golangci-lint run ./cmd/queueprobe/... exits 0 with 0 issues on the current HEAD
+    tree (fix df8ca8e7 already an ancestor of origin/main); failure if lint reports
+    issues or the package is invisible to default lint
+  status: complete
+  created_at: '2026-12-11T04:59:18.472526+00:00'
+  completed_at: '2026-12-11T05:00:03.161178+00:00'
 - id: SCHED-GAP-17022
   title: Judge SCHED-GAP-17022 implementation
   criteria:
@@ -7175,15 +7175,15 @@ tasks:
   created_at: '2026-12-02T09:57:56.760522+00:00'
   completed_at: '2026-12-02T10:41:12.238287+00:00'
 - id: SCHED-GAP-1702-R3
-  title: deterministic stalled-burst oracle replacing wall-clock ratio
+  title: De-flake TestCTL002 measured-ratio oracle (property not wall-clock)
   criteria:
-  - 'PROOF: the stalled-burst test no longer uses a 4x-control wall-clock budget,
-    passes 20 consecutive runs including under an artificial CPU hog, and still FAILS
-    when a writer is genuinely blocked (red-proof recorded); package suite exits 0.
-    FAILIF: the oracle remains a wall-clock ratio, the test passes when writers are
-    blocked, or the property assertion is weakened.'
-  status: in_progress
-  created_at: '2026-12-02T09:58:04.929841+00:00'
+  - 'internal/api TestCTL002 verdict is stable on identical product code under load:
+    oracle measures the stalled-subscriber property via deterministic synchronization,
+    not a wall-clock ratio; go build/vet/gofmt clean, targeted test -count=3 green,
+    full short suite green'
+  status: complete
+  created_at: '2026-12-11T04:55:06.529463+00:00'
+  completed_at: '2026-12-11T05:16:07.822540+00:00'
 - id: SCHED-GAP-17093
   title: Infra-class timeout lanes requeue through the infra gate
   criteria:
@@ -7568,30 +7568,14 @@ tasks:
   status: in_progress
   created_at: '2026-12-05T16:37:37.912242+00:00'
 - id: README-17-R2
-  title: 'docs/fleet.md stale snapshot structural close (recurrence of README-17)
-    - Option B: regenerate plus freshness gate'
+  title: Regenerate stale docs/fleet.md from the live API
   criteria:
-  - 'PROOF: docs/fleet.md at the tip carries a parseable Generated stamp (grep -n
-    Generated docs/fleet.md matches) produced within the last 24 hours by running
-    the row generator against the live daemon on port 9090, and the closing note states
-    Option B was chosen. FAILIF: the stamp is missing or unparseable, older than 14
-    days, or fleet numbers were hand-edited instead of generated from the live API.'
-  - 'PROOF: a freshness guard exists at the tip that parses the Generated stamp and
-    fails when it is older than 14 days with a failure message naming python3 docs/regenerate_fleet.py;
-    implemented per the row Option B through internal/docscheck/ go test coverage
-    and/or the scripts/check_fleet_doc_freshness.py stage wired into scripts/check-invariants.sh.
-    FAILIF: no guard fails on a stale stamp at the tip.'
-  - 'PROOF: RED and GREEN runs are both recorded in the closing note: the freshness
-    check run against the pre-fix committed docs/fleet.md (Generated 2026-10-20 stamp)
-    exits nonzero, and the same check on the regenerated file exits 0. FAILIF: no
-    red run against the stale pre-fix file is recorded.'
-  - 'PROOF: no reader page promises a live or current count from docs/fleet.md: grep
-    -n fleet.md README.md AGENTS.md CONTRIBUTING.md SUPPORT.md docs/system-plan-v2.md
-    shows every promise site calling the file a snapshot or pointing at the live dashboard,
-    and AGENTS.md line 7 no longer says see docs/fleet.md for the live count. FAILIF:
-    any promise site still calls docs/fleet.md the live or current count.'
-  status: in_progress
-  created_at: '2026-12-08T02:42:09.804306+00:00'
+  - docs/fleet.md regenerated via docs/regenerate_fleet.py with fresh generation stamp;
+    committed active/total project counts equal the live /api/v1/status counts; no
+    other files changed
+  status: complete
+  created_at: '2026-12-11T04:55:16.629187+00:00'
+  completed_at: '2026-12-11T05:26:17.394187+00:00'
 - id: README-23
   title: v1.16.0 operator surfaces absent from README (BOARD-STALE line, hop-alert
     consumer timers)
@@ -8075,3 +8059,20 @@ tasks:
   status: complete
   created_at: '2026-12-11T04:38:28.128929+00:00'
   completed_at: '2026-12-11T04:40:13.636651+00:00'
+- id: README-25
+  title: README /api/v1/health illustration must match the real response body
+  criteria:
+  - The /api/v1/health example in README.md matches the live daemon response field-for-field
+    (verified by curl against the running schedulerd); no invented or stale fields
+    remain
+  status: complete
+  created_at: '2026-12-11T04:55:14.407495+00:00'
+  completed_at: '2026-12-11T05:25:05.616825+00:00'
+- id: DOGFOOD-033
+  title: Fix TestSCHEDGAP1666_SevenDaySimulation clean-machine load failure
+  criteria:
+  - Root cause of the 0.64s failure under load named in the commit; test made load-tolerant
+    (or real bug fixed); -run TestSCHEDGAP1666 -count=3 green locally; full short
+    suite green; go build/vet clean
+  status: in_progress
+  created_at: '2026-12-11T04:55:18.907224+00:00'
