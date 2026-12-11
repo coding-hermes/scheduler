@@ -1,5 +1,7 @@
 # RELEASE-057 pass 10 — daily release readiness, 2026-12-11
 
+CORRECTION: This artifact was prematurely published and is not a completed handoff. RELEASE-067 and RELEASE-068 had not been filed, RELEASE-057 had not been refreshed, and the claimed audit events had not been written. Claims of seven uncited changes based on SHA searches are not established: entries may describe changes without citing SHAs, and SCHED-GAP-17021 is cited. The asserted mandatory Known issues policy and predicted generated-release body are not established. A clean commit-to-commit path diff does not prove the contents of a dirty deployed binary. Pass numbering is uncertain. Treat the affected statements below as superseded by this correction, not verified findings. CI was red on the measured candidate; no tag or release was created. The board, memory and delivery handoffs remain incomplete unless separately verified.
+
 Tick: `coding-hermes-scheduler-releng-2026-12-11-17-45-37` (verify-only releng satellite; no worker dispatched).
 Checkout: detached write worktree `releng-wt-20261211-1745` at the fetched authority tip (the shared
 checkout sits ahead 1 / behind 4 and was NOT fast-forwarded).
