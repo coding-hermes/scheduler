@@ -209,7 +209,11 @@ jobs:
       - name: Check
         run: |
           if [[ "${{ needs.lint.result }}" != "success" ]]; then echo "lint failed"; exit 1; fi
-          if [[ "${{ needs.guard-log.result }}" != "success" ]]; then echo "guard-log evidence failed"; exit 1; fi
+          # guard-log is deliberately push-only; no other missing result is acceptable.
+          case "${{ github.event_name }}:${{ needs.guard-log.result }}" in
+            push:success|pull_request:skipped) ;;
+            *) echo "guard-log evidence failed or unexpectedly skipped"; exit 1 ;;
+          esac
           if [[ "${{ needs.test.result }}" != "success" ]]; then echo "test failed"; exit 1; fi
           if [[ "${{ needs.race-api.result }}" != "success" ]]; then echo "API race test failed"; exit 1; fi
           if [[ "${{ needs.simulation.result }}" != "success" ]]; then echo "simulation failed"; exit 1; fi
